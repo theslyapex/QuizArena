@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -112,11 +113,11 @@ class _MatchInvitationsScreenState extends State<MatchInvitationsScreen> {
       });
       await _load();
       if (!mounted) return;
-      final message = accept
-          ? (matchId == null
-              ? 'دعوت پذیرفته شد.'
-              : 'دعوت پذیرفته شد و اتاق دوئل ساخته شد. شروع بازی پس از آماده‌شدن بانک سؤال فعال می‌شود.')
-          : 'دعوت مسابقه رد شد.';
+      if (accept && matchId != null) {
+        context.push('/match/${matchId.toString()}');
+        return;
+      }
+      final message = accept ? 'دعوت پذیرفته شد.' : 'دعوت مسابقه رد شد.';
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(message)));
     } on PostgrestException catch (error) {
