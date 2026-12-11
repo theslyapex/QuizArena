@@ -98,6 +98,11 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         actions: [
           IconButton(
+            tooltip: 'جامعه بازیکنان',
+            onPressed: () => context.push('/social'),
+            icon: const Icon(Icons.people_alt_outlined),
+          ),
+          IconButton(
             tooltip: 'پروفایل بازیکن',
             onPressed: () => context.push('/profile'),
             icon: const Icon(Icons.account_circle_outlined),
