@@ -311,6 +311,9 @@ class _MatchScreenState extends State<MatchScreen> {
             child: Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               Text(s['publisher']?.toString() ?? '',
                 style: const TextStyle(color:AppTheme.accent)),
+              if ((s['title']?.toString() ?? '').isNotEmpty)
+                Text(s['title'].toString(),
+                  style: const TextStyle(fontSize:11,color:AppTheme.textMuted,height:1.5)),
               SelectableText(s['url']?.toString() ?? '',
                 style: const TextStyle(fontSize:11,color:AppTheme.textMuted)),
             ])),
