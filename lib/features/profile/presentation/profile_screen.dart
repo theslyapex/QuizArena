@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -21,6 +22,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   int _correctAnswers = 0;
   bool _loading = true;
   bool _saving = false;
+  bool _avatarUploading = false;
   String? _error;
 
   @override
@@ -99,6 +101,98 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _error = 'دریافت اطلاعات پروفایل انجام نشد. دوباره تلاش کن.';
         _loading = false;
       });
+    }
+  }
+
+  Future<void> _pickAndUploadAvatar() async {
+    if (_avatarUploading || _saving) return;
+    final user = _client.auth.currentUser;
+    if (user == null) return;
+
+    try {
+      final image = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 85,
+      );
+      if (image == null || !mounted) return;
+
+      final extension = image.name.split('.').last.toLowerCase();
+      const mimeTypes = {
+        'jpg': 'image/jpeg',
+        'jpeg': 'image/jpeg',
+        'png': 'image/png',
+        'webp': 'image/webp',
+      };
+      final contentType = mimeTypes[extension];
+      if (contentType == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('فرمت تصویر باید JPG، PNG یا WebP باشد.')),
+        );
+        return;
+      }
+
+      final bytes = await image.readAsBytes();
+      if (bytes.length > 2 * 1024 * 1024) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('حجم تصویر نباید بیشتر از ۲ مگابایت باشد.')),
+        );
+        return;
+      }
+
+      setState(() => _avatarUploading = true);
+      final objectPath =
+          '${user.id}/${DateTime.now().microsecondsSinceEpoch}.${extension == 'jpeg' ? 'jpg' : extension}';
+
+      await _client.storage.from('avatars').uploadBinary(
+            objectPath,
+            bytes,
+            fileOptions: FileOptions(
+              cacheControl: '3600',
+              contentType: contentType,
+              upsert: false,
+            ),
+          );
+
+      try {
+        final updated = await _client
+            .from('profiles')
+            .update({'avatar_path': objectPath})
+            .eq('user_id', user.id)
+            .select(
+              'username, display_name, avatar_path, bio, xp, level, created_at',
+            )
+            .single();
+
+        final previousPath = _profile?['avatar_path']?.toString();
+        if (previousPath != null &&
+            previousPath.isNotEmpty &&
+            !previousPath.startsWith('http') &&
+            previousPath.startsWith('${user.id}/')) {
+          await _client.storage.from('avatars').remove([previousPath]);
+        }
+
+        if (!mounted) return;
+        setState(() {
+          _profile = updated;
+          _avatarUploading = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تصویر پروفایل به‌روزرسانی شد.')),
+        );
+      } catch (_) {
+        await _client.storage.from('avatars').remove([objectPath]);
+        rethrow;
+      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _avatarUploading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('بارگذاری تصویر انجام نشد. اتصال و دسترسی حساب را بررسی کن.'),
+        ),
+      );
     }
   }
 
@@ -256,27 +350,66 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               ),
                               child: Column(
                                 children: [
-                                  Container(
-                                    width: 92,
-                                    height: 92,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: AppTheme.accent,
-                                        width: 2,
-                                      ),
+                                  GestureDetector(
+                                    onTap: _pickAndUploadAvatar,
+                                    child: Stack(
+                                      children: [
+                                        Container(
+                                          width: 104,
+                                          height: 104,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            border: Border.all(
+                                              color: AppTheme.accent,
+                                              width: 2,
+                                            ),
+                                          ),
+                                          child: ClipOval(
+                                            child: avatar == null ||
+                                                    avatar.isEmpty
+                                                ? _avatarFallback()
+                                                : Image.network(
+                                                    avatar.startsWith('http')
+                                                        ? avatar
+                                                        : _client.storage
+                                                            .from('avatars')
+                                                            .getPublicUrl(avatar),
+                                                    fit: BoxFit.cover,
+                                                    errorBuilder: (_, __, ___) =>
+                                                        _avatarFallback(),
+                                                  ),
+                                          ),
+                                        ),
+                                        Positioned(
+                                          bottom: 0,
+                                          right: 0,
+                                          child: CircleAvatar(
+                                            radius: 17,
+                                            backgroundColor: AppTheme.primary,
+                                            child: _avatarUploading
+                                                ? const SizedBox(
+                                                    width: 16,
+                                                    height: 16,
+                                                    child: CircularProgressIndicator(
+                                                      strokeWidth: 2,
+                                                    ),
+                                                  )
+                                                : const Icon(
+                                                    Icons.camera_alt_rounded,
+                                                    size: 17,
+                                                  ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                    child: ClipOval(
-                                      child: avatar != null &&
-                                              avatar.startsWith('http')
-                                          ? Image.network(
-                                              avatar,
-                                              fit: BoxFit.cover,
-                                              errorBuilder: (_, __, ___) =>
-                                                  _avatarFallback(),
-                                            )
-                                          : _avatarFallback(),
-                                    ),
+                                  ),
+                                  const SizedBox(height: 7),
+                                  TextButton.icon(
+                                    onPressed: _avatarUploading
+                                        ? null
+                                        : _pickAndUploadAvatar,
+                                    icon: const Icon(Icons.add_a_photo_outlined, size: 17),
+                                    label: const Text('تغییر تصویر پروفایل'),
                                   ),
                                   const SizedBox(height: 14),
                                   Text(
