@@ -1,0 +1,48 @@
+name: Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Android platform
+        run: flutter create --platforms=android --org=ir.alishams --project-name=quiz_arena .
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build installable debug APK
+        run: >
+          flutter build apk --debug
+          --dart-define=SUPABASE_URL=https://oohecycozozlhgfgcaea.supabase.co
+          --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_IThu8lcxQQIP7qjd7RzrfA_dCtUSR1-
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: quiz-arena-debug-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
