@@ -1,0 +1,545 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../core/theme/app_theme.dart';
+
+class ProfileScreen extends StatefulWidget {
+  const ProfileScreen({super.key});
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  final SupabaseClient _client = Supabase.instance.client;
+  Map<String, dynamic>? _profile;
+  int _matches = 0;
+  int _wins = 0;
+  int _draws = 0;
+  int _losses = 0;
+  int _correctAnswers = 0;
+  bool _loading = true;
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProfile();
+  }
+
+  String _digits(Object? value) {
+    const latin = '0123456789';
+    const persian = '۰۱۲۳۴۵۶۷۸۹';
+    return (value?.toString() ?? '۰').split('').map((char) {
+      final index = latin.indexOf(char);
+      return index < 0 ? char : persian[index];
+    }).join();
+  }
+
+  Future<void> _loadProfile() async {
+    final user = _client.auth.currentUser;
+    if (user == null) return;
+
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+
+    try {
+      final results = await Future.wait([
+        _client
+            .from('profiles')
+            .select(
+              'username, display_name, avatar_path, bio, xp, level, created_at',
+            )
+            .eq('user_id', user.id)
+            .single(),
+        _client
+            .from('match_players')
+            .select('correct_answers, placement, matches!inner(status)')
+            .eq('user_id', user.id)
+            .eq('matches.status', 'completed'),
+      ]);
+
+      final profile = results[0] as Map<String, dynamic>;
+      final matchRows = results[1] as List<dynamic>;
+      var wins = 0;
+      var draws = 0;
+      var losses = 0;
+      var correct = 0;
+
+      for (final item in matchRows) {
+        final row = item as Map<String, dynamic>;
+        final placement = row['placement'] as int?;
+        correct += (row['correct_answers'] as num?)?.toInt() ?? 0;
+        if (placement == 1) {
+          wins++;
+        } else if (placement == null) {
+          draws++;
+        } else if (placement > 1) {
+          losses++;
+        }
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _profile = profile;
+        _matches = matchRows.length;
+        _wins = wins;
+        _draws = draws;
+        _losses = losses;
+        _correctAnswers = correct;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'دریافت اطلاعات پروفایل انجام نشد. دوباره تلاش کن.';
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _editProfile() async {
+    final profile = _profile;
+    if (profile == null) return;
+
+    final nameController = TextEditingController(
+      text: profile['display_name']?.toString() ?? '',
+    );
+    final bioController = TextEditingController(
+      text: profile['bio']?.toString() ?? '',
+    );
+
+    final values = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('ویرایش پروفایل'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameController,
+                maxLength: 32,
+                decoration: const InputDecoration(
+                  labelText: 'نام نمایشی',
+                  hintText: 'نامی که دیگران می‌بینند',
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: bioController,
+                maxLength: 160,
+                minLines: 2,
+                maxLines: 4,
+                decoration: const InputDecoration(
+                  labelText: 'درباره من',
+                  hintText: 'چند کلمه درباره خودت بنویس',
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('انصراف'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final name = nameController.text.trim();
+              final bio = bioController.text.trim();
+              if (name.isEmpty || name.length > 32 || bio.length > 160) {
+                return;
+              }
+              Navigator.pop(dialogContext, {'display_name': name, 'bio': bio});
+            },
+            child: const Text('ذخیره تغییرات'),
+          ),
+        ],
+      ),
+    );
+
+    nameController.dispose();
+    bioController.dispose();
+    if (values == null || !mounted) return;
+
+    setState(() => _saving = true);
+    try {
+      final user = _client.auth.currentUser;
+      if (user == null) return;
+
+      final updated = await _client
+          .from('profiles')
+          .update(values)
+          .eq('user_id', user.id)
+          .select(
+            'username, display_name, avatar_path, bio, xp, level, created_at',
+          )
+          .single();
+
+      if (!mounted) return;
+      setState(() {
+        _profile = updated;
+        _saving = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('پروفایل با موفقیت به‌روزرسانی شد.')),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('ذخیره تغییرات انجام نشد. دوباره تلاش کن.'),
+        ),
+      );
+    }
+  }
+
+  String _joinedDate(Object? value) {
+    final date = DateTime.tryParse(value?.toString() ?? '')?.toLocal();
+    if (date == null) return 'نامشخص';
+    return '${_digits(date.year)}/${_digits(date.month.toString().padLeft(2, '0'))}/${_digits(date.day.toString().padLeft(2, '0'))}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = _profile;
+    final avatar = profile?['avatar_path']?.toString();
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('پروفایل بازیکن'),
+        actions: [
+          IconButton(
+            tooltip: 'بارگذاری مجدد',
+            onPressed: _loading ? null : _loadProfile,
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : _error != null
+                ? _ProfileError(message: _error!, onRetry: _loadProfile)
+                : profile == null
+                    ? _ProfileError(
+                        message: 'پروفایل بازیکن پیدا نشد.',
+                        onRetry: _loadProfile,
+                      )
+                    : RefreshIndicator(
+                        onRefresh: _loadProfile,
+                        child: ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(22),
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  begin: Alignment.topRight,
+                                  end: Alignment.bottomLeft,
+                                  colors: [
+                                    Color(0xFF302B68),
+                                    AppTheme.surface,
+                                  ],
+                                ),
+                                borderRadius: BorderRadius.circular(26),
+                                border: Border.all(
+                                  color: AppTheme.primary.withValues(alpha: .5),
+                                ),
+                              ),
+                              child: Column(
+                                children: [
+                                  Container(
+                                    width: 92,
+                                    height: 92,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: AppTheme.accent,
+                                        width: 2,
+                                      ),
+                                    ),
+                                    child: ClipOval(
+                                      child: avatar != null &&
+                                              avatar.startsWith('http')
+                                          ? Image.network(
+                                              avatar,
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (_, __, ___) =>
+                                                  _avatarFallback(),
+                                            )
+                                          : _avatarFallback(),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 14),
+                                  Text(
+                                    profile['display_name']?.toString() ??
+                                        'بازیکن',
+                                    style: const TextStyle(
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    '@${profile['username'] ?? ''}',
+                                    textDirection: TextDirection.ltr,
+                                    style: const TextStyle(
+                                      color: AppTheme.textMuted,
+                                    ),
+                                  ),
+                                  if ((profile['bio']?.toString() ?? '')
+                                      .isNotEmpty) ...[
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      profile['bio'].toString(),
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        color: AppTheme.textMuted,
+                                        height: 1.6,
+                                      ),
+                                    ),
+                                  ],
+                                  const SizedBox(height: 18),
+                                  OutlinedButton.icon(
+                                    onPressed: _saving ? null : _editProfile,
+                                    icon: _saving
+                                        ? const SizedBox(
+                                            width: 16,
+                                            height: 16,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                            ),
+                                          )
+                                        : const Icon(Icons.edit_rounded),
+                                    label: const Text('ویرایش پروفایل'),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 18),
+                            _SectionTitle(title: 'پیشرفت بازیکن'),
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _MetricCard(
+                                    icon: Icons.military_tech_rounded,
+                                    label: 'سطح فعلی',
+                                    value: _digits(profile['level'] ?? 1),
+                                    color: AppTheme.accent,
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: _MetricCard(
+                                    icon: Icons.bolt_rounded,
+                                    label: 'امتیاز تجربه',
+                                    value: _digits(profile['xp'] ?? 0),
+                                    color: AppTheme.primary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 20),
+                            _SectionTitle(title: 'آمار مسابقات'),
+                            const SizedBox(height: 10),
+                            GridView.count(
+                              crossAxisCount: 2,
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              mainAxisSpacing: 10,
+                              crossAxisSpacing: 10,
+                              childAspectRatio: 1.75,
+                              children: [
+                                _MetricCard(
+                                  icon: Icons.sports_esports_rounded,
+                                  label: 'مسابقات تکمیل‌شده',
+                                  value: _digits(_matches),
+                                  color: const Color(0xFF63C9F2),
+                                ),
+                                _MetricCard(
+                                  icon: Icons.emoji_events_rounded,
+                                  label: 'برد',
+                                  value: _digits(_wins),
+                                  color: AppTheme.accent,
+                                ),
+                                _MetricCard(
+                                  icon: Icons.handshake_rounded,
+                                  label: 'مساوی',
+                                  value: _digits(_draws),
+                                  color: const Color(0xFF63C9F2),
+                                ),
+                                _MetricCard(
+                                  icon: Icons.close_rounded,
+                                  label: 'باخت',
+                                  value: _digits(_losses),
+                                  color: const Color(0xFFE78383),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            _MetricCard(
+                              icon: Icons.check_circle_outline_rounded,
+                              label: 'پاسخ‌های صحیح ثبت‌شده',
+                              value: _digits(_correctAnswers),
+                              color: const Color(0xFF16A78A),
+                            ),
+                            const SizedBox(height: 20),
+                            _SectionTitle(title: 'اطلاعات حساب'),
+                            const SizedBox(height: 10),
+                            Card(
+                              child: Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Column(
+                                  children: [
+                                    _InfoRow(
+                                      label: 'نام کاربری',
+                                      value: '@${profile['username'] ?? ''}',
+                                    ),
+                                    const Divider(height: 22),
+                                    _InfoRow(
+                                      label: 'تاریخ عضویت (میلادی)',
+                                      value: _joinedDate(profile['created_at']),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+      ),
+    );
+  }
+
+  Widget _avatarFallback() => Container(
+        color: AppTheme.primary.withValues(alpha: .2),
+        alignment: Alignment.center,
+        child: const Icon(
+          Icons.person_rounded,
+          size: 52,
+          color: AppTheme.textPrimary,
+        ),
+      );
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle({required this.title});
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Text(
+        title,
+        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
+      );
+}
+
+class _MetricCard extends StatelessWidget {
+  const _MetricCard({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Card(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          child: Row(
+            children: [
+              Icon(icon, color: color, size: 25),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      label,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppTheme.textMuted,
+                        fontSize: 11,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      value,
+                      style: const TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+}
+
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({required this.label, required this.value});
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: const TextStyle(color: AppTheme.textMuted),
+            ),
+          ),
+          Text(
+            value,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+        ],
+      );
+}
+
+class _ProfileError extends StatelessWidget {
+  const _ProfileError({required this.message, required this.onRetry});
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.cloud_off_rounded, size: 42),
+              const SizedBox(height: 12),
+              Text(message, textAlign: TextAlign.center),
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: onRetry,
+                child: const Text('تلاش دوباره'),
+              ),
+            ],
+          ),
+        ),
+      );
+}
