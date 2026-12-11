@@ -10,7 +10,7 @@ Region: `eu-central-1` (Frankfurt)
 - `20261211224635_index_foreign_keys_and_common_queries`
 - `20261211225739_fix_message_membership_policies`
 
-The first three migration names and versions are recorded by Supabase, but their original SQL source files were not present in the repository. The file at `snapshots/20261212_live_schema_baseline.sql` is a reconstructed schema baseline generated from the live PostgreSQL catalog. It is not claimed to be byte-identical to those original migrations and is intended only for provisioning a fresh project.
+The original SQL source for the first three migrations was not present in the repository. Their exact historical versions are retained as guarded placeholders so the local migration history matches the live project. The complete reconstructed pre-security-fix schema is in `snapshots/20261212_live_schema_baseline.sql`. This is a catalog-derived reconstruction, not the byte-identical original SQL.
 
 ## Current database inventory
 
@@ -21,15 +21,28 @@ The first three migration names and versions are recorded by Supabase, but their
 - 4 application routines across `public` and `private`
 - 3 application triggers, including the auth user bootstrap trigger
 
-The four tables `questions`, `question_options`, `match_questions`, and `match_answers` intentionally have RLS enabled without client policies. They are server-only until secure Edge Function access is implemented.
+The tables `questions`, `question_options`, `match_questions`, and `match_answers` intentionally have RLS enabled without client policies. They are server-only until secure Edge Function access is implemented.
 
 ## Security correction
 
-The original live message SELECT and INSERT policies compared `cm.conversation_id` to itself, which is always true. This could allow authenticated users to read or insert messages across conversations. The issue has been corrected on the live project and is represented by `migrations/20261211225739_fix_message_membership_policies.sql`.
+The original live message SELECT and INSERT policies compared `cm.conversation_id` to itself, which is tautological. This could expose messages across conversations. The issue has been corrected on the live project and is represented by `migrations/20261211225739_fix_message_membership_policies.sql`.
+
+## Fresh-project bootstrap
+
+The baseline snapshot represents the schema after the first three historical migrations and before the message-policy correction.
+
+1. Create a fresh Supabase project and open its SQL Editor.
+2. Execute `snapshots/20261212_live_schema_baseline.sql` once.
+3. In a linked local Supabase CLI project, mark the three historical versions as applied:
+   ```bash
+   supabase migration repair --status applied 20261211224559 20261211224618 20261211224635
+   ```
+4. Run `supabase db push` to apply the message-policy correction and later migrations.
+
+Do not run the baseline snapshot against the existing live project. The guarded historical placeholder files are not replacements for the snapshot and should not be used to bootstrap an empty database.
 
 ## Safe deployment rules
 
-- Do not apply `snapshots/20261212_live_schema_baseline.sql` to the existing live project.
-- Use the baseline only on a fresh Supabase project, then apply subsequent migration files in version order.
+- Keep the live migration history and filenames in sync.
 - Never ship the Supabase service-role key in the Flutter app.
 - Keep answer keys, authoritative match state, scoring and wallet mutations server-side.
