@@ -16,6 +16,7 @@ Region: `eu-central-1` (Frankfurt)
 - `20261211231558_private_online_presence_channel`
 - `20261211231830_direct_chat_and_read_receipts`
 - `20261211231955_chat_image_attachments`
+- `20261211232030_chat_read_receipt_realtime`
 
 The original SQL source for the first three migrations was not present in the repository. Their exact historical versions are retained as guarded placeholders so the local migration history matches the live project. The complete reconstructed pre-security-fix schema is in `snapshots/20261212_live_schema_baseline.sql`. This is a catalog-derived reconstruction, not the byte-identical original SQL.
 
