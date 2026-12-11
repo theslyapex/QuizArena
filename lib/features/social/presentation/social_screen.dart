@@ -240,6 +240,36 @@ class _SocialScreenState extends State<SocialScreen>
     }
   }
 
+  Future<void> _openChat(String playerId) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final result = await _client.rpc(
+        'open_direct_conversation',
+        params: {'p_other_user': playerId},
+      );
+      if (!mounted) return;
+      final conversationId = result.toString();
+      context.push('/chat/$conversationId');
+    } on PostgrestException catch (error) {
+      if (!mounted) return;
+      final message = error.code == '42501'
+          ? 'گفت‌وگو فقط با دوستان تأییدشده امکان‌پذیر است.'
+          : 'باز کردن گفت‌وگو انجام نشد.';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('اتصال برقرار نشد.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _acceptRequest(String friendshipId) async {
     if (_busy) return;
     setState(() => _busy = true);
@@ -502,15 +532,27 @@ class _SocialScreenState extends State<SocialScreen>
         return _playerCard(
           player,
           showOnline: true,
-          trailing: IconButton(
-            tooltip: 'حذف از دوستان',
-            onPressed: _busy
-                ? null
-                : () => _removeRelation(
-                      relation['id'] as String,
-                      message: 'این بازیکن از فهرست دوستانت حذف شود؟',
-                    ),
-            icon: const Icon(Icons.person_remove_alt_1_rounded),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                tooltip: 'ارسال پیام',
+                onPressed: _busy || player == null
+                    ? null
+                    : () => _openChat(player['user_id'] as String),
+                icon: const Icon(Icons.chat_bubble_outline_rounded),
+              ),
+              IconButton(
+                tooltip: 'حذف از دوستان',
+                onPressed: _busy
+                    ? null
+                    : () => _removeRelation(
+                          relation['id'] as String,
+                          message: 'این بازیکن از فهرست دوستانت حذف شود؟',
+                        ),
+                icon: const Icon(Icons.person_remove_alt_1_rounded),
+              ),
+            ],
           ),
         );
       }).toList(),
