@@ -29,6 +29,7 @@ Region: `eu-central-1` (Frankfurt)
 - `20261211233948_bound_match_question_timer`
 - `20261211234011_lock_ever_published_question_content`
 - `20261211234023_penalize_unanswered_duel_time_in_tiebreak`
+- `20261211234332_index_verified_question_pool`
 
 The original SQL source for the first three migrations was not present in the repository. Their exact historical versions are retained as guarded placeholders so the local migration history matches the live project. The complete reconstructed pre-security-fix schema is in `snapshots/20261212_live_schema_baseline.sql`. This is a catalog-derived reconstruction, not the byte-identical original SQL.
 
@@ -37,7 +38,7 @@ The original SQL source for the first three migrations was not present in the re
 - 25 application tables in `public`
 - RLS enabled on all 25 tables
 - 28 RLS policies, with server-only tables intentionally policy-closed
-- 65 indexes
+- 67 indexes
 - 24 database functions and 8 application triggers, including private duel and invitation RPCs
 - 3 application triggers, including the auth user bootstrap trigger
 
