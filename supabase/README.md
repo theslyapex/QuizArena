@@ -22,19 +22,26 @@ Region: `eu-central-1` (Frankfurt)
 - `20261211232358_chat_send_requires_active_friendship`
 - `20261212103000_friend_match_invitations`
 - `20261212103100_lock_match_invitation_pairs`
+- `20261211233548_question_provenance_and_authoritative_duel_engine`
+- `20261211233615_harden_published_question_immutability`
+- `20261211233645_expand_nasa_verified_question_bank`
+- `20261211233849_tighten_question_publication_and_match_clock`
+- `20261211233948_bound_match_question_timer`
+- `20261211234011_lock_ever_published_question_content`
+- `20261211234023_penalize_unanswered_duel_time_in_tiebreak`
 
 The original SQL source for the first three migrations was not present in the repository. Their exact historical versions are retained as guarded placeholders so the local migration history matches the live project. The complete reconstructed pre-security-fix schema is in `snapshots/20261212_live_schema_baseline.sql`. This is a catalog-derived reconstruction, not the byte-identical original SQL.
 
 ## Current database inventory
 
-- 22 application tables in `public`
+- 24 application tables in `public`
 - RLS enabled on all 22 tables
-- 25 RLS policies
-- 56 indexes
-- 4 application routines across `public` and `private`
+- 25 RLS policies, with server-only tables intentionally policy-closed
+- 59+ indexes
+- Server RPCs for private duels, friend invitations, and authoritative answer submission
 - 3 application triggers, including the auth user bootstrap trigger
 
-The tables `questions`, `question_options`, `match_questions`, and `match_answers` intentionally have RLS enabled without client policies. They are server-only until secure Edge Function access is implemented.
+The tables `questions`, `question_options`, `match_questions`, `match_answers`, `question_sources`, and `knowledge_sources` intentionally have RLS enabled without client policies and no authenticated grants. Question text and answer keys are delivered only through the participant-checked match RPC.
 
 ## Security correction
 
@@ -91,4 +98,22 @@ A database trigger writes a notification for the other participant whenever a di
 
 Accepted friends can send a two-minute duel invitation. Invitations are stored in `match_invitations`, readable only by the two participants, and updated through Realtime. Clients cannot insert or change invitation state directly; the exposed invoker RPCs delegate to private security-definer routines that validate friendship and ownership. Accepting an invitation atomically creates a duel match and its two player seats. Declines, cancellations, duplicate pending invitations and expired invitations are handled server-side.
 
-The current question bank has no published questions yet. Therefore accepting an invitation creates the authoritative duel lobby in `waiting` state, but gameplay cannot begin until reviewed questions are published and the secure question/answer flow is implemented. No client-side scoring or answer-key access is enabled by this migration.
+## Verified question bank and duel engine
+
+The live bank currently contains 16 Persian multiple-choice questions checked against official NASA primary-source pages. Each published question stores its source publisher, canonical URL, a short supporting excerpt, check timestamp, editorial review metadata, explanation, and four options with exactly one correct answer.
+
+The initial source set is:
+- [NASA Solar System Facts](https://science.nasa.gov/solar-system/solar-system-facts/)
+- [NASA Earth Facts](https://science.nasa.gov/earth/facts/)
+- [NASA International Space Station Facts](https://www.nasa.gov/international-space-station/space-station-facts-and-figures/)
+- [NASA Moon Facts](https://science.nasa.gov/moon/facts/)
+- [NASA Mars Facts](https://science.nasa.gov/mars/facts/)
+- [NASA Jupiter Facts](https://science.nasa.gov/jupiter/jupiter-facts/)
+
+Publication is blocked unless editorial review metadata exists, the explanation is substantive, there are exactly four options with exactly one correct answer, and at least one active approved primary source explicitly supports the answer. Source URLs must match an approved domain. Once a question has ever been published, its wording, explanation, options and evidence cannot be edited or deleted; corrections require a new question record/version. A source used by published questions cannot be deactivated.
+
+A duel requires both participants to mark themselves ready. The server selects ten distinct published questions, stores their versions, starts a shared three-second countdown, and gives each question 15 seconds. The client never receives correctness flags. The answer RPC validates participant, active question, option ownership and server time, then calculates 100 base points plus up to 50 speed points for a correct answer; incorrect answers earn zero. Duplicate and late answers are rejected. The server finalizes the result and resolves ties by score, correct answers, then response time; unanswered question windows count as the full allotted time. Match results include explanations and source URLs.
+
+The public RPCs are invoker wrappers delegating to non-exposed private security-definer routines with fixed search paths. Direct client access to question keys, match question assignments and answer records remains blocked by grants and RLS. The client polls the participant-checked state RPC once per second; match and player tables are also in the Realtime publication for future event-driven updates.
+
+The initial 16-question set is intentionally limited to stable, directly verifiable astronomy and spaceflight facts. New topics should be added only after the same source review and publication gate.
