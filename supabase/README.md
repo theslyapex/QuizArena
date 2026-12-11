@@ -9,6 +9,8 @@ Region: `eu-central-1` (Frankfurt)
 - `20261211224618_secure_membership_rls_and_signup`
 - `20261211224635_index_foreign_keys_and_common_queries`
 - `20261211225739_fix_message_membership_policies`
+- `20261211230917_profile_edit_permissions`
+- `20261211231211_avatar_storage_and_profile_path`
 
 The original SQL source for the first three migrations was not present in the repository. Their exact historical versions are retained as guarded placeholders so the local migration history matches the live project. The complete reconstructed pre-security-fix schema is in `snapshots/20261212_live_schema_baseline.sql`. This is a catalog-derived reconstruction, not the byte-identical original SQL.
 
@@ -26,6 +28,10 @@ The tables `questions`, `question_options`, `match_questions`, and `match_answer
 ## Security correction
 
 The original live message SELECT and INSERT policies compared `cm.conversation_id` to itself, which is tautological. This could expose messages across conversations. The issue has been corrected on the live project and is represented by `migrations/20261211225739_fix_message_membership_policies.sql`.
+
+## Avatar storage
+
+The `avatars` bucket is public for profile image delivery, limited to 2 MB and JPEG/PNG/WebP. Authenticated users can upload and delete only objects under their own `<auth.uid()>/` folder. The profile table grants avatar-path updates, while XP, level and username remain server-managed.
 
 ## Fresh-project bootstrap
 
