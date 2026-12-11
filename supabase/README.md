@@ -20,8 +20,8 @@ Region: `eu-central-1` (Frankfurt)
 - `20261211232227_chat_message_notifications`
 - `20261211232319_chat_rpc_security_hardening`
 - `20261211232358_chat_send_requires_active_friendship`
-- `20261212103000_friend_match_invitations`
-- `20261212103100_lock_match_invitation_pairs`
+- `20261211233110_friend_match_invitations`
+- `20261211233233_lock_match_invitation_pairs`
 - `20261211233548_question_provenance_and_authoritative_duel_engine`
 - `20261211233615_harden_published_question_immutability`
 - `20261211233645_expand_nasa_verified_question_bank`
