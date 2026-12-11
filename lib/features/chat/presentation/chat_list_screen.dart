@@ -32,6 +32,12 @@ class _ChatListScreenState extends State<ChatListScreen> {
           table: 'messages',
           callback: (_) => _load(),
         )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.update,
+          schema: 'public',
+          table: 'conversation_members',
+          callback: (_) => _load(),
+        )
         .subscribe();
   }
 
