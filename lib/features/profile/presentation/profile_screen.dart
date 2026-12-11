@@ -170,7 +170,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
             previousPath.isNotEmpty &&
             !previousPath.startsWith('http') &&
             previousPath.startsWith('${user.id}/')) {
-          await _client.storage.from('avatars').remove([previousPath]);
+          try {
+            await _client.storage.from('avatars').remove([previousPath]);
+          } catch (_) {
+            // The new avatar is already saved; an old-file cleanup failure
+            // must not invalidate the profile update.
+          }
         }
 
         if (!mounted) return;
