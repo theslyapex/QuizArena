@@ -16,7 +16,8 @@ Region: `eu-central-1` (Frankfurt)
 - `20261211231558_private_online_presence_channel`
 - `20261211231830_direct_chat_and_read_receipts`
 - `20261211231955_chat_image_attachments`
-- `20261211232030_chat_read_receipt_realtime`
+- `20261211232041_chat_read_receipt_realtime`
+- `20261211232227_chat_message_notifications`
 
 The original SQL source for the first three migrations was not present in the repository. Their exact historical versions are retained as guarded placeholders so the local migration history matches the live project. The complete reconstructed pre-security-fix schema is in `snapshots/20261212_live_schema_baseline.sql`. This is a catalog-derived reconstruction, not the byte-identical original SQL.
 
@@ -75,3 +76,8 @@ The `quiz-arena:online` Realtime topic is private. Only authenticated users can 
 Direct conversations are opened through `public.open_direct_conversation(uuid)`. The function requires an authenticated user and an accepted friendship, creates exactly two memberships atomically, and reuses an existing direct conversation. Execution is revoked from PUBLIC and anon and granted only to authenticated. Members can update only their own `last_read_at` cursor. The `messages` table is included in `supabase_realtime` for message updates.
 
 Chat images use the private `chat-attachments` Storage bucket (5 MB; JPEG, PNG, WebP). Object paths follow `<conversation_id>/<auth.uid()>/<unique-file>`. Storage policies require conversation membership for reads and uploads, and only the uploader can delete their object. Message rows store the private object path, not a public URL.
+
+
+## Private chat notifications
+
+A database trigger writes a notification for the other participant whenever a direct message, sticker or image is sent. The trigger runs through a non-exposed `private` schema function with a fixed search path. Authenticated users can read only their own notifications and update only the `is_read` field. The notifications table is in `supabase_realtime` for live in-app updates. This is an in-app notification feed; remote push delivery still requires a push provider and device-token registration.
