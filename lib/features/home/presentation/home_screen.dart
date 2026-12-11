@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_theme.dart';
 
@@ -30,13 +31,14 @@ class HomeScreen extends StatelessWidget {
             onPressed: () {},
             icon: const Icon(Icons.notifications_none_rounded),
           ),
-          const Padding(
-            padding: EdgeInsetsDirectional.only(end: 16),
-            child: CircleAvatar(
-              backgroundColor: AppTheme.surface,
-              child: Icon(Icons.person_outline_rounded),
-            ),
+          IconButton(
+            tooltip: 'خروج از حساب',
+            onPressed: () async {
+              await Supabase.instance.client.auth.signOut();
+            },
+            icon: const Icon(Icons.logout_rounded),
           ),
+          const SizedBox(width: 8),
         ],
       ),
       body: SafeArea(
