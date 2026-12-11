@@ -20,6 +20,7 @@ Region: `eu-central-1` (Frankfurt)
 - `20261211232227_chat_message_notifications`
 - `20261211232319_chat_rpc_security_hardening`
 - `20261211232358_chat_send_requires_active_friendship`
+- `20261212103000_friend_match_invitations`
 
 The original SQL source for the first three migrations was not present in the repository. Their exact historical versions are retained as guarded placeholders so the local migration history matches the live project. The complete reconstructed pre-security-fix schema is in `snapshots/20261212_live_schema_baseline.sql`. This is a catalog-derived reconstruction, not the byte-identical original SQL.
 
@@ -83,3 +84,10 @@ Chat images use the private `chat-attachments` Storage bucket (5 MB; JPEG, PNG, 
 ## Private chat notifications
 
 A database trigger writes a notification for the other participant whenever a direct message, sticker or image is sent. The trigger runs through a non-exposed `private` schema function with a fixed search path. Authenticated users can read only their own notifications and update only the `is_read` field. The notifications table is in `supabase_realtime` for live in-app updates. This is an in-app notification feed; remote push delivery still requires a push provider and device-token registration.
+
+
+## Friend match invitations
+
+Accepted friends can send a two-minute duel invitation. Invitations are stored in `match_invitations`, readable only by the two participants, and updated through Realtime. Clients cannot insert or change invitation state directly; the exposed invoker RPCs delegate to private security-definer routines that validate friendship and ownership. Accepting an invitation atomically creates a duel match and its two player seats. Declines, cancellations, duplicate pending invitations and expired invitations are handled server-side.
+
+The current question bank has no published questions yet. Therefore accepting an invitation creates the authoritative duel lobby in `waiting` state, but gameplay cannot begin until reviewed questions are published and the secure question/answer flow is implemented. No client-side scoring or answer-key access is enabled by this migration.
