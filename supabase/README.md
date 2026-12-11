@@ -18,6 +18,7 @@ Region: `eu-central-1` (Frankfurt)
 - `20261211231955_chat_image_attachments`
 - `20261211232041_chat_read_receipt_realtime`
 - `20261211232227_chat_message_notifications`
+- `20261211232319_chat_rpc_security_hardening`
 
 The original SQL source for the first three migrations was not present in the repository. Their exact historical versions are retained as guarded placeholders so the local migration history matches the live project. The complete reconstructed pre-security-fix schema is in `snapshots/20261212_live_schema_baseline.sql`. This is a catalog-derived reconstruction, not the byte-identical original SQL.
 
@@ -73,7 +74,7 @@ The `quiz-arena:online` Realtime topic is private. Only authenticated users can 
 
 ## Direct chat
 
-Direct conversations are opened through `public.open_direct_conversation(uuid)`. The function requires an authenticated user and an accepted friendship, creates exactly two memberships atomically, and reuses an existing direct conversation. Execution is revoked from PUBLIC and anon and granted only to authenticated. Members can update only their own `last_read_at` cursor. The `messages` table is included in `supabase_realtime` for message updates.
+Direct conversations are opened through the invoker RPC `public.open_direct_conversation(uuid)`, which delegates to a non-exposed `private` security-definer routine. The private routine validates the authenticated user and accepted friendship, creates exactly two memberships atomically, and reuses an existing direct conversation. Execute is restricted to authenticated users. Members can update only their own `last_read_at` cursor. The `messages` table is included in `supabase_realtime` for message updates.
 
 Chat images use the private `chat-attachments` Storage bucket (5 MB; JPEG, PNG, WebP). Object paths follow `<conversation_id>/<auth.uid()>/<unique-file>`. Storage policies require conversation membership for reads and uploads, and only the uploader can delete their object. Message rows store the private object path, not a public URL.
 
