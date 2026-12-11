@@ -61,15 +61,16 @@ class _SocialScreenState extends State<SocialScreen>
 
     final channel = _client.channel(
       'quiz-arena:online',
-      options: RealtimeChannelConfig(
-        presenceKey: user.id,
+      opts: RealtimeChannelConfig(
+        key: user.id,
+        enabled: true,
         private: true,
       ),
     );
     _presenceChannel = channel;
     channel
       .onPresenceSync((_) {
-        final keys = channel.presenceState().keys.toSet();
+        final keys = channel.presenceState().map((state) => state.key).toSet();
         if (mounted) setState(() => _onlineUsers = keys);
       })
       .onPostgresChanges(
