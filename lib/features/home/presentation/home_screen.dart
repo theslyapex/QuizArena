@@ -108,6 +108,11 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: const Icon(Icons.account_circle_outlined),
           ),
           IconButton(
+            tooltip: 'پیام‌ها',
+            onPressed: () => context.push('/chats'),
+            icon: const Icon(Icons.chat_bubble_outline_rounded),
+          ),
+          IconButton(
             tooltip: 'اعلان‌ها',
             onPressed: () {},
             icon: const Icon(Icons.notifications_none_rounded),
