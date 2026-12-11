@@ -247,7 +247,6 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> _sendSticker(String sticker) async {
-    Navigator.of(context).pop();
     await _sendMessage(body: sticker, type: 'sticker', stickerKey: sticker);
   }
 
@@ -310,7 +309,10 @@ class _ChatScreenState extends State<ChatScreen> {
                 ),
                 itemBuilder: (context, index) => InkWell(
                   borderRadius: BorderRadius.circular(16),
-                  onTap: () => _sendSticker(_stickers[index]),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    _sendSticker(_stickers[index]);
+                  },
                   child: Container(
                     decoration: BoxDecoration(
                       color: AppTheme.background,
