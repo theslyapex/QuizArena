@@ -1,0 +1,193 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../core/theme/app_theme.dart';
+
+class NotificationsScreen extends StatefulWidget {
+  const NotificationsScreen({super.key});
+
+  @override
+  State<NotificationsScreen> createState() => _NotificationsScreenState();
+}
+
+class _NotificationsScreenState extends State<NotificationsScreen> {
+  final SupabaseClient _client = Supabase.instance.client;
+  List<Map<String, dynamic>> _items = [];
+  bool _loading = true;
+  String? _error;
+  RealtimeChannel? _channel;
+
+  String get _userId => _client.auth.currentUser!.id;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+    _channel = _client
+        .channel('notifications:$_userId')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'notifications',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'user_id',
+            value: _userId,
+          ),
+          callback: (_) => _load(),
+        )
+        .subscribe();
+  }
+
+  @override
+  void dispose() {
+    final channel = _channel;
+    if (channel != null) _client.removeChannel(channel);
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    if (!mounted) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final rows = await _client
+          .from('notifications')
+          .select('id, notification_type, title_fa, body_fa, payload, is_read, created_at')
+          .order('created_at', ascending: false)
+          .limit(100);
+      if (!mounted) return;
+      setState(() {
+        _items = List<Map<String, dynamic>>.from(rows);
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'دریافت اعلان‌ها انجام نشد.';
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _openNotification(Map<String, dynamic> item) async {
+    if (item['is_read'] != true) {
+      try {
+        await _client
+            .from('notifications')
+            .update({'is_read': true})
+            .eq('id', item['id']);
+      } catch (_) {}
+    }
+    if (!mounted) return;
+    final payload = item['payload'];
+    final conversationId = payload is Map
+        ? payload['conversation_id']?.toString()
+        : null;
+    if (conversationId != null && conversationId.isNotEmpty) {
+      context.push('/chat/$conversationId');
+    } else {
+      await _load();
+    }
+  }
+
+  String _time(Object? value) {
+    if (value == null) return '';
+    final date = DateTime.parse(value.toString()).toLocal();
+    final now = DateTime.now();
+    if (date.year == now.year && date.month == now.month && date.day == now.day) {
+      return '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+    }
+    return '${date.month}/${date.day}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final unread = _items.where((item) => item['is_read'] != true).length;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('اعلان‌ها'),
+        actions: [
+          if (unread > 0)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 16),
+              child: Center(
+                child: Text(
+                  '$unread خوانده‌نشده',
+                  style: const TextStyle(fontSize: 11, color: AppTheme.textMuted),
+                ),
+              ),
+            ),
+        ],
+      ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+              ? Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(_error!),
+                      TextButton(onPressed: _load, child: const Text('تلاش دوباره')),
+                    ],
+                  ),
+                )
+              : _items.isEmpty
+                  ? const Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.notifications_none_rounded, size: 48, color: AppTheme.textMuted),
+                          SizedBox(height: 12),
+                          Text('فعلاً اعلان تازه‌ای نداری.'),
+                        ],
+                      ),
+                    )
+                  : RefreshIndicator(
+                      onRefresh: _load,
+                      child: ListView.separated(
+                        padding: const EdgeInsets.all(12),
+                        itemCount: _items.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 7),
+                        itemBuilder: (context, index) {
+                          final item = _items[index];
+                          final read = item['is_read'] == true;
+                          return Card(
+                            color: read ? AppTheme.surface : AppTheme.primary.withValues(alpha: .13),
+                            child: ListTile(
+                              leading: CircleAvatar(
+                                backgroundColor: AppTheme.primary.withValues(alpha: .2),
+                                child: Icon(
+                                  item['notification_type'] == 'direct_message'
+                                      ? Icons.chat_bubble_rounded
+                                      : Icons.notifications_rounded,
+                                  color: AppTheme.accent,
+                                ),
+                              ),
+                              title: Text(
+                                item['title_fa']?.toString() ?? 'اعلان جدید',
+                                style: TextStyle(
+                                  fontWeight: read ? FontWeight.normal : FontWeight.bold,
+                                ),
+                              ),
+                              subtitle: Text(
+                                item['body_fa']?.toString() ?? '',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              trailing: Text(
+                                _time(item['created_at']),
+                                style: const TextStyle(fontSize: 10, color: AppTheme.textMuted),
+                              ),
+                              onTap: () => _openNotification(item),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+    );
+  }
+}
