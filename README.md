@@ -61,4 +61,14 @@ flutter test
 flutter run
 ```
 
-The app is currently an early scaffold. Authentication, matchmaking, game logic, payment verification and production UI are not implemented yet.
+## Supabase client configuration
+
+The app reads the public Supabase URL and publishable key at build time. Do not use a service-role key in the mobile app.
+
+```bash
+flutter run \
+  --dart-define=SUPABASE_URL=https://oohecycozozlhgfgcaea.supabase.co \
+  --dart-define=SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
+```
+
+The current app initializes the Supabase client when both values are provided. Authentication, matchmaking, authoritative game logic, payment verification and production UI are not implemented yet.
