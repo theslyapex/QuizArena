@@ -16,6 +16,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Map<String, dynamic>? _profile;
   Map<String, dynamic>? _wallet;
   bool _isLoading = true;
+  bool _isQuestionAdmin = false;
   String? _error;
 
   SupabaseClient get _client => Supabase.instance.client;
@@ -24,6 +25,16 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _loadAccount();
+    _checkQuestionAdmin();
+  }
+
+  Future<void> _checkQuestionAdmin() async {
+    try {
+      await _client.rpc('get_question_admin_data');
+      if (mounted) setState(() => _isQuestionAdmin = true);
+    } catch (_) {
+      if (mounted) setState(() => _isQuestionAdmin = false);
+    }
   }
 
   Future<void> _loadAccount() async {
@@ -122,6 +133,12 @@ class _HomeScreenState extends State<HomeScreen> {
             onPressed: () => context.push('/notifications'),
             icon: const Icon(Icons.notifications_none_rounded),
           ),
+          if (_isQuestionAdmin)
+            IconButton(
+              tooltip: 'مدیریت بانک سؤال',
+              onPressed: () => context.push('/admin/questions'),
+              icon: const Icon(Icons.quiz_outlined),
+            ),
           IconButton(
             tooltip: 'خروج از حساب',
             onPressed: () async {
