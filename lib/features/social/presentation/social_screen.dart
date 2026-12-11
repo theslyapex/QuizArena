@@ -241,6 +241,36 @@ class _SocialScreenState extends State<SocialScreen>
     }
   }
 
+  Future<void> _inviteToMatch(String playerId) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await _client.rpc('create_match_invitation',
+          params: {'p_friend_id': playerId});
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('دعوت دوئل ارسال شد. دو دقیقه برای پاسخ فرصت دارد.')),
+      );
+    } on PostgrestException catch (error) {
+      if (!mounted) return;
+      final message = error.code == '42501'
+          ? 'فقط می‌توانی به دوستان تأییدشده دعوت بفرستی.'
+          : error.code == '23505'
+              ? 'برای این بازیکن یک دعوت فعال وجود دارد.'
+              : 'ارسال دعوت انجام نشد.';
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('ارتباط با سرور برقرار نشد.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _openChat(String playerId) async {
     if (_busy) return;
     setState(() => _busy = true);
@@ -536,6 +566,14 @@ class _SocialScreenState extends State<SocialScreen>
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              IconButton(
+                tooltip: 'دعوت به دوئل',
+                onPressed: _busy || player == null
+                    ? null
+                    : () => _inviteToMatch(player['user_id'] as String),
+                icon: const Icon(Icons.sports_esports_rounded,
+                    color: AppTheme.accent),
+              ),
               IconButton(
                 tooltip: 'ارسال پیام',
                 onPressed: _busy || player == null
