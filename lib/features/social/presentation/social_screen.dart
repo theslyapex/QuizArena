@@ -61,7 +61,10 @@ class _SocialScreenState extends State<SocialScreen>
 
     final channel = _client.channel(
       'quiz-arena:online',
-      opts: RealtimeChannelConfig(key: user.id),
+      options: RealtimeChannelConfig(
+        presenceKey: user.id,
+        private: true,
+      ),
     );
     _presenceChannel = channel;
     channel
