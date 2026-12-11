@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../features/home/presentation/home_screen.dart';
+import 'auth_gate.dart';
 import '../core/theme/app_theme.dart';
 
 class QuizArenaApp extends StatelessWidget {
@@ -11,7 +11,7 @@ class QuizArenaApp extends StatelessWidget {
     routes: [
       GoRoute(
         path: '/',
-        builder: (context, state) => const HomeScreen(),
+        builder: (context, state) => const AuthGate(),
       ),
     ],
   );
