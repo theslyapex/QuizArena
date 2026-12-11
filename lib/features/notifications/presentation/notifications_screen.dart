@@ -87,8 +87,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final conversationId = payload is Map
         ? payload['conversation_id']?.toString()
         : null;
-    if (conversationId != null && conversationId.isNotEmpty) {
+    final matchId =
+        payload is Map ? payload['match_id']?.toString() : null;
+    final invitationId =
+        payload is Map ? payload['invitation_id']?.toString() : null;
+    if (matchId != null && matchId.isNotEmpty) {
+      context.push('/match/$matchId');
+    } else if (conversationId != null && conversationId.isNotEmpty) {
       context.push('/chat/$conversationId');
+    } else if (invitationId != null && invitationId.isNotEmpty) {
+      context.push('/match-invitations');
     } else {
       await _load();
     }
