@@ -64,10 +64,18 @@ class _SocialScreenState extends State<SocialScreen>
       opts: RealtimeChannelConfig(key: user.id),
     );
     _presenceChannel = channel;
-    channel.onPresenceSync((_) {
-      final keys = channel.presenceState().keys.toSet();
-      if (mounted) setState(() => _onlineUsers = keys);
-    }).subscribe((status, error) async {
+    channel
+      .onPresenceSync((_) {
+        final keys = channel.presenceState().keys.toSet();
+        if (mounted) setState(() => _onlineUsers = keys);
+      })
+      .onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: 'friendships',
+        callback: (_) => _loadSocial(),
+      )
+      .subscribe((status, error) async {
       if (status == RealtimeSubscribeStatus.subscribed) {
         await channel.track({'online': true});
       }
