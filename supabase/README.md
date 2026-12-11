@@ -30,6 +30,7 @@ Region: `eu-central-1` (Frankfurt)
 - `20261211234011_lock_ever_published_question_content`
 - `20261211234023_penalize_unanswered_duel_time_in_tiebreak`
 - `20261211234332_index_verified_question_pool`
+- `20261211234440_add_explanatory_source_evidence`
 
 The original SQL source for the first three migrations was not present in the repository. Their exact historical versions are retained as guarded placeholders so the local migration history matches the live project. The complete reconstructed pre-security-fix schema is in `snapshots/20261212_live_schema_baseline.sql`. This is a catalog-derived reconstruction, not the byte-identical original SQL.
 
