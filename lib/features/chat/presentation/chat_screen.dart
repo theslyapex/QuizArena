@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -44,6 +45,17 @@ class _ChatScreenState extends State<ChatScreen> {
             value: widget.conversationId,
           ),
           callback: (_) => _loadMessages(markRead: true),
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.update,
+          schema: 'public',
+          table: 'conversation_members',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'conversation_id',
+            value: widget.conversationId,
+          ),
+          callback: (_) => _refreshOtherReadCursor(),
         )
         .subscribe();
   }
@@ -117,6 +129,25 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  Future<void> _refreshOtherReadCursor() async {
+    try {
+      final rows = await _client
+          .from('conversation_members')
+          .select('last_read_at')
+          .eq('conversation_id', widget.conversationId)
+          .neq('user_id', _userId)
+          .limit(1);
+      if (!mounted || rows.isEmpty) return;
+      final raw = rows.first['last_read_at'];
+      setState(() {
+        _otherLastReadAt =
+            raw == null ? null : DateTime.parse(raw.toString()).toUtc();
+      });
+    } catch (_) {
+      // Keep the last known read receipt when a refresh fails.
+    }
+  }
+
   Future<void> _markRead() async {
     try {
       final now = DateTime.now().toUtc();
@@ -141,6 +172,78 @@ class _ChatScreenState extends State<ChatScreen> {
     }
     _composer.clear();
     await _sendMessage(body: text, type: 'text');
+  }
+
+  Future<void> _pickAndSendImage() async {
+    if (_sending) return;
+    try {
+      final file = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 82,
+        maxWidth: 1600,
+        maxHeight: 1600,
+      );
+      if (file == null || !mounted) return;
+      final extension = file.path.split('.').last.toLowerCase();
+      final mime = switch (extension) {
+        'png' => 'image/png',
+        'webp' => 'image/webp',
+        'jpg' || 'jpeg' => 'image/jpeg',
+        _ => null,
+      };
+      if (mime == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('فرمت تصویر پشتیبانی نمی‌شود.')),
+        );
+        return;
+      }
+      final bytes = await file.readAsBytes();
+      if (bytes.length > 5 * 1024 * 1024) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('حجم تصویر باید کمتر از ۵ مگابایت باشد.')),
+        );
+        return;
+      }
+
+      setState(() => _sending = true);
+      final objectPath =
+          '${widget.conversationId}/$_userId/${DateTime.now().microsecondsSinceEpoch}.$extension';
+      await _client.storage.from('chat-attachments').uploadBinary(
+            objectPath,
+            bytes,
+            fileOptions: FileOptions(contentType: mime, upsert: false),
+          );
+      try {
+        await _client.from('messages').insert({
+          'conversation_id': widget.conversationId,
+          'sender_id': _userId,
+          'body': objectPath,
+          'message_type': 'image',
+        });
+      } catch (_) {
+        await _client.storage.from('chat-attachments').remove([objectPath]);
+        rethrow;
+      }
+      await _loadMessages(markRead: true);
+    } on PostgrestException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('ارسال تصویر انجام نشد.')),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('بارگذاری تصویر ناموفق بود.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  Future<String> _signedImageUrl(String path) {
+    return _client.storage.from('chat-attachments').createSignedUrl(path, 3600);
   }
 
   Future<void> _sendSticker(String sticker) async {
@@ -246,9 +349,51 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
+  Widget _imageContent(String path) {
+    return FutureBuilder<String>(
+      future: _signedImageUrl(path),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return Container(
+            width: 190,
+            height: 150,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppTheme.background,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const CircularProgressIndicator(strokeWidth: 2),
+          );
+        }
+        if (!snapshot.hasData) {
+          return const SizedBox(
+            width: 190,
+            height: 90,
+            child: Center(child: Icon(Icons.broken_image_outlined)),
+          );
+        }
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: Image.network(
+            snapshot.data!,
+            width: 220,
+            height: 190,
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => const SizedBox(
+              width: 190,
+              height: 90,
+              child: Center(child: Icon(Icons.broken_image_outlined)),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _messageBubble(Map<String, dynamic> message) {
     final mine = message['sender_id'] == _userId;
     final sticker = message['message_type'] == 'sticker';
+    final image = message['message_type'] == 'image';
     final created = DateTime.parse(message['created_at'].toString()).toUtc();
     final read = mine &&
         _otherLastReadAt != null &&
@@ -281,7 +426,9 @@ class _ChatScreenState extends State<ChatScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            if (sticker)
+            if (image)
+              _imageContent(message['body'].toString())
+            else if (sticker)
               Text(
                 (message['sticker_key'] ?? message['body']).toString(),
                 style: const TextStyle(fontSize: 48),
@@ -404,6 +551,11 @@ class _ChatScreenState extends State<ChatScreen> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
+                  IconButton(
+                    tooltip: 'ارسال تصویر',
+                    onPressed: _sending ? null : _pickAndSendImage,
+                    icon: const Icon(Icons.image_outlined, color: AppTheme.accent),
+                  ),
                   IconButton(
                     tooltip: 'استیکرها',
                     onPressed: _sending ? null : _showStickers,
