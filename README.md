@@ -1,0 +1,64 @@
+# Quiz Arena
+
+A Persian-first online quiz battle game for Android, built with Flutter and Flame, backed by Supabase.
+
+## Product direction
+
+- Real-time and asynchronous matches
+- Duel and Battle modes
+- Persian question bank and categories
+- Profiles, XP, friends, private messaging and rankings
+- Server-authoritative scoring and wallet operations
+- Bazaar-compatible purchases verified on the backend
+
+## Technology
+
+- Flutter / Dart
+- Flame for 2D game scenes and effects
+- Riverpod for application state
+- GoRouter for navigation
+- Supabase Auth, PostgreSQL, Realtime, Storage and Edge Functions
+- GitHub Actions for quality checks and Android builds
+
+## Repository layout
+
+```
+lib/
+  app/
+  core/
+  features/
+  main.dart
+supabase/
+  migrations/
+  functions/
+test/
+.github/workflows/
+```
+
+## Backend project
+
+Supabase project ref: `oohecycozozlhgfgcaea`  
+Region: `eu-central-1` (Frankfurt)
+
+The initial database foundation has been applied to the live Supabase project in three migrations. The SQL source files are being brought under version control and must be kept aligned with the live database before any fresh environment is provisioned.
+
+## Security principles
+
+- Never ship the Supabase service-role key in the app.
+- Do not trust client-submitted scores, answer correctness, timers, wallet balances or purchase verification.
+- Keep answer keys and authoritative match state server-side.
+- Use Row Level Security for user-scoped data.
+- Verify all store receipts server-side and make fulfillment idempotent.
+
+## Development
+
+Install Flutter stable and run:
+
+```bash
+flutter pub get
+flutter analyze
+flutter test
+flutter run
+```
+
+The app is currently an early scaffold. Authentication, matchmaking, game logic, payment verification and production UI are not implemented yet.
