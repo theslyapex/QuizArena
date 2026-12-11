@@ -63,7 +63,7 @@ flutter run
 
 ## Supabase client configuration
 
-The app reads the public Supabase URL and publishable key at build time. Do not use a service-role key in the mobile app.
+The app reads the public Supabase URL and publishable key at build time. Use only the publishable key in the mobile app, never a service-role or secret key. Enable email/password sign-up in Supabase Auth. If email confirmation is enabled, configure SMTP and the confirmation redirect URL before production release.
 
 ```bash
 flutter run \
@@ -71,4 +71,4 @@ flutter run \
   --dart-define=SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
 ```
 
-The current app initializes the Supabase client when both values are provided. Authentication, matchmaking, authoritative game logic, payment verification and production UI are not implemented yet.
+The app initializes Supabase when both values are provided. Email/password sign-up, sign-in, session restoration, sign-out and password-recovery email requests are implemented. The database trigger creates each new user's profile and empty wallet; the client does not insert either record directly. Password-reset deep-link handling, matchmaking, authoritative game logic and payment verification are still pending.
