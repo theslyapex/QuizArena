@@ -101,6 +101,8 @@ Accepted friends can send a two-minute duel invitation. Invitations are stored i
 
 ## Verified question bank and duel engine
 
+Editorial acceptance rules for future questions are documented in [QUESTION_BANK_GUIDE.md](QUESTION_BANK_GUIDE.md).
+
 The live bank currently contains 16 Persian multiple-choice questions checked against official NASA primary-source pages. Each published question stores its source publisher, canonical URL, a short supporting excerpt, check timestamp, editorial review metadata, explanation, and four options with exactly one correct answer.
 
 The initial source set is:
