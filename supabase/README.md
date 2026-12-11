@@ -41,7 +41,7 @@ The original SQL source for the first three migrations was not present in the re
 - RLS enabled on all 25 tables
 - 28 RLS policies, with server-only tables intentionally policy-closed
 - 67 indexes
-- 28 database functions and 8 application triggers, including private duel, invitation and question-admin RPCs
+- 31 database functions and 8 application triggers, including private duel, invitation and question-admin RPCs
 - 3 application triggers, including the auth user bootstrap trigger
 - 1 private administrator registry table for question-bank access
 
