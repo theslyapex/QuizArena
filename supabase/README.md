@@ -11,6 +11,8 @@ Region: `eu-central-1` (Frankfurt)
 - `20261211225739_fix_message_membership_policies`
 - `20261211230917_profile_edit_permissions`
 - `20261211231211_avatar_storage_and_profile_path`
+- `20261211231346_friendship_removal_and_realtime`
+- `20261211231457_friendship_column_permissions`
 
 The original SQL source for the first three migrations was not present in the repository. Their exact historical versions are retained as guarded placeholders so the local migration history matches the live project. The complete reconstructed pre-security-fix schema is in `snapshots/20261212_live_schema_baseline.sql`. This is a catalog-derived reconstruction, not the byte-identical original SQL.
 
@@ -52,3 +54,8 @@ Do not run the baseline snapshot against the existing live project. The guarded 
 - Keep the live migration history and filenames in sync.
 - Never ship the Supabase service-role key in the Flutter app.
 - Keep answer keys, authoritative match state, scoring and wallet mutations server-side.
+
+
+## Friendships
+
+Friend requests use the canonical `user_low` / `user_high` pair and the authenticated sender identity. Only the recipient can change a pending request's status. Either participant can delete a request or accepted friendship. Authenticated clients can insert only the four request columns, update only `status`, and delete rows allowed by RLS. The table is included in `supabase_realtime` for live social updates.
