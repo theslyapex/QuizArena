@@ -44,6 +44,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
 
   String _preview(Map<String, dynamic> message) {
     if (message['message_type'] == 'sticker') return 'استیکر';
+    if (message['message_type'] == 'image') return 'تصویر';
     if (message['message_type'] == 'system') return 'پیام سیستمی';
     return message['body']?.toString() ?? '';
   }
