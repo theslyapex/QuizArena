@@ -21,6 +21,7 @@ Region: `eu-central-1` (Frankfurt)
 - `20261211232319_chat_rpc_security_hardening`
 - `20261211232358_chat_send_requires_active_friendship`
 - `20261212103000_friend_match_invitations`
+- `20261212103100_lock_match_invitation_pairs`
 
 The original SQL source for the first three migrations was not present in the repository. Their exact historical versions are retained as guarded placeholders so the local migration history matches the live project. The complete reconstructed pre-security-fix schema is in `snapshots/20261212_live_schema_baseline.sql`. This is a catalog-derived reconstruction, not the byte-identical original SQL.
 
