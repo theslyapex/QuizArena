@@ -68,7 +68,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       var correct = 0;
 
       for (final item in matchRows) {
-        final row = item as Map<String, dynamic>;
+        final row = item;
         final placement = row['placement'] as int?;
         correct += (row['correct_answers'] as num?)?.toInt() ?? 0;
         if (placement == 1) {
