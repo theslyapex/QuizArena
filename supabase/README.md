@@ -14,6 +14,8 @@ Region: `eu-central-1` (Frankfurt)
 - `20261211231346_friendship_removal_and_realtime`
 - `20261211231457_friendship_column_permissions`
 - `20261211231558_private_online_presence_channel`
+- `20261211231830_direct_chat_and_read_receipts`
+- `20261211231955_chat_image_attachments`
 
 The original SQL source for the first three migrations was not present in the repository. Their exact historical versions are retained as guarded placeholders so the local migration history matches the live project. The complete reconstructed pre-security-fix schema is in `snapshots/20261212_live_schema_baseline.sql`. This is a catalog-derived reconstruction, not the byte-identical original SQL.
 
@@ -65,3 +67,10 @@ Friend requests use the canonical `user_low` / `user_high` pair and the authenti
 ## Online presence
 
 The `quiz-arena:online` Realtime topic is private. Only authenticated users can join and publish presence on this exact topic through policies on `realtime.messages`. The client uses its authenticated user ID as the presence key and sends only a minimal online marker.
+
+
+## Direct chat
+
+Direct conversations are opened through `public.open_direct_conversation(uuid)`. The function requires an authenticated user and an accepted friendship, creates exactly two memberships atomically, and reuses an existing direct conversation. Execution is revoked from PUBLIC and anon and granted only to authenticated. Members can update only their own `last_read_at` cursor. The `messages` table is included in `supabase_realtime` for message updates.
+
+Chat images use the private `chat-attachments` Storage bucket (5 MB; JPEG, PNG, WebP). Object paths follow `<conversation_id>/<auth.uid()>/<unique-file>`. Storage policies require conversation membership for reads and uploads, and only the uploader can delete their object. Message rows store the private object path, not a public URL.
