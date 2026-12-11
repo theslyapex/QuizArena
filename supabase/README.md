@@ -13,6 +13,7 @@ Region: `eu-central-1` (Frankfurt)
 - `20261211231211_avatar_storage_and_profile_path`
 - `20261211231346_friendship_removal_and_realtime`
 - `20261211231457_friendship_column_permissions`
+- `20261211231558_private_online_presence_channel`
 
 The original SQL source for the first three migrations was not present in the repository. Their exact historical versions are retained as guarded placeholders so the local migration history matches the live project. The complete reconstructed pre-security-fix schema is in `snapshots/20261212_live_schema_baseline.sql`. This is a catalog-derived reconstruction, not the byte-identical original SQL.
 
@@ -59,3 +60,8 @@ Do not run the baseline snapshot against the existing live project. The guarded 
 ## Friendships
 
 Friend requests use the canonical `user_low` / `user_high` pair and the authenticated sender identity. Only the recipient can change a pending request's status. Either participant can delete a request or accepted friendship. Authenticated clients can insert only the four request columns, update only `status`, and delete rows allowed by RLS. The table is included in `supabase_realtime` for live social updates.
+
+
+## Online presence
+
+The `quiz-arena:online` Realtime topic is private. Only authenticated users can join and publish presence on this exact topic through policies on `realtime.messages`. The client uses its authenticated user ID as the presence key and sends only a minimal online marker.
