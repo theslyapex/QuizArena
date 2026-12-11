@@ -1,0 +1,318 @@
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../core/theme/app_theme.dart';
+
+class AuthScreen extends StatefulWidget {
+  const AuthScreen({super.key});
+
+  @override
+  State<AuthScreen> createState() => _AuthScreenState();
+}
+
+class _AuthScreenState extends State<AuthScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _usernameController = TextEditingController();
+  final _displayNameController = TextEditingController();
+
+  bool _isSignUp = false;
+  bool _isLoading = false;
+  bool _obscurePassword = true;
+  String? _notice;
+
+  SupabaseClient get _client => Supabase.instance.client;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    _usernameController.dispose();
+    _displayNameController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _isLoading = true;
+      _notice = null;
+    });
+
+    try {
+      if (_isSignUp) {
+        final response = await _client.auth.signUp(
+          email: _emailController.text.trim().toLowerCase(),
+          password: _passwordController.text,
+          data: {
+            'username': _usernameController.text.trim().toLowerCase(),
+            'display_name': _displayNameController.text.trim(),
+          },
+        );
+
+        if (!mounted) return;
+        if (response.session == null) {
+          setState(() {
+            _notice =
+                'حساب ساخته شد. برای فعال‌سازی، ایمیل تأیید را بررسی کن و سپس وارد شو.';
+          });
+        }
+      } else {
+        await _client.auth.signInWithPassword(
+          email: _emailController.text.trim().toLowerCase(),
+          password: _passwordController.text,
+        );
+      }
+    } on AuthException catch (error) {
+      if (!mounted) return;
+      _showMessage(_friendlyAuthError(error.message));
+    } catch (_) {
+      if (!mounted) return;
+      _showMessage('ارتباط با سرور برقرار نشد. دوباره تلاش کن.');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _sendPasswordReset() async {
+    final email = _emailController.text.trim().toLowerCase();
+    if (email.isEmpty || !email.contains('@')) {
+      _showMessage('ابتدا ایمیل معتبرت را وارد کن.');
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+      _notice = null;
+    });
+    try {
+      await _client.auth.resetPasswordForEmail(email);
+      if (!mounted) return;
+      setState(() {
+        _notice = 'اگر این ایمیل حساب فعالی داشته باشد، پیام بازیابی برایش ارسال می‌شود.';
+      });
+    } on AuthException catch (error) {
+      if (mounted) _showMessage(_friendlyAuthError(error.message));
+    } catch (_) {
+      if (mounted) _showMessage('ارسال ایمیل انجام نشد. اتصال را بررسی کن.');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  String _friendlyAuthError(String message) {
+    final value = message.toLowerCase();
+    if (value.contains('invalid login credentials')) {
+      return 'ایمیل یا رمز عبور درست نیست.';
+    }
+    if (value.contains('user already registered')) {
+      return 'این ایمیل قبلاً ثبت شده است. وارد حساب شو.';
+    }
+    if (value.contains('password should be') || value.contains('weak password')) {
+      return 'رمز عبور ضعیف است. رمز قوی‌تری انتخاب کن.';
+    }
+    if (value.contains('email not confirmed')) {
+      return 'ایمیلت هنوز تأیید نشده است. صندوق ورودی را بررسی کن.';
+    }
+    if (value.contains('rate limit') || value.contains('too many requests')) {
+      return 'درخواست‌های زیادی ارسال شده. کمی بعد دوباره تلاش کن.';
+    }
+    return 'عملیات انجام نشد. اطلاعات را بررسی و دوباره تلاش کن.';
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  String? _validateEmail(String? value) {
+    final email = value?.trim() ?? '';
+    if (email.isEmpty || !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email)) {
+      return 'ایمیل معتبر وارد کن.';
+    }
+    return null;
+  }
+
+  String? _validateUsername(String? value) {
+    final username = value?.trim() ?? '';
+    if (username.length < 3 || username.length > 24) {
+      return 'نام کاربری باید بین ۳ تا ۲۴ نویسه باشد.';
+    }
+    if (!RegExp(r'^[a-zA-Z0-9_]+$').hasMatch(username)) {
+      return 'فقط حروف انگلیسی، عدد و زیرخط مجاز است.';
+    }
+    return null;
+  }
+
+  InputDecoration _decoration(String label, IconData icon) {
+    return InputDecoration(
+      labelText: label,
+      prefixIcon: Icon(icon),
+      filled: true,
+      fillColor: AppTheme.surface,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: Color(0xFF27314D)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: Color(0xFF27314D)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: AppTheme.primary, width: 1.5),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 460),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      width: 76,
+                      height: 76,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: AppTheme.primary.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                      child: const Icon(Icons.sports_esports_rounded,
+                          color: AppTheme.primary, size: 40),
+                    ),
+                    const SizedBox(height: 24),
+                    Text(
+                      _isSignUp ? 'به میدان بپیوند' : 'خوش برگشتی',
+                      style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'برای رقابت، پیشرفت و ثبت رکوردها وارد حساب خودت شو.',
+                      style: TextStyle(color: AppTheme.textMuted, height: 1.8),
+                    ),
+                    const SizedBox(height: 28),
+                    if (_isSignUp) ...[
+                      TextFormField(
+                        controller: _displayNameController,
+                        textInputAction: TextInputAction.next,
+                        maxLength: 32,
+                        decoration: _decoration('نام نمایشی', Icons.badge_outlined),
+                        validator: (value) {
+                          final name = value?.trim() ?? '';
+                          if (name.isEmpty || name.length > 32) {
+                            return 'نام نمایشی را وارد کن (حداکثر ۳۲ نویسه).';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _usernameController,
+                        textInputAction: TextInputAction.next,
+                        autocorrect: false,
+                        decoration: _decoration('نام کاربری انگلیسی', Icons.alternate_email_rounded),
+                        validator: _validateUsername,
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    TextFormField(
+                      controller: _emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.next,
+                      autocorrect: false,
+                      decoration: _decoration('ایمیل', Icons.email_outlined),
+                      validator: _validateEmail,
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _passwordController,
+                      obscureText: _obscurePassword,
+                      textInputAction: TextInputAction.done,
+                      onFieldSubmitted: (_) => _submit(),
+                      decoration: _decoration('رمز عبور', Icons.lock_outline_rounded).copyWith(
+                        suffixIcon: IconButton(
+                          onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                          icon: Icon(_obscurePassword
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined),
+                        ),
+                      ),
+                      validator: (value) {
+                        final password = value ?? '';
+                        if (password.length < 8) return 'رمز عبور باید حداقل ۸ نویسه باشد.';
+                        return null;
+                      },
+                    ),
+                    if (!_isSignUp)
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton(
+                          onPressed: _isLoading ? null : _sendPasswordReset,
+                          child: const Text('رمز عبور را فراموش کرده‌ام'),
+                        ),
+                      ),
+                    if (_notice != null) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF16A78A).withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: const Color(0xFF16A78A).withValues(alpha: 0.4)),
+                        ),
+                        child: Text(_notice!, style: const TextStyle(height: 1.7)),
+                      ),
+                    ],
+                    const SizedBox(height: 18),
+                    FilledButton(
+                      onPressed: _isLoading ? null : _submit,
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(54),
+                        backgroundColor: AppTheme.primary,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      ),
+                      child: _isLoading
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Text(_isSignUp ? 'ساخت حساب کاربری' : 'ورود به حساب'),
+                    ),
+                    const SizedBox(height: 12),
+                    TextButton(
+                      onPressed: _isLoading
+                          ? null
+                          : () => setState(() {
+                                _isSignUp = !_isSignUp;
+                                _notice = null;
+                              }),
+                      child: Text(_isSignUp
+                          ? 'قبلاً حساب ساخته‌ای؟ وارد شو'
+                          : 'حساب کاربری نداری؟ ثبت‌نام کن'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
