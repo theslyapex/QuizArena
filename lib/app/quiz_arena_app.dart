@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import 'auth_gate.dart';
 import '../core/theme/app_theme.dart';
+import '../features/profile/presentation/profile_screen.dart';
 
 class QuizArenaApp extends StatelessWidget {
   const QuizArenaApp({super.key});
@@ -13,6 +14,10 @@ class QuizArenaApp extends StatelessWidget {
       GoRoute(
         path: '/',
         builder: (context, state) => const AuthGate(),
+      ),
+      GoRoute(
+        path: '/profile',
+        builder: (context, state) => const ProfileScreen(),
       ),
     ],
   );
