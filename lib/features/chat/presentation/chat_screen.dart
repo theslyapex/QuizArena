@@ -1,0 +1,450 @@
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../core/theme/app_theme.dart';
+
+class ChatScreen extends StatefulWidget {
+  const ChatScreen({super.key, required this.conversationId});
+
+  final String conversationId;
+
+  @override
+  State<ChatScreen> createState() => _ChatScreenState();
+}
+
+class _ChatScreenState extends State<ChatScreen> {
+  final SupabaseClient _client = Supabase.instance.client;
+  final TextEditingController _composer = TextEditingController();
+  final ScrollController _scroll = ScrollController();
+  RealtimeChannel? _channel;
+  List<Map<String, dynamic>> _messages = [];
+  Map<String, dynamic>? _otherProfile;
+  DateTime? _otherLastReadAt;
+  bool _loading = true;
+  bool _sending = false;
+  String? _error;
+
+  String get _userId => _client.auth.currentUser!.id;
+
+  static const _stickers = ['😀', '😂', '🥳', '😎', '🤔', '🔥', '👏', '💯', '❤️', '🎯', '🏆', '🚀'];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadConversation();
+    _channel = _client
+        .channel('messages:${widget.conversationId}')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'messages',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'conversation_id',
+            value: widget.conversationId,
+          ),
+          callback: (_) => _loadMessages(markRead: true),
+        )
+        .subscribe();
+  }
+
+  @override
+  void dispose() {
+    final channel = _channel;
+    if (channel != null) _client.removeChannel(channel);
+    _composer.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadConversation() async {
+    try {
+      final rows = await _client
+          .from('conversation_members')
+          .select('user_id, last_read_at')
+          .eq('conversation_id', widget.conversationId);
+      final members = List<Map<String, dynamic>>.from(rows);
+      final other = members.where((m) => m['user_id'] != _userId).toList();
+      final mine = members.where((m) => m['user_id'] == _userId).toList();
+      if (other.isEmpty || mine.isEmpty) {
+        throw Exception('Not a conversation member');
+      }
+
+      final profile = await _client
+          .from('profiles')
+          .select('user_id, username, display_name, avatar_path')
+          .eq('user_id', other.first['user_id'])
+          .maybeSingle();
+
+      if (!mounted) return;
+      setState(() {
+        _otherProfile = profile;
+        _otherLastReadAt = other.first['last_read_at'] == null
+            ? null
+            : DateTime.parse(other.first['last_read_at'].toString()).toUtc();
+      });
+      await _loadMessages(markRead: true);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'به این گفت‌وگو دسترسی نداری یا گفت‌وگو پیدا نشد.';
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _loadMessages({required bool markRead}) async {
+    try {
+      final rows = await _client
+          .from('messages')
+          .select('id, sender_id, body, message_type, sticker_key, created_at')
+          .eq('conversation_id', widget.conversationId)
+          .order('created_at', ascending: true)
+          .limit(200);
+      if (!mounted) return;
+      setState(() {
+        _messages = List<Map<String, dynamic>>.from(rows);
+        _loading = false;
+        _error = null;
+      });
+      if (markRead) await _markRead();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'دریافت پیام‌ها انجام نشد. اتصال را بررسی کن.';
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _markRead() async {
+    try {
+      final now = DateTime.now().toUtc();
+      await _client
+          .from('conversation_members')
+          .update({'last_read_at': now.toIso8601String()})
+          .eq('conversation_id', widget.conversationId)
+          .eq('user_id', _userId);
+    } catch (_) {
+      // The chat remains usable if updating the read cursor is temporarily unavailable.
+    }
+  }
+
+  Future<void> _sendText() async {
+    final text = _composer.text.trim();
+    if (text.isEmpty || _sending) return;
+    if (text.length > 2000) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('حداکثر طول پیام ۲۰۰۰ نویسه است.')),
+      );
+      return;
+    }
+    _composer.clear();
+    await _sendMessage(body: text, type: 'text');
+  }
+
+  Future<void> _sendSticker(String sticker) async {
+    Navigator.of(context).pop();
+    await _sendMessage(body: sticker, type: 'sticker', stickerKey: sticker);
+  }
+
+  Future<void> _sendMessage({
+    required String body,
+    required String type,
+    String? stickerKey,
+  }) async {
+    if (_sending) return;
+    setState(() => _sending = true);
+    try {
+      await _client.from('messages').insert({
+        'conversation_id': widget.conversationId,
+        'sender_id': _userId,
+        'body': body,
+        'message_type': type,
+        if (stickerKey != null) 'sticker_key': stickerKey,
+      });
+      await _loadMessages(markRead: true);
+    } on PostgrestException catch (error) {
+      if (!mounted) return;
+      final message = error.code == '42501'
+          ? 'اجازه ارسال پیام در این گفت‌وگو را نداری.'
+          : 'ارسال پیام انجام نشد. دوباره تلاش کن.';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('اتصال برقرار نشد.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  void _showStickers() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppTheme.surface,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('استیکرها', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+              const SizedBox(height: 16),
+              GridView.builder(
+                shrinkWrap: true,
+                itemCount: _stickers.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 4,
+                  mainAxisSpacing: 8,
+                  crossAxisSpacing: 8,
+                ),
+                itemBuilder: (context, index) => InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => _sendSticker(_stickers[index]),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: AppTheme.background,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(_stickers[index], style: const TextStyle(fontSize: 32)),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _clock(Object? raw) {
+    if (raw == null) return '';
+    final date = DateTime.parse(raw.toString()).toLocal();
+    return '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+  }
+
+  Widget _avatar() {
+    final path = _otherProfile?['avatar_path']?.toString();
+    final url = path == null || path.isEmpty
+        ? null
+        : path.startsWith('http')
+            ? path
+            : _client.storage.from('avatars').getPublicUrl(path);
+    return CircleAvatar(
+      radius: 19,
+      backgroundColor: AppTheme.primary.withValues(alpha: .2),
+      backgroundImage: url == null ? null : NetworkImage(url),
+      child: url == null ? const Icon(Icons.person_rounded, size: 20) : null,
+    );
+  }
+
+  Widget _messageBubble(Map<String, dynamic> message) {
+    final mine = message['sender_id'] == _userId;
+    final sticker = message['message_type'] == 'sticker';
+    final created = DateTime.parse(message['created_at'].toString()).toUtc();
+    final read = mine &&
+        _otherLastReadAt != null &&
+        !_otherLastReadAt!.isBefore(created);
+
+    return Align(
+      alignment: mine ? Alignment.centerLeft : Alignment.centerRight,
+      child: Container(
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.sizeOf(context).width * .78,
+        ),
+        margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 10),
+        padding: sticker
+            ? const EdgeInsets.symmetric(horizontal: 10, vertical: 6)
+            : const EdgeInsets.fromLTRB(13, 9, 13, 7),
+        decoration: BoxDecoration(
+          color: mine ? AppTheme.primary.withValues(alpha: .25) : AppTheme.surface,
+          borderRadius: BorderRadius.only(
+            topLeft: const Radius.circular(18),
+            topRight: const Radius.circular(18),
+            bottomLeft: Radius.circular(mine ? 18 : 5),
+            bottomRight: Radius.circular(mine ? 5 : 18),
+          ),
+          border: Border.all(
+            color: mine
+                ? AppTheme.primary.withValues(alpha: .28)
+                : Colors.white.withValues(alpha: .05),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            if (sticker)
+              Text(
+                (message['sticker_key'] ?? message['body']).toString(),
+                style: const TextStyle(fontSize: 48),
+              )
+            else
+              Text(
+                message['body']?.toString() ?? '',
+                style: const TextStyle(height: 1.55, fontSize: 14),
+                textDirection: TextDirection.rtl,
+              ),
+            const SizedBox(height: 3),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  _clock(message['created_at']),
+                  style: const TextStyle(fontSize: 10, color: AppTheme.textMuted),
+                ),
+                if (mine) ...[
+                  const SizedBox(width: 4),
+                  Icon(
+                    read ? Icons.done_all_rounded : Icons.done_rounded,
+                    size: 14,
+                    color: read ? const Color(0xFF61C7F2) : AppTheme.textMuted,
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final title = _otherProfile?['display_name']?.toString() ?? 'گفت‌وگوی خصوصی';
+    return Scaffold(
+      appBar: AppBar(
+        titleSpacing: 0,
+        title: Row(
+          children: [
+            _avatar(),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                  Text(
+                    '@${_otherProfile?['username'] ?? ''}',
+                    textDirection: TextDirection.ltr,
+                    style: const TextStyle(fontSize: 10, color: AppTheme.textMuted),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'به‌روزرسانی پیام‌ها',
+            onPressed: () => _loadMessages(markRead: true),
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: _loading
+                ? const Center(child: CircularProgressIndicator())
+                : _error != null
+                    ? Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(_error!, textAlign: TextAlign.center),
+                            TextButton(onPressed: _loadConversation, child: const Text('تلاش دوباره')),
+                          ],
+                        ),
+                      )
+                    : _messages.isEmpty
+                        ? const Center(
+                            child: Padding(
+                              padding: EdgeInsets.all(28),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.waving_hand_rounded, size: 42, color: AppTheme.accent),
+                                  SizedBox(height: 12),
+                                  Text('این شروع یک گفت‌وگوی تازه است.'),
+                                  SizedBox(height: 6),
+                                  Text('اولین پیام را بفرست!',
+                                      style: TextStyle(color: AppTheme.textMuted)),
+                                ],
+                              ),
+                            ),
+                          )
+                        : ListView.builder(
+                            controller: _scroll,
+                            reverse: true,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            itemCount: _messages.length,
+                            itemBuilder: (context, index) =>
+                                _messageBubble(_messages[_messages.length - 1 - index]),
+                          ),
+          ),
+          SafeArea(
+            top: false,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
+              decoration: BoxDecoration(
+                color: AppTheme.surface,
+                border: Border(
+                  top: BorderSide(color: Colors.white.withValues(alpha: .06)),
+                ),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  IconButton(
+                    tooltip: 'استیکرها',
+                    onPressed: _sending ? null : _showStickers,
+                    icon: const Icon(Icons.emoji_emotions_outlined, color: AppTheme.accent),
+                  ),
+                  Expanded(
+                    child: TextField(
+                      controller: _composer,
+                      minLines: 1,
+                      maxLines: 5,
+                      maxLength: 2000,
+                      textDirection: TextDirection.rtl,
+                      textInputAction: TextInputAction.newline,
+                      decoration: const InputDecoration(
+                        hintText: 'پیامت را بنویس...',
+                        counterText: '',
+                        contentPadding: EdgeInsets.symmetric(horizontal: 15, vertical: 11),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.all(Radius.circular(22)),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 7),
+                  IconButton.filled(
+                    tooltip: 'ارسال پیام',
+                    onPressed: _sending ? null : _sendText,
+                    icon: _sending
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.send_rounded),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
