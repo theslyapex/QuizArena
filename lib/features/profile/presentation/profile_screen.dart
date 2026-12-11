@@ -50,23 +50,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
     });
 
     try {
-      final results = await Future.wait([
-        _client
-            .from('profiles')
-            .select(
-              'username, display_name, avatar_path, bio, xp, level, created_at',
-            )
-            .eq('user_id', user.id)
-            .single(),
-        _client
-            .from('match_players')
-            .select('correct_answers, placement, matches!inner(status)')
-            .eq('user_id', user.id)
-            .eq('matches.status', 'completed'),
-      ]);
-
-      final profile = results[0] as Map<String, dynamic>;
-      final matchRows = results[1] as List<dynamic>;
+      final profile = await _client
+          .from('profiles')
+          .select(
+            'username, display_name, avatar_path, bio, xp, level, created_at',
+          )
+          .eq('user_id', user.id)
+          .single();
+      final matchRows = await _client
+          .from('match_players')
+          .select('correct_answers, placement, matches!inner(status)')
+          .eq('user_id', user.id)
+          .eq('matches.status', 'completed');
       var wins = 0;
       var draws = 0;
       var losses = 0;
