@@ -31,6 +31,7 @@ Region: `eu-central-1` (Frankfurt)
 - `20261211234023_penalize_unanswered_duel_time_in_tiebreak`
 - `20261211234332_index_verified_question_pool`
 - `20261211234440_add_explanatory_source_evidence`
+- `secure_question_admin_workflow` (applied directly to the live project; migration source is retained in this repository)
 
 The original SQL source for the first three migrations was not present in the repository. Their exact historical versions are retained as guarded placeholders so the local migration history matches the live project. The complete reconstructed pre-security-fix schema is in `snapshots/20261212_live_schema_baseline.sql`. This is a catalog-derived reconstruction, not the byte-identical original SQL.
 
@@ -43,7 +44,30 @@ The original SQL source for the first three migrations was not present in the re
 - 24 database functions and 8 application triggers, including private duel and invitation RPCs
 - 3 application triggers, including the auth user bootstrap trigger
 
-The tables `questions`, `question_options`, `match_questions`, `match_answers`, `question_sources`, and `knowledge_sources` intentionally have RLS enabled without client policies and no authenticated grants. Question text and answer keys are delivered only through the participant-checked match RPC.
+The tables `questions`, `question_options`, `match_questions`, `match_answers`, `question_sources`, and `knowledge_sources` intentionally have RLS enabled without client policies and no authenticated grants. Question text and answer keys are delivered only through the participant-checked match RPC. The admin interface uses narrowly scoped RPCs and does not grant direct table access.
+
+## Question bank administration
+
+The Flutter screen is available at `/admin/questions`. It supports listing questions, creating and editing draft/review records, attaching approved evidence, sending drafts to review, and publishing reviewed questions. The RPCs enforce administrator membership and run writes transactionally. Published content remains immutable.
+
+Administrator membership is deliberately provisioned out-of-band. After the first trusted account has registered, run this once in the Supabase SQL Editor, replacing the email with the exact email of that account:
+
+```sql
+insert into private.question_admins (user_id, granted_by)
+select id, id
+from auth.users
+where lower(email) = lower('YOUR_LOGIN_EMAIL')
+on conflict (user_id) do nothing;
+```
+
+Check that exactly one row was inserted. Do not expose a self-service admin registration route, and do not add admin privileges based on a client-supplied profile field. To revoke access:
+
+```sql
+delete from private.question_admins
+where user_id = (select id from auth.users where lower(email) = lower('YOUR_LOGIN_EMAIL'));
+```
+
+Only users in `private.question_admins` can call the admin RPCs. Anonymous callers are denied. Authenticated users receive no direct SELECT/INSERT/UPDATE/DELETE grants on the protected question tables.
 
 ## Security correction
 
@@ -51,7 +75,7 @@ The original live message SELECT and INSERT policies compared `cm.conversation_i
 
 ## Avatar storage
 
-The `avatars` bucket is public for profile image delivery, limited to 2 MB and JPEG/PNG/WebP. Authenticated users can upload and delete only objects under their own `<auth.uid()>/` folder. The profile table grants avatar-path updates, while XP, level and username remain server-managed.
+The `avatars` bucket is public for profile image delivery, limited to 2 MB and JPEG/PNG/WebP. Authenticated users can upload and delete only objects under their own `<auth.uid()/>` folder. The profile table grants avatar-path updates, while XP, level and username remain server-managed.
 
 ## Fresh-project bootstrap
 
@@ -73,16 +97,13 @@ Do not run the baseline snapshot against the existing live project. The guarded 
 - Never ship the Supabase service-role key in the Flutter app.
 - Keep answer keys, authoritative match state, scoring and wallet mutations server-side.
 
-
 ## Friendships
 
 Friend requests use the canonical `user_low` / `user_high` pair and the authenticated sender identity. Only the recipient can change a pending request's status. Either participant can delete a request or accepted friendship. Authenticated clients can insert only the four request columns, update only `status`, and delete rows allowed by RLS. The table is included in `supabase_realtime` for live social updates.
 
-
 ## Online presence
 
 The `quiz-arena:online` Realtime topic is private. Only authenticated users can join and publish presence on this exact topic through policies on `realtime.messages`. The client uses its authenticated user ID as the presence key and sends only a minimal online marker.
-
 
 ## Direct chat
 
@@ -90,11 +111,9 @@ Direct conversations are opened through the invoker RPC `public.open_direct_conv
 
 Chat images use the private `chat-attachments` Storage bucket (5 MB; JPEG, PNG, WebP). Object paths follow `<conversation_id>/<auth.uid()>/<unique-file>`. Storage policies require conversation membership for reads and uploads, and only the uploader can delete their object. Message rows store the private object path, not a public URL.
 
-
 ## Private chat notifications
 
 A database trigger writes a notification for the other participant whenever a direct message, sticker or image is sent. The trigger runs through a non-exposed `private` schema function with a fixed search path. Authenticated users can read only their own notifications and update only the `is_read` field. The notifications table is in `supabase_realtime` for live in-app updates. This is an in-app notification feed; remote push delivery still requires a push provider and device-token registration.
-
 
 ## Friend match invitations
 
