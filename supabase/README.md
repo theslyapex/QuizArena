@@ -34,11 +34,11 @@ The original SQL source for the first three migrations was not present in the re
 
 ## Current database inventory
 
-- 24 application tables in `public`
-- RLS enabled on all 22 tables
-- 25 RLS policies, with server-only tables intentionally policy-closed
-- 59+ indexes
-- Server RPCs for private duels, friend invitations, and authoritative answer submission
+- 25 application tables in `public`
+- RLS enabled on all 25 tables
+- 28 RLS policies, with server-only tables intentionally policy-closed
+- 65 indexes
+- 24 database functions and 8 application triggers, including private duel and invitation RPCs
 - 3 application triggers, including the auth user bootstrap trigger
 
 The tables `questions`, `question_options`, `match_questions`, `match_answers`, `question_sources`, and `knowledge_sources` intentionally have RLS enabled without client policies and no authenticated grants. Question text and answer keys are delivered only through the participant-checked match RPC.
