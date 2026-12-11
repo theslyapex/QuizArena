@@ -12,6 +12,7 @@ import '../features/chat/presentation/chat_screen.dart';
 import '../features/notifications/presentation/notifications_screen.dart';
 import '../features/matches/presentation/match_invitations_screen.dart';
 import '../features/matches/presentation/match_screen.dart';
+import '../features/admin/presentation/question_admin_screen.dart';
 
 class QuizArenaApp extends StatelessWidget {
   const QuizArenaApp({super.key});
@@ -21,6 +22,10 @@ class QuizArenaApp extends StatelessWidget {
       GoRoute(
         path: '/',
         builder: (context, state) => const AuthGate(),
+      ),
+      GoRoute(
+        path: '/admin/questions',
+        builder: (context, state) => const QuestionAdminScreen(),
       ),
       GoRoute(
         path: '/profile',
