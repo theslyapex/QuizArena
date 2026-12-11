@@ -229,7 +229,7 @@ class _MatchScreenState extends State<MatchScreen> {
     final answered = q['has_answered'] == true;
     final left = (q['seconds_remaining'] as num?)?.toInt() ?? 0;
     final total = (_data?['per_question_seconds'] as num?)?.toInt() ?? 15;
-    final progress = (left / total).clamp(0.0,1.0);
+    final progress = (left / total).clamp(0.0,1.0).toDouble();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
         Text('سؤال ' + _fa(q['position']) + ' از ' + _fa(_data?['question_count']),
