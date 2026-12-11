@@ -117,3 +117,5 @@ A duel requires both participants to mark themselves ready. The server selects t
 The public RPCs are invoker wrappers delegating to non-exposed private security-definer routines with fixed search paths. Direct client access to question keys, match question assignments and answer records remains blocked by grants and RLS. The client polls the participant-checked state RPC once per second; match and player tables are also in the Realtime publication for future event-driven updates.
 
 The initial 16-question set is intentionally limited to stable, directly verifiable astronomy and spaceflight facts. New topics should be added only after the same source review and publication gate.
+
+Flutter CI treats analyzer errors and warnings as fatal while allowing info-level style notices (`flutter analyze --no-fatal-infos`).
