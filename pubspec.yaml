@@ -13,6 +13,7 @@ dependencies:
   flutter_riverpod: ^3.0.0
   go_router: ^16.0.0
   supabase_flutter: ^2.10.0
+  image_picker: ^1.2.0
   flame: ^1.32.0
 
 dev_dependencies:
