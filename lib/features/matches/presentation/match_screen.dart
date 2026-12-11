@@ -117,7 +117,12 @@ class _MatchScreenState extends State<MatchScreen> {
 
   DateTime? _date(Object? value) {
     final d = DateTime.tryParse(value?.toString() ?? '');
-    return d?.toUtc().add(_serverOffset);
+    return d?.toUtc();
+  }
+
+  String _initial(Object? value) {
+    final name = value?.toString() ?? '';
+    return name.isEmpty ? '؟' : name.substring(0, 1);
   }
 
   List<Map<String, dynamic>> get _players =>
@@ -164,7 +169,7 @@ class _MatchScreenState extends State<MatchScreen> {
           child: Text('VS', style: TextStyle(color: AppTheme.accent, fontWeight: FontWeight.bold))),
         Expanded(child: Column(children: [
           CircleAvatar(backgroundColor: AppTheme.primary.withValues(alpha: .2),
-            child: Text((_players[i]['display_name']?.toString() ?? '؟').substring(0,1))),
+            child: Text(_initial(_players[i]['display_name']))),
           const SizedBox(height: 6),
           Text(_players[i]['display_name']?.toString() ?? 'بازیکن',
             maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -205,7 +210,7 @@ class _MatchScreenState extends State<MatchScreen> {
   Widget _countdown() {
     final start = _date(_data?['starts_at']);
     final left = start == null ? 3 :
-      start.difference(DateTime.now().toUtc()).inSeconds.clamp(0,3);
+      start.difference(DateTime.now().toUtc().add(_serverOffset)).inSeconds.clamp(0,3);
     return Card(child: Padding(padding: const EdgeInsets.all(28), child: Column(children: [
       const Icon(Icons.timer_rounded, size: 48, color: AppTheme.accent),
       const SizedBox(height: 12),
