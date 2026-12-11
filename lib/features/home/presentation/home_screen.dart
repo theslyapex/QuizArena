@@ -108,6 +108,11 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: const Icon(Icons.account_circle_outlined),
           ),
           IconButton(
+            tooltip: 'دعوت‌های مسابقه',
+            onPressed: () => context.push('/match-invitations'),
+            icon: const Icon(Icons.sports_esports_rounded),
+          ),
+          IconButton(
             tooltip: 'پیام‌ها',
             onPressed: () => context.push('/chats'),
             icon: const Icon(Icons.chat_bubble_outline_rounded),
@@ -164,6 +169,14 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
               ),
               const SizedBox(height: 14),
+              _ModeTile(
+                icon: Icons.sports_esports_rounded,
+                title: 'دعوت از دوستان',
+                subtitle: 'یک دوست را به دوئل اختصاصی دعوت کن',
+                color: AppTheme.accent,
+                onTap: () => context.push('/social'),
+              ),
+              const SizedBox(height: 12),
               const _ModeTile(
                 icon: Icons.bolt_rounded,
                 title: 'دوئل سریع',
@@ -459,19 +472,21 @@ class _ModeTile extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.color,
+    this.onTap,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
   final Color color;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     return Card(
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
-        onTap: () {},
+        onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(18),
           child: Row(
