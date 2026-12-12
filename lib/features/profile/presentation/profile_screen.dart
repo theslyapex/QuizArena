@@ -201,65 +201,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final profile = _profile;
     if (profile == null) return;
 
-    final nameController = TextEditingController(
-      text: profile['display_name']?.toString() ?? '',
-    );
-    final bioController = TextEditingController(
-      text: profile['bio']?.toString() ?? '',
-    );
-
     final values = await showDialog<Map<String, String>>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('ویرایش پروفایل'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: nameController,
-                maxLength: 32,
-                decoration: const InputDecoration(
-                  labelText: 'نام نمایشی',
-                  hintText: 'نامی که دیگران می‌بینند',
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: bioController,
-                maxLength: 160,
-                minLines: 2,
-                maxLines: 4,
-                decoration: const InputDecoration(
-                  labelText: 'درباره من',
-                  hintText: 'چند کلمه درباره خودت بنویس',
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('انصراف'),
-          ),
-          FilledButton(
-            onPressed: () {
-              final name = nameController.text.trim();
-              final bio = bioController.text.trim();
-              if (name.isEmpty || name.length > 32 || bio.length > 160) {
-                return;
-              }
-              Navigator.pop(dialogContext, {'display_name': name, 'bio': bio});
-            },
-            child: const Text('ذخیره تغییرات'),
-          ),
-        ],
+      barrierDismissible: false,
+      builder: (_) => _ProfileEditDialog(
+        initialName: profile['display_name']?.toString() ?? '',
+        initialBio: profile['bio']?.toString() ?? '',
       ),
     );
 
-    nameController.dispose();
-    bioController.dispose();
     if (values == null || !mounted) return;
 
     setState(() => _saving = true);
@@ -686,4 +636,88 @@ class _ProfileError extends StatelessWidget {
           ),
         ),
       );
+}
+
+
+class _ProfileEditDialog extends StatefulWidget {
+  const _ProfileEditDialog({
+    required this.initialName,
+    required this.initialBio,
+  });
+
+  final String initialName;
+  final String initialBio;
+
+  @override
+  State<_ProfileEditDialog> createState() => _ProfileEditDialogState();
+}
+
+class _ProfileEditDialogState extends State<_ProfileEditDialog> {
+  late final TextEditingController _nameController;
+  late final TextEditingController _bioController;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: widget.initialName);
+    _bioController = TextEditingController(text: widget.initialBio);
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _bioController.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final name = _nameController.text.trim();
+    final bio = _bioController.text.trim();
+    if (name.isEmpty || name.length > 32 || bio.length > 160) return;
+    Navigator.of(context).pop({
+      'display_name': name,
+      'bio': bio,
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('ویرایش پروفایل'),
+    content: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _nameController,
+            maxLength: 32,
+            decoration: const InputDecoration(
+              labelText: 'نام نمایشی',
+              hintText: 'نامی که دیگران می‌بینند',
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _bioController,
+            maxLength: 160,
+            minLines: 2,
+            maxLines: 4,
+            decoration: const InputDecoration(
+              labelText: 'درباره من',
+              hintText: 'چند کلمه درباره خودت بنویس',
+            ),
+          ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('انصراف'),
+      ),
+      FilledButton(
+        onPressed: _save,
+        child: const Text('ذخیره تغییرات'),
+      ),
+    ],
+  );
 }
