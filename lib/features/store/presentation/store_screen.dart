@@ -154,7 +154,7 @@ class _ProductCard extends StatelessWidget {
         padding:const EdgeInsets.all(14),
         decoration:BoxDecoration(borderRadius:BorderRadius.circular(20),border:Border.all(color:const Color(0xFF27314D))),
         child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Container(width:48,height:48,decoration:BoxDecoration(color:AppTheme.primary.withValues(alpha:.17),borderRadius:BorderRadius.circular(15)),child:Icon(icon,color:AppTheme.accent,size:27)),
+          Hero(tag:'store-product-icon-$title',child:Container(width:48,height:48,decoration:BoxDecoration(color:AppTheme.primary.withValues(alpha:.17),borderRadius:BorderRadius.circular(15)),child:Icon(icon,color:AppTheme.accent,size:27))),
           const Spacer(),
           Text(title,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.bold,fontSize:14)),
           if(reward.isNotEmpty)...[const SizedBox(height:5),Text(reward,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:AppTheme.accent,fontSize:10))],
@@ -197,7 +197,7 @@ class _StoreProductScreenState extends State<StoreProductScreen>{
         final type=(p['product_type']??'').toString();
         final icon=type.contains('gem')||type.contains('diamond')?Icons.diamond_rounded:type.contains('coin')?Icons.monetization_on_rounded:Icons.card_giftcard_rounded;
         return ListView(padding:const EdgeInsets.all(20),children:[
-          Container(height:190,decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF393078),AppTheme.surface]),borderRadius:BorderRadius.circular(26),border:Border.all(color:AppTheme.primary.withValues(alpha:.4))),child:Icon(icon,size:82,color:AppTheme.accent)),
+          Hero(tag:'store-product-icon-${p['title_fa']}',child:Container(height:190,decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF393078),AppTheme.surface]),borderRadius:BorderRadius.circular(26),border:Border.all(color:AppTheme.primary.withValues(alpha:.4))),child:Icon(icon,size:82,color:AppTheme.accent))),
           const SizedBox(height:22),
           Text(p['title_fa'].toString(),style:Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight:FontWeight.w800)),
           const SizedBox(height:10),
