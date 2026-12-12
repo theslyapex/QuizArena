@@ -103,7 +103,7 @@ class _FreePracticeScreenState extends State<FreePracticeScreen> {
         'p_session_id': _sessionId,
         'p_question_id': question['question_id'],
         'p_selected_option_id': optionId,
-        'p_response_time_ms': elapsed.clamp(0, 300000),
+        'p_response_time_ms': elapsed.clamp(0, 300000).toInt(),
       });
       if (!mounted) return;
       setState(() {
