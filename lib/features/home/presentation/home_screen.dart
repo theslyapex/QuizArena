@@ -227,32 +227,18 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 28),
               Text(
-                'به‌زودی در میدان',
+                'پیشرفت و پاداش',
                 style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
               ),
               const SizedBox(height: 12),
-              const Card(
-                child: Padding(
-                  padding: EdgeInsets.all(18),
-                  child: Row(
-                    children: [
-                      Icon(Icons.emoji_events_outlined,
-                          color: AppTheme.accent, size: 30),
-                      SizedBox(width: 14),
-                      Expanded(
-                        child: Text(
-                          'رتبه‌بندی فصل، مأموریت‌ها و رقابت با دوستان در مسیر توسعه قرار دارند.',
-                          style: TextStyle(
-                            color: AppTheme.textMuted,
-                            height: 1.7,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              _ModeTile(
+                icon: Icons.task_alt_rounded,
+                title: 'مأموریت‌ها و دستاوردها',
+                subtitle: 'پاداش روزانه، چالش‌های هفتگی و افتخارات دائمی',
+                color: const Color(0xFFB69CFF),
+                onTap: () => context.push('/missions'),
               ),
             ],
           ),
