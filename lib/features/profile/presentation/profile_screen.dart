@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -526,6 +527,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               color: const Color(0xFF16A78A),
                             ),
                             const SizedBox(height: 20),
+                            Card(
+                              child: ListTile(
+                                leading: const Icon(Icons.gavel_rounded, color: AppTheme.accent),
+                                title: const Text('سوابق انضباطی و اعتراض'),
+                                subtitle: const Text('مشاهده محدودیت‌های رتبه‌دار و پیگیری درخواست تجدیدنظر'),
+                                trailing: const Icon(Icons.chevron_left_rounded),
+                                onTap: () => context.push('/discipline'),
+                              ),
+                            ),
+                            const SizedBox(height: 14),
                             _SectionTitle(title: 'اطلاعات حساب'),
                             const SizedBox(height: 10),
                             Card(
