@@ -202,11 +202,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 onTap: () => context.push('/quick-matchmaking'),
               ),
               const SizedBox(height: 12),
-              const _ModeTile(
+              _ModeTile(
                 icon: Icons.groups_rounded,
                 title: 'نبرد گروهی',
-                subtitle: 'با چند بازیکن وارد میدان شو',
-                color: Color(0xFF16A78A),
+                subtitle: 'اتاق بساز، کد بده و با ۳ تا ۸ نفر رقابت کن',
+                color: const Color(0xFF16A78A),
+                onTap: () => context.push('/battle'),
               ),
               const SizedBox(height: 12),
               const _ModeTile(
