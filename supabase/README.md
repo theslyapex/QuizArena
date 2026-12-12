@@ -51,8 +51,8 @@ Region: `eu-central-1` (Frankfurt)
 - `20261212012255_restrict_internal_season_rollover`
 - `20261212012310_season_league_fk_indexes_and_rls_tuning`
 - `20261212012419_schedule_automatic_season_rollover`
-- `20261212013000_add_missions_achievements_daily_login`
-- `20261212013100_track_async_challenge_missions`
+- `20261212012643_add_missions_achievements_daily_login`
+- `20261212012811_track_async_challenge_missions`
 
 The original SQL source for the first three migrations was not present in the repository. Their exact historical versions are retained as guarded placeholders so the local migration history matches the live project. The complete reconstructed pre-security-fix schema is in `snapshots/20261212_live_schema_baseline.sql`. This is a catalog-derived reconstruction, not the byte-identical original SQL.
 
