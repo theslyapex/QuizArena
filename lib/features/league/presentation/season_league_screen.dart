@@ -200,7 +200,7 @@ class _SeasonLeagueScreenState extends State<SeasonLeagueScreen> {
                 final item = Map<String, dynamic>.from(raw as Map);
                 _load(seasonId: item['id']?.toString());
               },
-              child: Text((raw as Map)['title_fa']?.toString() ?? 'فصل گذشته'),
+              child: Text(Map<String, dynamic>.from(raw as Map)['title_fa']?.toString() ?? 'فصل گذشته'),
             ),
           ),
         ],
