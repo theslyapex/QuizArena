@@ -44,6 +44,8 @@ Region: `eu-central-1` (Frankfurt)
 - `20261212010747_async_challenge_hide_question_explanations`
 - `20261212011028_async_challenge_expiration`
 - `20261212011044_async_challenge_expiration_return`
+- `20261212011915_seasonal_leagues_and_ranked_points`
+- `20261212011942_season_league_tier_snapshots`
 
 The original SQL source for the first three migrations was not present in the repository. Their exact historical versions are retained as guarded placeholders so the local migration history matches the live project. The complete reconstructed pre-security-fix schema is in `snapshots/20261212_live_schema_baseline.sql`. This is a catalog-derived reconstruction, not the byte-identical original SQL.
 
@@ -171,3 +173,12 @@ A battle starts only after at least three players have joined and every particip
 ## Asynchronous friend challenges
 
 Accepted friends can send a seven-day asynchronous challenge. Each challenge stores one server-selected set of ten verified published questions, and both participants answer that same set independently. Each question has a server-enforced 20-second window once the participant starts their attempt; missed windows are recorded as unanswered and award no points. Correct answers use the duel scoring formula (100 base points plus up to 50 speed points). The challenge is finalized only after both attempts finish. The client receives only its current question and option IDs/text; correctness flags and explanations are not returned during play. Challenge state and answer mutations are exposed through authenticated invoker RPCs backed by private security-definer routines. The challenge list is participant-scoped by RLS, while question assignments, attempts and answer records have no direct client grants.
+
+
+## Seasonal leagues and ranked points
+
+The live project includes a 30-day rolling season system. New ranked duel/private and battle matches are assigned to the active season on the server. Completed duel/private matches award 3 points for a win, 1 for a draw and 0 for a loss. Battle placements award 5 points for first, 3 for second and 1 for other participants. Completed asynchronous friend challenges award 3/1/0 using the same server-calculated result.
+
+Season standings are stored in `season_entries`; idempotent award ledgers prevent duplicate scoring. `player_leagues` stores each player's current and peak tier. At season close, players with at least five ranked matches qualify for tier calculation; at least ten eligible players are required for percentile-based promotions/demotions (top 5% Diamond, next 15% Platinum, next 25% Gold, next 30% Silver, remaining Bronze). The top three receive 1,000, 500 and 250 coins respectively through idempotent wallet transactions.
+
+Season rollover is lazy and server-driven: the season state is advanced when the league overview is requested or a ranked match/challenge is created/completed. A new 30-day season is created automatically after the prior season closes. The app reads standings only through the authenticated `get_season_overview` RPC; season-entry and award tables have RLS enabled and no direct client grants.
