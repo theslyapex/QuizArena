@@ -635,6 +635,23 @@ class _MatchScreenState extends State<MatchScreen> {
     );
   }
 
+  String? _clanLabelForPlayer(Object? userId) {
+    final raw = _teamMatchOverview?['teams'];
+    if (raw is! List) return null;
+    for (final item in raw) {
+      if (item is Map && item['user_id']?.toString() == userId?.toString()) {
+        final clanId = item['clan_id']?.toString();
+        if (clanId == _teamMatchOverview?['clan_a_id']?.toString()) {
+          return '[${_teamMatchOverview?['clan_a_tag']}]';
+        }
+        if (clanId == _teamMatchOverview?['clan_b_id']?.toString()) {
+          return '[${_teamMatchOverview?['clan_b_tag']}]';
+        }
+      }
+    }
+    return null;
+  }
+
   Widget _teamMatchBanner() {
     final team = _teamMatchOverview;
     if (team == null) return const SizedBox.shrink();
@@ -743,6 +760,10 @@ class _MatchScreenState extends State<MatchScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                    ),
+                    if (_teamMatchOverview != null) Text(
+                      _clanLabelForPlayer(player['user_id']) ?? '',
+                      style: const TextStyle(color: Color(0xFFFFD166), fontSize: 9, fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(height: 3),
                     Text(
