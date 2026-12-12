@@ -50,6 +50,7 @@ Region: `eu-central-1` (Frankfurt)
 - `20261212012234_season_league_persian_notification_labels`
 - `20261212012255_restrict_internal_season_rollover`
 - `20261212012310_season_league_fk_indexes_and_rls_tuning`
+- `20261212012419_schedule_automatic_season_rollover`
 
 The original SQL source for the first three migrations was not present in the repository. Their exact historical versions are retained as guarded placeholders so the local migration history matches the live project. The complete reconstructed pre-security-fix schema is in `snapshots/20261212_live_schema_baseline.sql`. This is a catalog-derived reconstruction, not the byte-identical original SQL.
 
@@ -185,4 +186,4 @@ The live project includes a 30-day rolling season system. New ranked duel/privat
 
 Season standings are stored in `season_entries`; idempotent award ledgers prevent duplicate scoring. `player_leagues` stores each player's current and peak tier. At season close, players with at least five ranked matches qualify for tier calculation; at least ten eligible players are required for percentile-based promotions/demotions (top 5% Diamond, next 15% Platinum, next 25% Gold, next 30% Silver, remaining Bronze). The top three receive 1,000, 500 and 250 coins respectively through idempotent wallet transactions.
 
-Season rollover is lazy and server-driven: the season state is advanced when the league overview is requested or a ranked match/challenge is created/completed. A new 30-day season is created automatically after the prior season closes. The app reads standings only through the authenticated `get_season_overview` RPC; season-entry and award tables have RLS enabled and no direct client grants.
+Season rollover is scheduled by Supabase Cron every five minutes and is also reconciled when the league overview is requested or a ranked match/challenge is created/completed. A new 30-day season is created automatically after the prior season closes. The app reads standings only through the authenticated `get_season_overview` RPC; season-entry and award tables have RLS enabled and no direct client grants.
