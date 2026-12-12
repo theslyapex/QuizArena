@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_theme.dart';
-import 'clan_championship_screen.dart';
 
 class ClansScreen extends StatefulWidget {
   const ClansScreen({super.key});
