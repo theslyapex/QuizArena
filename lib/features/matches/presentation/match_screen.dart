@@ -6,6 +6,94 @@ import '../../../core/theme/app_theme.dart';
 
 
 
+
+class _LobbyStat extends StatelessWidget {
+  const _LobbyStat({required this.value, required this.label, required this.icon});
+  final String value, label;
+  final IconData icon;
+  @override
+  Widget build(BuildContext context) => Expanded(child: Container(
+    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 5),
+    decoration: BoxDecoration(color: Colors.white.withValues(alpha: .065),
+      borderRadius: BorderRadius.circular(13)),
+    child: Column(children: [
+      Icon(icon, size: 17, color: const Color(0xFF7CE3C9)),
+      const SizedBox(height: 5),
+      Text(value, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+      const SizedBox(height: 2),
+      Text(label, style: const TextStyle(fontSize: 9, color: AppTheme.textMuted)),
+    ]),
+  ));
+}
+
+class _LobbyPlayerTile extends StatelessWidget {
+  const _LobbyPlayerTile({required this.player, required this.isMe, required this.index});
+  final Map<String, dynamic> player;
+  final bool isMe;
+  final int index;
+  @override
+  Widget build(BuildContext context) {
+    final ready = player['is_ready'] == true;
+    final name = player['display_name']?.toString() ?? 'بازیکن';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+      decoration: BoxDecoration(
+        color: isMe ? const Color(0xFF245B58).withValues(alpha: .25) : AppTheme.surface,
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: isMe ? const Color(0xFF39D6AE).withValues(alpha: .45) : const Color(0xFF35415F)),
+      ),
+      child: Row(children: [
+        Container(width: 39, height: 39, alignment: Alignment.center,
+          decoration: BoxDecoration(shape: BoxShape.circle,
+            gradient: LinearGradient(colors: [AppTheme.primary.withValues(alpha: .75), const Color(0xFF245B58)])),
+          child: Text(name.isEmpty ? '؟' : name.substring(0, 1),
+            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
+        const SizedBox(width: 11),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(isMe ? '$name (شما)' : name, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+          const SizedBox(height: 3),
+          Text('بازیکن ${index + 1}', style: const TextStyle(color: AppTheme.textMuted, fontSize: 9)),
+        ])),
+        Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+          decoration: BoxDecoration(color: (ready ? const Color(0xFF39D6AE) : const Color(0xFFFFC857)).withValues(alpha: .12),
+            borderRadius: BorderRadius.circular(20)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(ready ? Icons.check_circle_rounded : Icons.hourglass_bottom_rounded,
+              size: 13, color: ready ? const Color(0xFF39D6AE) : const Color(0xFFFFC857)),
+            const SizedBox(width: 4),
+            Text(ready ? 'آماده' : 'در انتظار', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800,
+              color: ready ? const Color(0xFF39CFA6) : const Color(0xFFFFD77D))),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+class _LobbyEmptySlot extends StatelessWidget {
+  const _LobbyEmptySlot({required this.index});
+  final int index;
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(bottom: 8),
+    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+    decoration: BoxDecoration(color: Colors.white.withValues(alpha: .025),
+      borderRadius: BorderRadius.circular(15), border: Border.all(
+        color: const Color(0xFF46516B).withValues(alpha: .65), style: BorderStyle.solid)),
+    child: Row(children: [
+      Container(width: 39, height: 39, decoration: BoxDecoration(
+        shape: BoxShape.circle, border: Border.all(color: const Color(0xFF46516B))),
+        child: const Icon(Icons.person_add_alt_1_rounded, color: Color(0xFF77839D), size: 18)),
+      const SizedBox(width: 11),
+      Expanded(child: Text('جایگاه ${index}، منتظر بازیکن',
+        style: const TextStyle(color: Color(0xFF8995AE), fontSize: 11))),
+      const Icon(Icons.more_horiz_rounded, color: Color(0xFF64718C)),
+    ]),
+  );
+}
+
 class _ResultMetric extends StatelessWidget {
   const _ResultMetric({required this.label, required this.value, required this.icon});
   final String label, value;
@@ -392,102 +480,128 @@ class _MatchScreenState extends State<MatchScreen> {
     final readyCount = _players.where((p) => p['is_ready'] == true).length;
     final maxPlayers = (_data?['max_players'] as num?)?.toInt() ?? 2;
     final enoughPlayers = !_isBattle || _players.length >= 3;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(22),
-        child: Column(
-          children: [
-            Icon(_isBattle ? Icons.groups_rounded : Icons.sports_esports_rounded,
-                size: 44, color: AppTheme.accent),
-            const SizedBox(height: 12),
-            Text(
-              _isBattle ? 'لابی نبرد گروهی' : 'اتاق مسابقه آماده است',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              _isBattle
-                  ? 'برای شروع، حداقل سه بازیکن باید وارد اتاق شوند و همه آمادگی خود را ثبت کنند.'
-                  : 'این دوئل شامل ' + _fa(_data?['question_count']) +
-                      ' سؤال است. برای هر سؤال ' +
-                      _fa(_data?['per_question_seconds']) + ' ثانیه فرصت داری.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: AppTheme.textMuted, height: 1.7),
-            ),
-            if (_isBattle) ...[
-              const SizedBox(height: 18),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
-                decoration: BoxDecoration(
-                  color: AppTheme.primary.withValues(alpha: .16),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Column(
-                  children: [
-                    const Text('کد ورود دوستان',
-                        style: TextStyle(color: AppTheme.textMuted)),
-                    const SizedBox(height: 5),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        SelectableText(
-                          _data?['room_code']?.toString() ?? '------',
-                          style: const TextStyle(
-                            fontSize: 27,
-                            letterSpacing: 5,
-                            fontWeight: FontWeight.w900,
-                            color: AppTheme.accent,
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'کپی کد اتاق',
-                          onPressed: _copyRoomCode,
-                          icon: const Icon(Icons.copy_rounded),
-                        ),
-                      ],
-                    ),
-                    Text(
-                      _fa(_players.length) + ' از ' + _fa(maxPlayers) + ' بازیکن',
-                      style: const TextStyle(color: AppTheme.textMuted, fontSize: 12),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      _fa(readyCount) + ' از ' + _fa(_players.length) + ' نفر آماده‌اند',
-                      style: const TextStyle(color: AppTheme.accent),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-            const SizedBox(height: 16),
-            if (!enoughPlayers)
-              const Text(
-                'برای فعال شدن دکمه آمادگی، حداقل سه بازیکن وارد اتاق شوند.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: AppTheme.textMuted),
-              )
-            else if (ready)
-              Text(
-                readyCount == _players.length
-                    ? 'همه آماده‌اند؛ مسابقه در حال آغاز است.'
-                    : 'آمادگی تو ثبت شد. منتظر بقیه بازیکنان بمان.',
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: AppTheme.accent),
-              )
-            else
-              FilledButton.icon(
-                onPressed: _busy ? null : _ready,
-                icon: const Icon(Icons.check_circle_outline_rounded),
-                label: Text(_busy ? 'در حال ثبت...' : 'من آماده‌ام'),
-                style: _isBattle
-                    ? FilledButton.styleFrom(backgroundColor: const Color(0xFF168D76))
-                    : null,
-              ),
-          ],
+    final roomCode = _data?['room_code']?.toString() ?? '------';
+    final emptySlots = (maxPlayers - _players.length).clamp(0, maxPlayers);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Container(
+        padding: const EdgeInsets.all(19),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(25),
+          gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+            colors: [Color(0xFF174E55), Color(0xFF292653), Color(0xFF171E35)]),
+          border: Border.all(color: const Color(0xFF39D6AE).withValues(alpha: .36)),
+          boxShadow: [BoxShadow(color: const Color(0xFF16A78A).withValues(alpha: .10),
+            blurRadius: 22, offset: const Offset(0, 8))],
         ),
+        child: Column(children: [
+          Row(children: [
+            Container(width: 46, height: 46, decoration: BoxDecoration(
+              color: const Color(0xFF39D6AE).withValues(alpha: .15),
+              borderRadius: BorderRadius.circular(15)),
+              child: const Icon(Icons.meeting_room_rounded, color: Color(0xFF7CE3C9), size: 26)),
+            const SizedBox(width: 11),
+            const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('اتاق انتظار مسابقه', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+              SizedBox(height: 3),
+              Text('بازیکنان را دعوت کن و آماده شو', style: TextStyle(color: Color(0xFFB7C8D1), fontSize: 10)),
+            ])),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              decoration: BoxDecoration(color: const Color(0xFFFFC857).withValues(alpha: .12),
+                borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFFFC857).withValues(alpha: .3))),
+              child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.hourglass_top_rounded, color: Color(0xFFFFC857), size: 14),
+                SizedBox(width: 5),
+                Text('در انتظار', style: TextStyle(color: Color(0xFFFFD77D), fontSize: 10, fontWeight: FontWeight.w800)),
+              ])),
+          ]),
+          if (_isBattle) ...[
+            const SizedBox(height: 19),
+            Container(
+              width: double.infinity, padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: const Color(0xFF10182B).withValues(alpha: .75),
+                borderRadius: BorderRadius.circular(17), border: Border.all(color: Colors.white.withValues(alpha: .07))),
+              child: Column(children: [
+                const Text('کد اختصاصی دعوت', style: TextStyle(color: Color(0xFFB7C8D1), fontSize: 11)),
+                const SizedBox(height: 7),
+                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  SelectableText(roomCode, style: const TextStyle(fontSize: 29, letterSpacing: 7,
+                    fontWeight: FontWeight.w900, color: Color(0xFF7CE3C9))),
+                  IconButton(tooltip: 'کپی کد اتاق', onPressed: _copyRoomCode,
+                    icon: const Icon(Icons.copy_rounded, color: Color(0xFF7CE3C9))),
+                ]),
+                const Text('کد را برای دوستانت بفرست تا وارد اتاق شوند.',
+                  style: TextStyle(color: Color(0xFF9EABC5), fontSize: 10)),
+              ]),
+            ),
+          ] else ...[
+            const SizedBox(height: 14),
+            Text('این مسابقه شامل ${_fa(_data?['question_count'])} سؤال است.',
+              style: const TextStyle(color: Color(0xFFD0D2E5))),
+          ],
+          const SizedBox(height: 17),
+          Row(children: [
+            _LobbyStat(value: '${_fa(_players.length)}/${_fa(maxPlayers)}', label: 'بازیکن حاضر', icon: Icons.groups_rounded),
+            const SizedBox(width: 8),
+            _LobbyStat(value: _fa(readyCount), label: 'آماده', icon: Icons.check_circle_rounded),
+            const SizedBox(width: 8),
+            _LobbyStat(value: _fa(emptySlots), label: 'جای خالی', icon: Icons.person_add_alt_1_rounded),
+          ]),
+        ]),
       ),
-    );
+      const SizedBox(height: 19),
+      Row(children: [
+        const Icon(Icons.groups_2_rounded, color: AppTheme.accent, size: 21),
+        const SizedBox(width: 8),
+        const Expanded(child: Text('ترکیب بازیکنان', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900))),
+        Text('${_fa(_players.length)} از ${_fa(maxPlayers)}',
+          style: const TextStyle(color: AppTheme.textMuted, fontSize: 11)),
+      ]),
+      const SizedBox(height: 10),
+      for (var i = 0; i < _players.length; i++)
+        _LobbyPlayerTile(player: _players[i], isMe: _players[i]['user_id'] == _uid, index: i),
+      for (var i = 0; i < emptySlots; i++)
+        _LobbyEmptySlot(index: _players.length + i + 1),
+      const SizedBox(height: 15),
+      Container(
+        padding: const EdgeInsets.all(15),
+        decoration: BoxDecoration(color: AppTheme.surface, borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFF35415F))),
+        child: Column(children: [
+          Row(children: [
+            Icon(ready ? Icons.verified_rounded : Icons.pending_actions_rounded,
+              color: ready ? const Color(0xFF39D6AE) : AppTheme.accent, size: 22),
+            const SizedBox(width: 9),
+            Expanded(child: Text(
+              ready ? 'آمادگی تو ثبت شده است' : 'هنوز آماده شروع نیستی؟',
+              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13))),
+          ]),
+          const SizedBox(height: 7),
+          Text(
+            !enoughPlayers
+              ? 'برای شروع نبرد گروهی حداقل سه بازیکن باید وارد اتاق شوند.'
+              : ready
+                ? 'منتظر ثبت آمادگی سایر بازیکنان بمان. با آماده‌شدن همه، مسابقه آغاز می‌شود.'
+                : 'وقتی آماده‌ای، دکمه زیر را بزن. شروع مسابقه پس از آمادگی همه بازیکنان انجام می‌شود.',
+            style: const TextStyle(color: AppTheme.textMuted, fontSize: 11, height: 1.7)),
+          const SizedBox(height: 13),
+          SizedBox(width: double.infinity, child: FilledButton.icon(
+            onPressed: _busy || ready || !enoughPlayers ? null : _ready,
+            icon: _busy ? const SizedBox(width: 17, height: 17,
+              child: CircularProgressIndicator(strokeWidth: 2))
+              : Icon(ready ? Icons.check_circle_rounded : Icons.flash_on_rounded),
+            label: Text(_busy ? 'در حال ثبت آمادگی...' : ready ? 'آمادگی ثبت شده' : 'من آماده‌ام'),
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFF168D76),
+              foregroundColor: Colors.white, disabledBackgroundColor: const Color(0xFF26364A),
+              padding: const EdgeInsets.symmetric(vertical: 15),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+          )),
+        ]),
+      ),
+      const SizedBox(height: 8),
+      if (_isBattle)
+        TextButton.icon(onPressed: _busy ? null : _leaveBattleRoom,
+          icon: const Icon(Icons.logout_rounded, size: 17), label: const Text('خروج از اتاق')),
+    ]);
   }
 
   Widget _countdown() {
