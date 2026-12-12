@@ -172,6 +172,7 @@ class _MatchScreenState extends State<MatchScreen> {
   Map<String, dynamic>? _data;
   bool _loading = true, _busy = false, _refreshing = false;
   String? _error;
+  String? _entranceEffectKey;
   Duration _serverOffset = Duration.zero;
   DateTime? _lastPresencePing;
   String get _uid => _client.auth.currentUser!.id;
@@ -181,6 +182,7 @@ class _MatchScreenState extends State<MatchScreen> {
   void initState() {
     super.initState();
     _refresh();
+    _loadEntranceEffect();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => _refresh());
   }
 
@@ -188,6 +190,47 @@ class _MatchScreenState extends State<MatchScreen> {
   void dispose() {
     _timer?.cancel();
     super.dispose();
+  }
+
+  Future<void> _loadEntranceEffect() async {
+    try {
+      final result = await _client.rpc('get_my_cosmetic_loadout');
+      if (!mounted) return;
+      setState(() => _entranceEffectKey = (result as Map)['entrance_effect_key']?.toString());
+    } catch (error) {
+      debugPrint('Entrance cosmetic unavailable: $error');
+    }
+  }
+
+  Widget _entranceEffectBanner() {
+    final key = _entranceEffectKey ?? '';
+    if (key.isEmpty) return const SizedBox.shrink();
+    final color = key.contains('thunder') ? const Color(0xFF63C9F2)
+      : key.contains('rift') ? const Color(0xFFB78CFF)
+      : key.contains('celestial') ? const Color(0xFFFFD978)
+      : const Color(0xFFFFC857);
+    final title = key == 'entry_thunder_arrival' ? 'ورود صاعقه‌ای'
+      : key == 'entry_rift_portal' ? 'دروازه بُعد'
+      : key == 'entry_celestial_descent' ? 'فرود آسمانی' : 'ورود امپراتور';
+    return Container(
+      margin: const EdgeInsets.only(top: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(colors: [color.withValues(alpha: .24), const Color(0xFF171E35)]),
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: color.withValues(alpha: .65)),
+        boxShadow: [BoxShadow(color: color.withValues(alpha: .16), blurRadius: 16)],
+      ),
+      child: Row(children: [
+        Icon(Icons.auto_awesome_rounded, color: color, size: 22),
+        const SizedBox(width: 9),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('افکت ورود اختصاصی تو', style: TextStyle(color: Color(0xFFB7C8D1), fontSize: 9)),
+          Text(title, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w900)),
+        ])),
+        Icon(Icons.bolt_rounded, color: color),
+      ]),
+    );
   }
 
   Future<void> _refresh() async {
@@ -514,6 +557,7 @@ class _MatchScreenState extends State<MatchScreen> {
                 Text('در انتظار', style: TextStyle(color: Color(0xFFFFD77D), fontSize: 10, fontWeight: FontWeight.w800)),
               ])),
           ]),
+          _entranceEffectBanner(),
           if (_isBattle) ...[
             const SizedBox(height: 19),
             Container(
