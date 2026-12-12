@@ -197,10 +197,9 @@ class _SeasonLeagueScreenState extends State<SeasonLeagueScreen> {
             padding: const EdgeInsetsDirectional.only(end: 8),
             child: OutlinedButton(
               onPressed: () {
-                final item = Map<String, dynamic>.from(raw as Map);
-                _load(seasonId: item['id']?.toString());
+                _load(seasonId: raw['id']?.toString());
               },
-              child: Text(Map<String, dynamic>.from(raw as Map)['title_fa']?.toString() ?? 'فصل گذشته'),
+              child: Text(raw['title_fa']?.toString() ?? 'فصل گذشته'),
             ),
           ),
         ],
