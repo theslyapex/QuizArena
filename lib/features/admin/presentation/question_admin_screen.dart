@@ -39,6 +39,23 @@ class _QuestionAdminScreenState extends State<QuestionAdminScreen> {
       ((data?[key] as List?) ?? const []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
 
   Future<void> edit([Map<String, dynamic>? question]) async {
+    final isPublished = question?['status'] == 'published';
+    if (isPublished) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('ویرایش سؤال منتشرشده'),
+          content: const Text(
+            'با ذخیره تغییرات، یک نسخه جدید و منتشرشده ساخته می‌شود. نسخه قبلی و محتوای آن برای حفظ سوابق مسابقات گذشته دست‌نخورده باقی می‌ماند.',
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('انصراف')),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('ادامه ویرایش')),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
     final saved = await Navigator.push<bool>(context, MaterialPageRoute(
       builder: (_) => QuestionEditor(categories: items('categories'), sources: items('sources'), question: question),
     ));
@@ -114,10 +131,14 @@ class _QuestionAdminScreenState extends State<QuestionAdminScreen> {
                   const SizedBox(height: 8),
                   Text('دشواری: ' + (q['difficulty']?.toString() ?? '-') + '  •  نسخه ' + (q['content_version']?.toString() ?? '۱'),
                     style: const TextStyle(color: AppTheme.textMuted, fontSize: 11)),
-                  if (s == 'draft' || s == 'review') ...[
+                  if (s != 'retired') ...[
                     const Divider(height: 20),
                     Wrap(spacing: 6, children: [
-                      TextButton.icon(onPressed: () => edit(q), icon: const Icon(Icons.edit_outlined), label: const Text('ویرایش')),
+                      TextButton.icon(
+                        onPressed: () => edit(q),
+                        icon: const Icon(Icons.edit_outlined),
+                        label: Text(s == 'published' ? 'ویرایش نسخه منتشرشده' : 'ویرایش'),
+                      ),
                       if (s == 'draft') TextButton.icon(onPressed: () => changeStatus(q, 'review'),
                         icon: const Icon(Icons.fact_check_outlined), label: const Text('ارسال برای بازبینی')),
                       if (s == 'review') FilledButton.icon(onPressed: () => changeStatus(q, 'published'),
@@ -128,7 +149,7 @@ class _QuestionAdminScreenState extends State<QuestionAdminScreen> {
               ));
             }),
             const SizedBox(height: 12),
-            const Text('سؤال منتشرشده و شواهد آن قفل می‌شوند. برای اصلاح آن باید سؤال تازه‌ای با نسخه جدید بسازی.',
+            const Text('ویرایش سؤال منتشرشده، نسخه تازه‌ای می‌سازد و نسخه قبلی را برای حفظ سوابق مسابقات بایگانی می‌کند. تمام تغییرات در تاریخچه مدیریتی ثبت می‌شوند.',
               style: TextStyle(color: AppTheme.textMuted, fontSize: 12, height: 1.8)),
           ])),
     );
@@ -208,7 +229,12 @@ class _QuestionEditorState extends State<QuestionEditor> {
           'supporting_excerpt': excerpt.text.trim(), 'supports_answer': true,
         }],
       };
-      await client.rpc('save_question_draft', params: {'p_question': payload});
+      final isPublished = widget.question?['status'] == 'published';
+      if (isPublished) {
+        await client.rpc('revise_published_question', params: {'p_question': payload});
+      } else {
+        await client.rpc('save_question_draft', params: {'p_question': payload});
+      }
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (!mounted) return;
@@ -219,7 +245,10 @@ class _QuestionEditorState extends State<QuestionEditor> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(widget.question == null ? 'ثبت سؤال جدید' : 'ویرایش سؤال')),
+    appBar: AppBar(title: Text(
+      widget.question == null ? 'ثبت سؤال جدید' :
+      widget.question!['status'] == 'published' ? 'ویرایش نسخه منتشرشده' : 'ویرایش سؤال',
+    )),
     body: Form(key: formKey, child: ListView(padding: const EdgeInsets.all(18), children: [
       DropdownButtonFormField<String>(
         value: categoryId, decoration: const InputDecoration(labelText: 'دسته‌بندی'),
@@ -259,10 +288,15 @@ class _QuestionEditorState extends State<QuestionEditor> {
       const SizedBox(height: 24),
       FilledButton.icon(onPressed: saving ? null : save,
         icon: saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.save_rounded),
-        label: Text(saving ? 'در حال ذخیره...' : 'ذخیره پیش‌نویس')),
+        label: Text(saving ? 'در حال ذخیره...' :
+          widget.question?['status'] == 'published' ? 'ذخیره و انتشار نسخه جدید' : 'ذخیره پیش‌نویس')),
       const SizedBox(height: 8),
-      const Text('ذخیره سؤال آن را منتشر نمی‌کند. پس از بررسی محتوا و منبع، آن را به صف بازبینی بفرست و سپس منتشر کن.',
-        textAlign: TextAlign.center, style: TextStyle(color: AppTheme.textMuted, fontSize: 11, height: 1.8)),
+      Text(
+        widget.question?['status'] == 'published'
+          ? 'نسخه جدید پس از اعتبارسنجی منتشر می‌شود. نسخه قبلی برای مسابقات گذشته حفظ خواهد شد.'
+          : 'ذخیره سؤال آن را منتشر نمی‌کند. پس از بررسی محتوا و منبع، آن را به صف بازبینی بفرست و سپس منتشر کن.',
+        textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.textMuted, fontSize: 11, height: 1.8),
+      ),
     ])),
   );
 }
