@@ -17,6 +17,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Map<String, dynamic>? _wallet;
   bool _isLoading = true;
   bool _isQuestionAdmin = false;
+  bool _isMatchModerator = false;
   String? _error;
 
   SupabaseClient get _client => Supabase.instance.client;
@@ -26,6 +27,7 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     _loadAccount();
     _checkQuestionAdmin();
+    _checkMatchModerator();
   }
 
   Future<void> _checkQuestionAdmin() async {
@@ -34,6 +36,15 @@ class _HomeScreenState extends State<HomeScreen> {
       if (mounted) setState(() => _isQuestionAdmin = true);
     } catch (_) {
       if (mounted) setState(() => _isQuestionAdmin = false);
+    }
+  }
+
+  Future<void> _checkMatchModerator() async {
+    try {
+      await _client.rpc('get_match_integrity_overview');
+      if (mounted) setState(() => _isMatchModerator = true);
+    } catch (_) {
+      if (mounted) setState(() => _isMatchModerator = false);
     }
   }
 
@@ -133,6 +144,12 @@ class _HomeScreenState extends State<HomeScreen> {
             onPressed: () => context.push('/notifications'),
             icon: const Icon(Icons.notifications_none_rounded),
           ),
+          if (_isMatchModerator)
+            IconButton(
+              tooltip: 'مدیریت سلامت رقابت',
+              onPressed: () => context.push('/admin/match-integrity'),
+              icon: const Icon(Icons.shield_outlined),
+            ),
           if (_isQuestionAdmin)
             IconButton(
               tooltip: 'مدیریت بانک سؤال',
