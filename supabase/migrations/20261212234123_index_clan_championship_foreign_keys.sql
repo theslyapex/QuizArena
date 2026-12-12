@@ -1,0 +1,10 @@
+create index if not exists clan_championships_champion_idx on private.clan_championships(champion_clan_id);
+create index if not exists clan_championships_runner_up_idx on private.clan_championships(runner_up_clan_id);
+create index if not exists clan_championship_entries_clan_idx on private.clan_championship_entries(clan_id);
+create index if not exists clan_championship_entries_joined_by_idx on private.clan_championship_entries(joined_by);
+create index if not exists clan_championship_bracket_clan_a_idx on private.clan_championship_bracket(clan_a_id);
+create index if not exists clan_championship_bracket_clan_b_idx on private.clan_championship_bracket(clan_b_id);
+create index if not exists clan_championship_bracket_challenge_idx on private.clan_championship_bracket(challenge_id);
+create index if not exists clan_championship_bracket_match_idx on private.clan_championship_bracket(match_id);
+create index if not exists clan_championship_bracket_winner_idx on private.clan_championship_bracket(winner_clan_id);
+create index if not exists clan_championship_honors_clan_idx on private.clan_championship_honors(clan_id);
