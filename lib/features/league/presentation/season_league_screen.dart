@@ -180,19 +180,30 @@ class _SeasonLeagueScreenState extends State<SeasonLeagueScreen> {
 
   Widget _history(List<dynamic> seasons, String currentId) {
     final old = seasons.where((raw) => (raw as Map)['id'] != currentId).toList();
-    if (old.isEmpty) return const SizedBox.shrink();
+    final showCurrent = _selectedSeasonId != null && _selectedSeasonId != currentId;
+    if (old.isEmpty && !showCurrent) return const SizedBox.shrink();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const SizedBox(height: 22),
       const Text('فصل‌های گذشته', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
       const SizedBox(height: 9),
-      SizedBox(height: 44, child: ListView.separated(
-        scrollDirection: Axis.horizontal, itemCount: old.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
-        itemBuilder: (context, i) {
-          final item = Map<String, dynamic>.from(old[i] as Map);
-          return OutlinedButton(onPressed: () => _load(seasonId: item['id']?.toString()),
-            child: Text(item['title_fa']?.toString() ?? 'فصل گذشته'));
-        },
+      SizedBox(height: 44, child: ListView(
+        scrollDirection: Axis.horizontal,
+        children: [
+          if (showCurrent) Padding(
+            padding: const EdgeInsetsDirectional.only(end: 8),
+            child: FilledButton.tonal(onPressed: () => _load(), child: const Text('بازگشت به فصل جاری')),
+          ),
+          for (final raw in old) Padding(
+            padding: const EdgeInsetsDirectional.only(end: 8),
+            child: OutlinedButton(
+              onPressed: () {
+                final item = Map<String, dynamic>.from(raw as Map);
+                _load(seasonId: item['id']?.toString());
+              },
+              child: Text((raw as Map)['title_fa']?.toString() ?? 'فصل گذشته'),
+            ),
+          ),
+        ],
       )),
     ]);
   }
