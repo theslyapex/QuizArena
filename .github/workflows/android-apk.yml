@@ -44,11 +44,10 @@ jobs:
           from pathlib import Path
           gradle = Path("android/app/build.gradle.kts")
           text = gradle.read_text()
-          text = text.replace('namespace = "ir.alishams.quiz_arena"', 'namespace = "ir.alishams.quizarena"')
-          text = text.replace('applicationId = "ir.alishams.quiz_arena"', 'applicationId = "ir.alishams.quizarena"')
           gradle.write_text(text)
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           text = manifest.read_text()
+          text = text.replace('android:label="quiz_arena"', 'android:label="Quiz Arena"')
           marker = '            <intent-filter>\n                <action android:name="android.intent.action.MAIN"/>'
           deep_link = '''            <intent-filter>
                   <action android:name="android.intent.action.VIEW" />
