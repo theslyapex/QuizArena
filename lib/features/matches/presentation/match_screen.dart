@@ -5,6 +5,26 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/theme/app_theme.dart';
 
 
+
+class _ResultMetric extends StatelessWidget {
+  const _ResultMetric({required this.label, required this.value, required this.icon});
+  final String label, value;
+  final IconData icon;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
+    decoration: BoxDecoration(color: Colors.white.withValues(alpha: .07), borderRadius: BorderRadius.circular(14)),
+    child: Column(children: [
+      Icon(icon, color: AppTheme.accent, size: 18),
+      const SizedBox(height: 6),
+      Text(value, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Colors.white)),
+      const SizedBox(height: 3),
+      Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 9, color: Color(0xFFD1CDEB))),
+    ]),
+  );
+}
+
 class _MatchAnswerOption extends StatelessWidget {
   const _MatchAnswerOption({required this.label, required this.text, required this.index,
     required this.enabled, required this.busy, required this.onTap});
@@ -707,62 +727,81 @@ class _MatchScreenState extends State<MatchScreen> {
     final winner = _data?['winner_user_id']?.toString();
     String? winnerName;
     for (final player in _players) {
-      if (player['user_id'] == winner) {
-        winnerName = player['display_name']?.toString();
-      }
+      if (player['user_id'] == winner) winnerName = player['display_name']?.toString();
     }
-    final results =
-        List<Map<String, dynamic>>.from(_data?['question_results'] ?? const []);
+    final results = List<Map<String, dynamic>>.from(_data?['question_results'] ?? const []);
     final title = winner == null
         ? 'رقابت مساوی شد'
-        : winner == _uid
-            ? 'تو قهرمان شدی!'
-            : (winnerName ?? 'بازیکن برتر') + ' قهرمان شد';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(22),
-            child: Column(
-              children: [
-                const Icon(Icons.emoji_events_rounded,
-                    size: 48, color: AppTheme.accent),
-                const SizedBox(height: 10),
-                Text(
-                  _isBattle ? 'پایان نبرد گروهی' : title,
-                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
-                ),
-                if (_isBattle)
-                  Text(title, style: const TextStyle(color: AppTheme.accent)),
-                const Text('جدول نهایی رتبه‌بندی',
-                    style: TextStyle(color: AppTheme.textMuted)),
-              ],
-            ),
-          ),
+        : winner == _uid ? 'تو قهرمان شدی!' : '${winnerName ?? 'بازیکن برتر'} قهرمان شد';
+    final mine = _me;
+    final myScore = (mine?['score'] as num?)?.toInt() ?? 0;
+    final myCorrect = (mine?['correct_answers'] as num?)?.toInt() ?? 0;
+    final myRank = (mine?['placement'] as num?)?.toInt();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Container(
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(25),
+          gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+            colors: [Color(0xFF57449F), Color(0xFF28264F), Color(0xFF182039)]),
+          border: Border.all(color: AppTheme.accent.withValues(alpha: .35)),
+          boxShadow: [BoxShadow(color: AppTheme.primary.withValues(alpha: .16), blurRadius: 24, offset: const Offset(0, 9))],
         ),
-        const SizedBox(height: 10),
-        for (final player in _rankedPlayers) ...[
-          _rankingCard(player),
-          if (player['user_id'] != _uid)
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: TextButton.icon(
-                onPressed: () => _reportMatchPlayer(player),
-                icon: const Icon(Icons.flag_outlined, size: 17),
-                label: const Text('گزارش این بازیکن'),
-              ),
-            ),
-        ],
-        const SizedBox(height: 12),
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 8),
-          child: Text('پاسخ‌ها و منابع علمی مسابقه',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-        ),
-        for (final result in results) _resultCard(result),
+        child: Column(children: [
+          Container(width: 76, height: 76,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: AppTheme.accent.withValues(alpha: .14),
+              border: Border.all(color: AppTheme.accent.withValues(alpha: .55), width: 1.5)),
+            child: Icon(winner == _uid ? Icons.workspace_premium_rounded : Icons.emoji_events_rounded,
+              color: AppTheme.accent, size: 43)),
+          const SizedBox(height: 13),
+          Text(_isBattle ? 'نبرد گروهی به پایان رسید' : 'مسابقه به پایان رسید',
+            style: const TextStyle(color: Color(0xFFD8D3F4), fontSize: 11, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 6),
+          Text(title, textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: Colors.white)),
+          const SizedBox(height: 18),
+          Row(children: [
+            Expanded(child: _ResultMetric(label: 'امتیاز تو', value: _fa(myScore), icon: Icons.stars_rounded)),
+            const SizedBox(width: 9),
+            Expanded(child: _ResultMetric(label: 'پاسخ صحیح', value: _fa(myCorrect), icon: Icons.check_circle_rounded)),
+            const SizedBox(width: 9),
+            Expanded(child: _ResultMetric(label: 'رتبه تو', value: myRank == null ? '—' : _fa(myRank), icon: Icons.leaderboard_rounded)),
+          ]),
+        ]),
+      ),
+      const SizedBox(height: 22),
+      Row(children: [
+        const Icon(Icons.military_tech_rounded, color: AppTheme.accent, size: 21),
+        const SizedBox(width: 8),
+        const Expanded(child: Text('جدول نهایی قهرمانان', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900))),
+        Text('${_fa(_players.length)} بازیکن', style: const TextStyle(color: AppTheme.textMuted, fontSize: 11)),
+      ]),
+      const SizedBox(height: 11),
+      for (final player in _rankedPlayers) ...[
+        _rankingCard(player),
+        if (player['user_id'] != _uid)
+          Align(alignment: AlignmentDirectional.centerEnd,
+            child: TextButton.icon(
+              onPressed: () => _reportMatchPlayer(player),
+              icon: const Icon(Icons.flag_outlined, size: 17),
+              label: const Text('گزارش این بازیکن'),
+            )),
       ],
-    );
+      const SizedBox(height: 18),
+      Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: AppTheme.surface, borderRadius: BorderRadius.circular(17),
+          border: Border.all(color: const Color(0xFF35415F))),
+        child: const Row(children: [
+          Icon(Icons.menu_book_rounded, color: AppTheme.accent),
+          SizedBox(width: 9),
+          Expanded(child: Text('پاسخ‌ها و منابع علمی مسابقه',
+            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14))),
+        ]),
+      ),
+      const SizedBox(height: 10),
+      for (final result in results) _resultCard(result),
+    ]);
   }
 
   Widget _rankingCard(Map<String, dynamic> player) {
