@@ -156,11 +156,20 @@ class _ClanChampionshipScreenState extends State<ClanChampionshipScreen> {
                   if (status == 'completed')
                     statusPill(cup['champion_clan_id'] == myClanId
                         ? 'تبریک! کلن شما قهرمان این دوره شد.'
-                        : 'جام قهرمان خود را مشخص کرد.', Icons.emoji_events_rounded),
+                        : 'قهرمان این دوره: ' + championName(bracket, cup['champion_clan_id']?.toString()), Icons.emoji_events_rounded),
                 ],
               ],
             )),
     );
+  }
+
+  String championName(List<Map<String, dynamic>> bracket, String? championId) {
+    for (final item in bracket) {
+      if ((item['round_number'] as num?)?.toInt() != 3) continue;
+      if (item['clan_a_id']?.toString() == championId) return item['clan_a_name'].toString() + ' [' + item['clan_a_tag'].toString() + ']';
+      if (item['clan_b_id']?.toString() == championId) return item['clan_b_name'].toString() + ' [' + item['clan_b_tag'].toString() + ']';
+    }
+    return 'در حال ثبت';
   }
 
   Widget hero(String status) => Container(
