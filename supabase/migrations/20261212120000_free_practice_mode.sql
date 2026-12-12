@@ -144,6 +144,7 @@ declare
   v_explanation text;
   v_source_title text;
   v_source_url text;
+  v_source_excerpt text;
   v_answered integer;
   v_correct_count integer;
 begin
@@ -179,13 +180,18 @@ begin
   select q.explanation_fa,q.source_title,q.source_url
     into v_explanation,v_source_title,v_source_url
     from public.questions q where q.id=p_question_id;
+  select qs.supporting_excerpt into v_source_excerpt
+    from public.question_sources qs
+    where qs.question_id=p_question_id and qs.supports_answer=true
+    order by qs.checked_at desc limit 1;
   select count(*),count(*) filter(where a.is_correct) into v_answered,v_correct_count
     from private.free_practice_answers a where a.session_id=p_session_id;
   update private.free_practice_sessions set answered_questions=v_answered,correct_answers=v_correct_count
     where id=p_session_id;
 
   return jsonb_build_object('is_correct',v_correct,'correct_option',v_correct_option,
-    'explanation_fa',coalesce(v_explanation,''),'source_title',v_source_title,'source_url',v_source_url,
+    'explanation_fa',coalesce(v_explanation,''),'source_title',v_source_title,
+    'source_url',v_source_url,'source_excerpt',coalesce(v_source_excerpt,''),
     'answered_questions',v_answered,'correct_answers',v_correct_count);
 end;
 $function$;
