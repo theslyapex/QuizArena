@@ -109,14 +109,14 @@ returns jsonb language plpgsql security definer set search_path=''
 as $$
 declare
  v_user uuid:=auth.uid(); v_today date:=(now() at time zone 'Asia/Tehran')::date;
- v_streak integer; v_last_date date; v_coins bigint; v_gems bigint;
+ v_streak integer; v_key text; v_coins bigint; v_gems bigint;
 begin
  if v_user is null then raise exception 'Authentication required' using errcode='28000'; end if;
  insert into private.user_login_streaks(user_id) values(v_user) on conflict do nothing;
- select current_streak,last_claim_date into v_streak,v_last_date
+ select current_streak,last_claim_date into v_streak,v_key
  from private.user_login_streaks where user_id=v_user for update;
- if v_last_date=v_today then raise exception 'Daily reward already claimed' using errcode='23505'; end if;
- if v_last_date=v_today-1 then v_streak:=v_streak+1; else v_streak:=1; end if;
+ if v_key::date=v_today then raise exception 'Daily reward already claimed' using errcode='23505'; end if;
+ if v_key::date=v_today-1 then v_streak:=v_streak+1; else v_streak:=1; end if;
  v_coins:=50+((v_streak-1)%7)*10;
  v_gems:=case when v_streak%7=0 then 1 else 0 end;
  update private.user_login_streaks set current_streak=v_streak,best_streak=greatest(best_streak,v_streak),
