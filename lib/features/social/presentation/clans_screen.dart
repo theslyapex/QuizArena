@@ -19,6 +19,9 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
   List<Map<String, dynamic>> _teamMatches = [];
   List<Map<String, dynamic>> _hallRankings = [];
   final Map<String, Map<String, dynamic>> _reputations = {};
+  List<Map<String, dynamic>> _clanBadges = [];
+  int _unlockedClanBadges = 0;
+  int _totalClanBadges = 0;
   final _search = TextEditingController();
   bool _loading = true;
   bool _searching = false;
@@ -56,6 +59,8 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
     try {
       final value = await _db.rpc('get_clan_hub');
       final teamMatches = await _db.rpc('get_my_clan_team_matches');
+      dynamic badges;
+      try { badges = await _db.rpc('get_my_clan_badges'); } catch (_) {}
       dynamic hall;
       try { hall = await _db.rpc('get_clan_hall_of_fame'); } catch (_) {}
       final hubMap = value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};
@@ -67,6 +72,9 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
       if (mounted) setState(() {
         _hub = hubMap;
         _teamMatches = _rows(teamMatches);
+        _clanBadges = _rows(badges is Map ? badges['badges'] : null);
+        _unlockedClanBadges = (badges is Map ? badges['unlocked_count'] as num? : null)?.toInt() ?? 0;
+        _totalClanBadges = (badges is Map ? badges['total_count'] as num? : null)?.toInt() ?? 0;
         _hallRankings = _rows(hall is Map ? hall['rankings'] : null);
       });
     } catch (_) {
@@ -308,6 +316,8 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
     final challenges = _rows(_hub['challenges']);
     return RefreshIndicator(onRefresh: _load, child: ListView(padding: const EdgeInsets.all(16), children: [
       _clanHero(clan),
+      const SizedBox(height: 14),
+      _clanBadgeSection(),
       const SizedBox(height: 12),
       _actionCard('تالار افتخارات کلن‌ها', 'رتبه و سابقه قهرمانی کلن‌ها را دنبال کن.', Icons.military_tech_rounded, () => context.push('/clan-hall-of-fame')),
       const SizedBox(height: 10),
@@ -422,12 +432,119 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
     ]),
   );
 
+  Color _badgeColor(String? rarity) => switch (rarity) {
+    'rare' => const Color(0xFF61C6F2),
+    'epic' => const Color(0xFFB69AFF),
+    'legendary' => const Color(0xFFFFD166),
+    _ => const Color(0xFF8FD3A8),
+  };
+
+  IconData _badgeIcon(String? key) => switch (key) {
+    'sports_kabaddi' => Icons.sports_kabaddi_rounded,
+    'military_tech' => Icons.military_tech_rounded,
+    'shield' => Icons.shield_rounded,
+    'emoji_events' => Icons.emoji_events_rounded,
+    'workspace_premium' => Icons.workspace_premium_rounded,
+    'crown' => Icons.workspace_premium_rounded,
+    'auto_awesome' => Icons.auto_awesome_rounded,
+    'groups' => Icons.groups_rounded,
+    'diamond' => Icons.diamond_rounded,
+    _ => Icons.stars_rounded,
+  };
+
+  Widget _clanBadgeSection() {
+    final unlocked = _clanBadges.where((b) => b['unlocked'] == true).toList();
+    final locked = _clanBadges.where((b) => b['unlocked'] != true).toList();
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFFFD166).withValues(alpha: .22)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.military_tech_rounded, color: Color(0xFFFFD166), size: 20),
+          const SizedBox(width: 7),
+          const Expanded(child: Text('نشان‌های افتخار کلن', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13))),
+          Text('${_fa(_unlockedClanBadges)} / ${_fa(_totalClanBadges)}',
+            style: const TextStyle(color: Color(0xFFFFD166), fontWeight: FontWeight.w900, fontSize: 11)),
+        ]),
+        const SizedBox(height: 5),
+        const Text('این نشان‌ها متعلق به کلن هستند و همه اعضا آن‌ها را در کارت عضویت خود نمایش می‌دهند.',
+          style: TextStyle(color: AppTheme.textMuted, fontSize: 9, height: 1.5)),
+        const SizedBox(height: 11),
+        if (unlocked.isEmpty) const _EmptyHint('هنوز نشانی آزاد نشده است. اولین مسابقه تیمی را کامل کنید.'),
+        if (unlocked.isNotEmpty)
+          Wrap(spacing: 8, runSpacing: 8, children: unlocked.map((b) => _clanBadgeTile(b, compact: false)).toList()),
+        if (locked.isNotEmpty) ...[
+          const SizedBox(height: 13),
+          const Text('نشان‌های قابل کسب', style: TextStyle(color: AppTheme.textMuted, fontSize: 10, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 7),
+          ...locked.map(_lockedBadgeRow),
+        ],
+      ]),
+    );
+  }
+
+  Widget _clanBadgeTile(Map<String, dynamic> badge, {bool compact = false}) {
+    final color = _badgeColor(badge['rarity']?.toString());
+    return Container(
+      width: compact ? null : 145,
+      padding: EdgeInsets.symmetric(horizontal: compact ? 7 : 9, vertical: compact ? 5 : 8),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: .10),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: .35)),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(_badgeIcon(badge['icon_key']?.toString()), color: color, size: compact ? 13 : 18),
+        const SizedBox(width: 6),
+        Flexible(child: Text(badge['title']?.toString() ?? 'نشان کلن',
+          maxLines: 1, overflow: TextOverflow.ellipsis,
+          style: TextStyle(color: color, fontSize: compact ? 8 : 10, fontWeight: FontWeight.w900))),
+      ]),
+    );
+  }
+
+  Widget _lockedBadgeRow(Map<String, dynamic> badge) {
+    final color = _badgeColor(badge['rarity']?.toString());
+    final progress = (badge['progress'] as num?)?.toInt() ?? 0;
+    final threshold = (badge['threshold'] as num?)?.toInt() ?? 1;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 9),
+      child: Row(children: [
+        Icon(_badgeIcon(badge['icon_key']?.toString()), color: color.withValues(alpha: .65), size: 19),
+        const SizedBox(width: 8),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(badge['title']?.toString() ?? '', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800)),
+          Text(badge['description']?.toString() ?? '', style: const TextStyle(color: AppTheme.textMuted, fontSize: 8)),
+          const SizedBox(height: 4),
+          ClipRRect(borderRadius: BorderRadius.circular(6), child: LinearProgressIndicator(
+            value: (progress / threshold).clamp(0.0, 1.0).toDouble(), minHeight: 4,
+            backgroundColor: Colors.white.withValues(alpha: .07),
+            valueColor: AlwaysStoppedAnimation<Color>(color),
+          )),
+        ])),
+        const SizedBox(width: 7),
+        Text('${_fa(progress)}/${_fa(threshold)}',
+          style: TextStyle(color: color, fontSize: 9, fontWeight: FontWeight.w800)),
+      ]),
+    );
+  }
+
   Widget _memberTile(Map<String, dynamic> m) => Card(
     margin: const EdgeInsets.only(bottom: 7),
     child: ListTile(
       leading: CircleAvatar(backgroundColor: AppTheme.primary.withValues(alpha:.2),child: Text((m['display_name']??m['username']??'؟').toString().substring(0,1).toUpperCase())),
       title: Text((m['display_name']??m['username']??'بازیکن').toString(),style:const TextStyle(fontWeight:FontWeight.w700,fontSize:13)),
-      subtitle: Text('@${m['username']??''}  •  سطح ${_fa(m['level'])}',style:const TextStyle(color:AppTheme.textMuted,fontSize:10)),
+      subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('@${m['username']??''}  •  سطح ${_fa(m['level'])}',style:const TextStyle(color:AppTheme.textMuted,fontSize:10)),
+        if (_clanBadges.any((b) => b['unlocked'] == true)) ...[
+          const SizedBox(height: 5),
+          Wrap(spacing: 4, runSpacing: 3, children: _clanBadges.where((b) => b['unlocked'] == true).take(2).map((b) => _clanBadgeTile(b, compact: true)).toList()),
+        ],
+      ]),
       trailing: Text(_role(m['role']),style:const TextStyle(color:AppTheme.accent,fontSize:10,fontWeight:FontWeight.bold)),
     ),
   );
