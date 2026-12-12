@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_theme.dart';
+import 'game_item_shop_screen.dart';
 
 class StoreScreen extends StatefulWidget {
   const StoreScreen({super.key});
@@ -90,6 +91,25 @@ class _StoreScreenState extends State<StoreScreen> {
                     const SizedBox(width:12),
                     const Icon(Icons.shopping_bag_rounded,size:48,color:AppTheme.accent),
                   ]),
+                ),
+                const SizedBox(height:12),
+                Container(
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+                      colors: [Color(0xFF3B286F), Color(0xFF1B2038)]),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: const Color(0xFFFFC857).withValues(alpha: .42)),
+                  ),
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 5),
+                    leading: const Icon(Icons.auto_awesome_rounded, color: Color(0xFFFFC857), size: 29),
+                    title: const Text('خزانه ظاهرهای افسانه‌ای', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
+                    subtitle: const Text('قاب‌های لوکس، جلوه‌های چت و ورودهای ویژه', style: TextStyle(color: AppTheme.textMuted, fontSize: 10)),
+                    trailing: const Icon(Icons.chevron_left_rounded, color: Color(0xFFFFC857)),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => const GameItemShopScreen(),
+                    )),
+                  ),
                 ),
                 const SizedBox(height:18),
                 Wrap(spacing:8,children:[
