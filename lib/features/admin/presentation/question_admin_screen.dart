@@ -179,6 +179,7 @@ class _QuestionEditorState extends State<QuestionEditor> {
   final formKey = GlobalKey<FormState>();
   late final TextEditingController prompt, explanation, url, excerpt;
   late final List<TextEditingController> options;
+  late final List<Map<String, dynamic>> additionalSources;
   String? categoryId, sourceId;
   int difficulty = 2, correct = 0;
   bool saving = false;
@@ -195,7 +196,8 @@ class _QuestionEditorState extends State<QuestionEditor> {
     options = List.generate(4, (i) => TextEditingController(text: i < oldOptions.length ? oldOptions[i]['text_fa']?.toString() ?? '' : ''));
     final index = oldOptions.indexWhere((o) => o['is_correct'] == true);
     if (index >= 0) correct = index;
-    final oldSources = (q?['sources'] as List?)?.cast<Map>() ?? const [];
+    final oldSources = (q?['sources'] as List?)?.map((s) => Map<String, dynamic>.from(s as Map)).toList() ?? <Map<String, dynamic>>[];
+    additionalSources = oldSources.skip(1).toList();
     sourceId = oldSources.isNotEmpty ? oldSources.first['knowledge_source_id']?.toString()
         : (widget.sources.isEmpty ? null : widget.sources.first['id'].toString());
     url = TextEditingController(text: oldSources.isEmpty ? '' : oldSources.first['source_url']?.toString() ?? '');
@@ -224,10 +226,18 @@ class _QuestionEditorState extends State<QuestionEditor> {
         'category_id': categoryId, 'prompt_fa': prompt.text.trim(),
         'explanation_fa': explanation.text.trim(), 'difficulty': difficulty,
         'options': List.generate(4, (i) => {'text_fa': options[i].text.trim(), 'is_correct': i == correct}),
-        'sources': [{
-          'knowledge_source_id': sourceId, 'source_url': url.text.trim(),
-          'supporting_excerpt': excerpt.text.trim(), 'supports_answer': true,
-        }],
+        'sources': [
+          {
+            'knowledge_source_id': sourceId, 'source_url': url.text.trim(),
+            'supporting_excerpt': excerpt.text.trim(), 'supports_answer': true,
+          },
+          ...additionalSources.map((source) => {
+            'knowledge_source_id': source['knowledge_source_id'],
+            'source_url': source['source_url'],
+            'supporting_excerpt': source['supporting_excerpt'],
+            'supports_answer': source['supports_answer'] ?? false,
+          }),
+        ],
       };
       final isPublished = widget.question?['status'] == 'published';
       if (isPublished) {
