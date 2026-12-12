@@ -699,7 +699,7 @@ class _BadgeTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ratio = target <= 0 ? 0.0 : (progress / target).clamp(0.0, 1.0);
+    final double ratio = target <= 0 ? 0.0 : (progress / target).clamp(0.0, 1.0).toDouble();
     return Tooltip(
       message: description,
       child: Container(
