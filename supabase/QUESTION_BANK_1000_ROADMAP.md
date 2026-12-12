@@ -104,3 +104,13 @@ The first batches contain draft questions with evidence excerpts. They require a
 - Source caveats: the exact size of the armies at Granicus cannot be recovered; the Gaugamela location is not precisely identified; the end of the Achaemenid dynasty did not mean immediate end of Iranian resistance or disappearance of Achaemenid administrative practices.
 - Live database snapshot: 104 total questions, 16 published, 88 drafts, 109 evidence rows. Structural option check: zero malformed sets.
 - Firecrawl page retrieval remained unavailable because the connected account had insufficient credits; this batch uses the detailed indexed source passages returned by web search. The source URLs and short supporting excerpts are stored with each draft.
+
+
+### Seventh expansion — Iranian resistance and the early Seleucids
+
+- Added 12 draft questions on the post-Darius resistance in Bactria and Sogdiana, Bessus and Spitamenes, Sacae alliances, the duration and consequences of the eastern campaigns, Roxana and Oxyartes, and Seleucus I's recovery of Babylonia and the foundation of Seleucid rule.
+- Sources: Pierre Briant's Encyclopaedia Iranica entry on Alexander; Ernst Badian's Iranica entry on Roxane; Iranica entries on Seleucus and the Seleucid Empire.
+- The batch distinguishes the end of the Achaemenid dynasty from the continuation of organized Iranian resistance. It also avoids treating the Seleucid foundation date as an unambiguous single year: Iranica gives 312/311 BCE.
+- Live database snapshot: 116 total questions, 16 published, 100 drafts, 121 evidence rows. Structural option check: zero malformed sets (every question has four options and exactly one correct option).
+- All 12 questions remain drafts and are not eligible for ranked matches pending editorial review.
+- Firecrawl connected-app credits were unavailable. Source evidence was gathered from the indexed result passages returned by web search; direct source URLs and short supporting excerpts are attached to each candidate.
