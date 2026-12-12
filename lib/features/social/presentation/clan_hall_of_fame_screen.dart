@@ -15,6 +15,7 @@ class _ClanHallOfFameScreenState extends State<ClanHallOfFameScreen>
   final _db = Supabase.instance.client;
   late final TabController _tabs;
   Map<String, dynamic> _data = {};
+  final Map<String, Map<String, dynamic>> _reputations = {};
   bool _loading = true;
 
   List<Map<String, dynamic>> _rows(Object? value) => value is List
@@ -49,8 +50,22 @@ class _ClanHallOfFameScreenState extends State<ClanHallOfFameScreen>
     if (mounted) setState(() => _loading = true);
     try {
       final value = await _db.rpc('get_clan_hall_of_fame');
-      if (mounted) setState(() => _data =
-          value is Map ? Map<String, dynamic>.from(value) : {});
+      final data = value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};
+      final rankings = _rows(data['rankings']);
+      final ids = rankings.map((r) => r['clan_id']?.toString() ?? '').where((id) => id.isNotEmpty).toList();
+      if (ids.isNotEmpty) {
+        try {
+          final reputation = await _db.rpc('get_clan_reputation', params: {'p_clan_ids': ids});
+          if (reputation is List) {
+            for (final row in reputation.whereType<Map>()) {
+              final item = Map<String, dynamic>.from(row);
+              final id = item['clan_id']?.toString();
+              if (id != null) _reputations[id] = item;
+            }
+          }
+        } catch (_) {}
+      }
+      if (mounted) setState(() => _data = data);
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -241,6 +256,25 @@ class _ClanHallOfFameScreenState extends State<ClanHallOfFameScreen>
     ]);
   }
 
+  Color _tierColor(String? tier) => switch (tier) {
+    'silver' => const Color(0xFFB8C5D6), 'gold' => const Color(0xFFFFC857),
+    'platinum' => const Color(0xFF71D2D1), 'diamond' => const Color(0xFF8C9EFF),
+    'legendary' => const Color(0xFFFF7AD9), _ => const Color(0xFFCD8A58),
+  };
+
+  Widget _tierChip(Object? clanId) {
+    final r = clanId == null ? null : _reputations[clanId.toString()];
+    if (r == null) return const SizedBox.shrink();
+    final color = _tierColor(r['tier']?.toString());
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(color: color.withValues(alpha: .12),
+        borderRadius: BorderRadius.circular(20), border: Border.all(color: color.withValues(alpha: .35))),
+      child: Text('${r['tier_label']} • ${_fa(r['reputation_points'])} اعتبار',
+        style: TextStyle(color: color, fontSize: 9, fontWeight: FontWeight.w800)),
+    );
+  }
+
   Widget _rankTile(int rank, Map<String, dynamic> clan) {
     final color = rank == 1 ? const Color(0xFFFFD166)
       : rank == 2 ? const Color(0xFFB8C2D3)
@@ -253,9 +287,13 @@ class _ClanHallOfFameScreenState extends State<ClanHallOfFameScreen>
           child: Text(_fa(rank), style: TextStyle(color: color, fontWeight: FontWeight.w900))),
         title: Text(clan['clan_name'].toString() + ' [' + clan['clan_tag'].toString() + ']',
           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
-        subtitle: Text(_fa(clan['championships_won']) + ' قهرمانی  •  ' +
-          _fa(clan['runner_up_count']) + ' نایب‌قهرمانی',
-          style: const TextStyle(color: AppTheme.textMuted, fontSize: 10)),
+        subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(_fa(clan['championships_won']) + ' قهرمانی  •  ' +
+            _fa(clan['runner_up_count']) + ' نایب‌قهرمانی',
+            style: const TextStyle(color: AppTheme.textMuted, fontSize: 10)),
+          const SizedBox(height: 4),
+          _tierChip(clan['clan_id']),
+        ]),
         trailing: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Text(_fa(clan['total_points']), style: TextStyle(color: color,
             fontWeight: FontWeight.w900, fontSize: 17)),
