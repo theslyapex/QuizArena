@@ -18,6 +18,7 @@ class _MatchScreenState extends State<MatchScreen> {
   bool _loading = true, _busy = false, _refreshing = false;
   String? _error;
   Duration _serverOffset = Duration.zero;
+  DateTime? _lastPresencePing;
   String get _uid => _client.auth.currentUser!.id;
   bool get _isBattle => _data?['mode'] == 'battle';
 
@@ -41,6 +42,19 @@ class _MatchScreenState extends State<MatchScreen> {
       final result = await _client.rpc('get_match_state',
           params: {'p_match_id': widget.matchId});
       final value = Map<String, dynamic>.from(result as Map);
+      final matchStatus = value['status']?.toString();
+      final now = DateTime.now();
+      if ((matchStatus == 'countdown' || matchStatus == 'in_progress') &&
+          (_lastPresencePing == null ||
+              now.difference(_lastPresencePing!) >= const Duration(seconds: 10))) {
+        _lastPresencePing = now;
+        try {
+          await _client.rpc('match_presence_heartbeat',
+              params: {'p_match_id': widget.matchId});
+        } catch (_) {
+          // A missed heartbeat is handled as a soft integrity signal, not a match failure.
+        }
+      }
       final server = DateTime.tryParse(value['server_now']?.toString() ?? '');
       if (server != null) {
         _serverOffset = server.toUtc().difference(DateTime.now().toUtc());
