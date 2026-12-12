@@ -32,8 +32,8 @@ Region: `eu-central-1` (Frankfurt)
 - `20261211234332_index_verified_question_pool`
 - `20261211234440_add_explanatory_source_evidence`
 - `20261211234728_secure_question_admin_workflow`
-- `20261212002000_quick_matchmaking_queue`
-- `20261212002500_quick_matchmaking_heartbeat`
+- `20261212005401_quick_matchmaking_queue`
+- `20261212005424_quick_matchmaking_heartbeat`
 
 The original SQL source for the first three migrations was not present in the repository. Their exact historical versions are retained as guarded placeholders so the local migration history matches the live project. The complete reconstructed pre-security-fix schema is in `snapshots/20261212_live_schema_baseline.sql`. This is a catalog-derived reconstruction, not the byte-identical original SQL.
 
