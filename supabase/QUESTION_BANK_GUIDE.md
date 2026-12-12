@@ -58,3 +58,41 @@ The first live batch contains 16 Persian questions on astronomy and spaceflight.
 - https://science.nasa.gov/jupiter/jupiter-facts/
 
 The initial batch intentionally avoids current counts such as changing moon totals, rankings, live statistics and other facts that can become stale quickly.
+
+
+## Expanded subject taxonomy
+
+The active top-level categories now include:
+
+- دانش و فضا
+- تاریخ ایران باستان
+- تاریخ ایران پس از اسلام و معاصر
+- تاریخ جهان
+- جنگ جهانی اول
+- جنگ جهانی دوم
+- تاریخ صنعت و انقلاب صنعتی
+- تاریخ علم و فناوری
+
+The history categories should be expanded with subtopics in the question content and editorial workflow. Do not create near-duplicate categories for individual rulers or battles unless the product later introduces a real parent/child taxonomy.
+
+## Institutional sources added
+
+The approved source registry now includes:
+
+- Encyclopaedia Iranica (iranicaonline.org, secondary scholarly reference)
+- U.S. National Archives (archives.gov, primary archival records)
+- Library of Congress (loc.gov, institutional research and collection descriptions)
+- Smithsonian Institution (si.edu, institutional museum and research material)
+
+Use the exact page that supports each fact. For archival documents, prefer the document page or catalog record itself over a general overview.
+
+## First history and industry candidate batch
+
+A first batch of 21 Persian candidates has been added as draft, not published:
+
+- Ancient Iranian history: Achaemenid, Cyrus II, Behistun, Achaemenid administration, Arsacid-to-Sasanian transition, Ardashir I and Hormozdgan.
+- World War I: Sarajevo assassination and U.S. entry/neutrality.
+- World War II: German surrender documents and Japanese surrender.
+- Industry and technology: Watt's steam engine, Bessemer process, Great Exhibition, Stephenson locomotive and early electrical communication.
+
+The candidate set contains four options per question and exactly one marked correct. The excerpts are short evidence metadata; the full cited pages were inspected during authoring. These questions remain drafts until a human editor reviews wording, dates, context and distractors. In particular, keep the distinction between the 7 May 1945 Reims signing and the 8 May 1945 Berlin instrument explicit when questions address Germany's surrender.
