@@ -395,6 +395,7 @@ class _MatchScreenState extends State<MatchScreen> {
   final Map<String, String?> _playerFrames = {};
   final Map<String, String?> _playerEntranceEffects = {};
   Map<String, dynamic>? _matchReward;
+  Map<String, dynamic>? _teamMatchOverview;
   bool _rewardLoaded = false;
   String _framesRosterSignature = '';
   Duration _serverOffset = Duration.zero;
@@ -422,6 +423,14 @@ class _MatchScreenState extends State<MatchScreen> {
       final result = await _client.rpc('get_match_state',
           params: {'p_match_id': widget.matchId});
       final value = Map<String, dynamic>.from(result as Map);
+      Map<String, dynamic>? teamOverview;
+      try {
+        final teamResult = await _client.rpc('get_clan_team_match_overview',
+            params: {'p_match_id': widget.matchId});
+        if (teamResult is Map) teamOverview = Map<String, dynamic>.from(teamResult);
+      } catch (_) {
+        teamOverview = null;
+      }
       final matchPlayers = List<Map<String, dynamic>>.from(value['players'] ?? const []);
       final rosterSignature = matchPlayers.map((p) => p['user_id']?.toString() ?? '').toList()..sort();
       final signature = rosterSignature.join('|');
@@ -480,6 +489,7 @@ class _MatchScreenState extends State<MatchScreen> {
       }
       if (mounted) setState(() {
         _data = value;
+        _teamMatchOverview = teamOverview;
         if (reward != null) _matchReward = reward;
         _loading = false;
         _error = null;
@@ -604,6 +614,10 @@ class _MatchScreenState extends State<MatchScreen> {
                   onRefresh: _refresh,
                   child: ListView(padding: const EdgeInsets.all(16), children: [
                     _scoreboard(),
+                    if (_teamMatchOverview != null) ...[
+                      const SizedBox(height: 12),
+                      _teamMatchBanner(),
+                    ],
                     const SizedBox(height: 16),
                     if (status == 'waiting') _lobby()
                     else if (status == 'countdown') _countdown()
@@ -618,6 +632,60 @@ class _MatchScreenState extends State<MatchScreen> {
                       ))),
                   ]),
                 ),
+    );
+  }
+
+  Widget _teamMatchBanner() {
+    final team = _teamMatchOverview;
+    if (team == null) return const SizedBox.shrink();
+    final teams = team['teams'] is List
+        ? List<Map<String, dynamic>>.from((team['teams'] as List).whereType<Map>().map((e) => Map<String, dynamic>.from(e)))
+        : <Map<String, dynamic>>[];
+    final aId = team['clan_a_id']?.toString();
+    final bId = team['clan_b_id']?.toString();
+    final aPlayers = teams.where((p) => p['clan_id']?.toString() == aId).toList();
+    final bPlayers = teams.where((p) => p['clan_id']?.toString() == bId).toList();
+    final aScore = (team['clan_a_score'] as num?)?.toInt() ?? 0;
+    final bScore = (team['clan_b_score'] as num?)?.toInt() ?? 0;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        gradient: const LinearGradient(
+          colors: [Color(0xFF342A60), Color(0xFF1C263F)],
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+        ),
+        border: Border.all(color: const Color(0xFFFFD166).withValues(alpha: .35)),
+      ),
+      child: Column(children: [
+        const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(Icons.shield_moon_rounded, color: Color(0xFFFFD166), size: 17),
+          SizedBox(width: 7),
+          Text('نبرد مستقیم کلن‌ها', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
+        ]),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(child: Column(children: [
+            Text('${team['clan_a_name']} [${team['clan_a_tag']}]',
+              textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11)),
+            Text('${aPlayers.length} بازیکن', style: const TextStyle(color: AppTheme.textMuted, fontSize: 9)),
+          ])),
+          Text('${aScore.toString()} : ${bScore.toString()}',
+            style: const TextStyle(color: Color(0xFFFFD166), fontWeight: FontWeight.w900, fontSize: 20)),
+          Expanded(child: Column(children: [
+            Text('${team['clan_b_name']} [${team['clan_b_tag']}]',
+              textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11)),
+            Text('${bPlayers.length} بازیکن', style: const TextStyle(color: AppTheme.textMuted, fontSize: 9)),
+          ])),
+        ]),
+        if (_data?['status'] == 'completed') ...[
+          const SizedBox(height: 8),
+          Text(team['winner_clan_id'] == null ? 'نتیجه: مساوی' :
+            (team['winner_clan_id'].toString() == aId ? 'پیروزی ${team['clan_a_name']}' : 'پیروزی ${team['clan_b_name']}'),
+            style: const TextStyle(color: Color(0xFFFFD166), fontWeight: FontWeight.w900)),
+        ],
+      ]),
     );
   }
 
