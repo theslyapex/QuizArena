@@ -1,0 +1,231 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../core/theme/app_theme.dart';
+
+class StoreScreen extends StatefulWidget {
+  const StoreScreen({super.key});
+  @override
+  State<StoreScreen> createState() => _StoreScreenState();
+}
+
+class _StoreScreenState extends State<StoreScreen> {
+  late Future<List<Map<String, dynamic>>> _products;
+  String _filter = 'همه';
+  SupabaseClient get _client => Supabase.instance.client;
+
+  @override
+  void initState() {
+    super.initState();
+    _products = _loadProducts();
+  }
+
+  Future<List<Map<String, dynamic>>> _loadProducts() async {
+    final rows = await _client.from('store_products').select(
+      'id, sku, title_fa, description_fa, product_type, price_amount, price_currency, reward_coins, reward_gems'
+    ).eq('is_active', true).order('price_amount');
+    return List<Map<String, dynamic>>.from(rows);
+  }
+
+  String _digits(Object? value) {
+    const en='0123456789', fa='۰۱۲۳۴۵۶۷۸۹';
+    return (value ?? 0).toString().split('').map((c) {
+      final i=en.indexOf(c); return i<0?c:fa[i];
+    }).join();
+  }
+
+  String _money(Map<String,dynamic> p) {
+    final amount=(p['price_amount'] as num?)?.toInt() ?? 0;
+    final currency=(p['price_currency'] ?? 'IRR').toString();
+    if(currency=='IRR') return '${_digits((amount/10).round())} تومان';
+    return '${_digits(amount)} $currency';
+  }
+
+  IconData _icon(String type) {
+    if(type.contains('gem') || type.contains('diamond')) return Icons.diamond_rounded;
+    if(type.contains('coin')) return Icons.monetization_on_rounded;
+    if(type.contains('vip') || type.contains('pass')) return Icons.workspace_premium_rounded;
+    return Icons.card_giftcard_rounded;
+  }
+
+  List<Map<String,dynamic>> _filtered(List<Map<String,dynamic>> rows) {
+    if(_filter=='همه') return rows;
+    if(_filter=='سکه') return rows.where((p)=>p['reward_coins']!=null && (p['reward_coins'] as num)>0).toList();
+    if(_filter=='الماس') return rows.where((p)=>(p['reward_gems'] as num? ?? 0)>0).toList();
+    return rows.where((p)=>!['coin','gem','diamond'].any((k)=>(p['product_type']??'').toString().contains(k))).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('فروشگاه بازی')),
+      body: FutureBuilder<List<Map<String,dynamic>>>(
+        future: _products,
+        builder:(context,snapshot) {
+          if(snapshot.connectionState==ConnectionState.waiting) return const Center(child:CircularProgressIndicator());
+          if(snapshot.hasError) return _StoreState(icon:Icons.cloud_off_rounded,title:'دریافت فروشگاه انجام نشد',subtitle:'اتصال را بررسی کن و دوباره تلاش کن.',action:'تلاش دوباره',onTap:()=>setState(()=>_products=_loadProducts()));
+          final all=snapshot.data??[];
+          final products=_filtered(all);
+          return RefreshIndicator(
+            onRefresh:() async { setState(()=>_products=_loadProducts()); await _products; },
+            child:ListView(
+              physics:const AlwaysScrollableScrollPhysics(),
+              padding:const EdgeInsets.fromLTRB(18,12,18,30),
+              children:[
+                Container(
+                  padding:const EdgeInsets.all(20),
+                  decoration:BoxDecoration(
+                    gradient:const LinearGradient(begin:Alignment.topRight,end:Alignment.bottomLeft,colors:[Color(0xFF42378D),AppTheme.surface]),
+                    borderRadius:BorderRadius.circular(24),
+                    border:Border.all(color:AppTheme.primary.withValues(alpha:.5)),
+                  ),
+                  child:Row(children:[
+                    const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                      Text('قدرت بیشتری برای رقابت',style:TextStyle(fontSize:19,fontWeight:FontWeight.w800)),
+                      SizedBox(height:7),
+                      Text('بسته‌های سکه و الماس و آیتم‌های ویژه بازی را ببین.',style:TextStyle(color:AppTheme.textMuted,height:1.7,fontSize:12)),
+                    ])),
+                    const SizedBox(width:12),
+                    const Icon(Icons.shopping_bag_rounded,size:48,color:AppTheme.accent),
+                  ]),
+                ),
+                const SizedBox(height:18),
+                Wrap(spacing:8,children:[
+                  for(final f in ['همه','سکه','الماس','ویژه'])
+                    ChoiceChip(label:Text(f),selected:_filter==f,onSelected:(_)=>setState(()=>_filter=f)),
+                ]),
+                const SizedBox(height:16),
+                if(all.isEmpty)
+                  const _StoreState(icon:Icons.inventory_2_outlined,title:'فروشگاه در حال آماده‌سازی است',subtitle:'به‌محض فعال‌شدن بسته‌ها، محصولات اینجا نمایش داده می‌شوند.')
+                else if(products.isEmpty)
+                  const _StoreState(icon:Icons.filter_alt_off_rounded,title:'محصولی در این دسته نیست',subtitle:'دسته دیگری را انتخاب کن.')
+                else
+                  AnimatedSwitcher(
+                    duration:const Duration(milliseconds:260),
+                    child:GridView.builder(
+                      key:ValueKey(_filter),
+                      shrinkWrap:true,
+                      physics:const NeverScrollableScrollPhysics(),
+                      itemCount:products.length,
+                      gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:2,crossAxisSpacing:12,mainAxisSpacing:12,childAspectRatio:.82),
+                      itemBuilder:(context,index){
+                        final p=products[index];
+                        final type=(p['product_type']??'').toString();
+                        final coins=(p['reward_coins'] as num? ?? 0).toInt();
+                        final gems=(p['reward_gems'] as num? ?? 0).toInt();
+                        return _ProductCard(
+                          title:(p['title_fa']??'محصول').toString(),
+                          description:(p['description_fa']??'').toString(),
+                          price:_money(p),
+                          icon:_icon(type),
+                          reward: [if(coins>0) '${_digits(coins)} سکه',if(gems>0) '${_digits(gems)} الماس'].join('  •  '),
+                          onTap:()=>context.push('/store/product/${p['id']}'),
+                        );
+                      },
+                    ),
+                  ),
+                const SizedBox(height:20),
+                const Text('پرداخت و تحویل',style:TextStyle(fontWeight:FontWeight.bold,fontSize:15)),
+                const SizedBox(height:6),
+                const Text('موجودی و محصولات فقط پس از تأیید پرداخت از سمت سرور تغییر می‌کنند. پرداخت مستقیم هنوز برای این فروشگاه فعال نشده است.',style:TextStyle(color:AppTheme.textMuted,height:1.8,fontSize:12)),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _ProductCard extends StatelessWidget {
+  const _ProductCard({required this.title,required this.description,required this.price,required this.icon,required this.reward,required this.onTap});
+  final String title,description,price,reward;
+  final IconData icon;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context)=>Material(
+    color:AppTheme.surface,
+    borderRadius:BorderRadius.circular(20),
+    child:InkWell(
+      onTap:onTap,borderRadius:BorderRadius.circular(20),
+      child:Container(
+        padding:const EdgeInsets.all(14),
+        decoration:BoxDecoration(borderRadius:BorderRadius.circular(20),border:Border.all(color:const Color(0xFF27314D))),
+        child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Container(width:48,height:48,decoration:BoxDecoration(color:AppTheme.primary.withValues(alpha:.17),borderRadius:BorderRadius.circular(15)),child:Icon(icon,color:AppTheme.accent,size:27)),
+          const Spacer(),
+          Text(title,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.bold,fontSize:14)),
+          if(reward.isNotEmpty)...[const SizedBox(height:5),Text(reward,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:AppTheme.accent,fontSize:10))],
+          if(description.isNotEmpty)...[const SizedBox(height:4),Text(description,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(color:AppTheme.textMuted,fontSize:10,height:1.4))],
+          const Spacer(),
+          Row(children:[Expanded(child:Text(price,style:const TextStyle(fontWeight:FontWeight.w800,fontSize:12))),const Icon(Icons.arrow_back_ios_new_rounded,size:13,color:AppTheme.textMuted)]),
+        ]),
+      ),
+    ),
+  );
+}
+
+class StoreProductScreen extends StatefulWidget {
+  const StoreProductScreen({super.key,required this.productId});
+  final String productId;
+  @override
+  State<StoreProductScreen> createState()=>_StoreProductScreenState();
+}
+
+class _StoreProductScreenState extends State<StoreProductScreen>{
+  late Future<Map<String,dynamic>?> _product;
+  SupabaseClient get _client=>Supabase.instance.client;
+  @override
+  void initState(){super.initState();_product=_load();}
+  Future<Map<String,dynamic>?> _load() async=>await _client.from('store_products').select('id,sku,title_fa,description_fa,product_type,price_amount,price_currency,reward_coins,reward_gems').eq('id',widget.productId).eq('is_active',true).maybeSingle();
+  String _digits(Object? v){const en='0123456789',fa='۰۱۲۳۴۵۶۷۸۹';return (v??0).toString().split('').map((c){final i=en.indexOf(c);return i<0?c:fa[i];}).join();}
+  @override
+  Widget build(BuildContext context)=>Scaffold(
+    appBar:AppBar(title:const Text('جزئیات محصول')),
+    body:FutureBuilder<Map<String,dynamic>?>(
+      future:_product,
+      builder:(context,s){
+        if(s.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());
+        final p=s.data;
+        if(s.hasError||p==null)return const Center(child:Padding(padding:EdgeInsets.all(28),child:Text('این محصول در دسترس نیست یا غیرفعال شده است.',textAlign:TextAlign.center)));
+        final coins=(p['reward_coins'] as num? ?? 0).toInt(),gems=(p['reward_gems'] as num? ?? 0).toInt();
+        final amount=(p['price_amount'] as num).toInt();
+        final currency=(p['price_currency']??'IRR').toString();
+        final price=currency=='IRR'?' ${_digits((amount/10).round())} تومان':'${_digits(amount)} $currency';
+        final type=(p['product_type']??'').toString();
+        final icon=type.contains('gem')||type.contains('diamond')?Icons.diamond_rounded:type.contains('coin')?Icons.monetization_on_rounded:Icons.card_giftcard_rounded;
+        return ListView(padding:const EdgeInsets.all(20),children:[
+          Container(height:190,decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF393078),AppTheme.surface]),borderRadius:BorderRadius.circular(26),border:Border.all(color:AppTheme.primary.withValues(alpha:.4))),child:Icon(icon,size:82,color:AppTheme.accent)),
+          const SizedBox(height:22),
+          Text(p['title_fa'].toString(),style:Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight:FontWeight.w800)),
+          const SizedBox(height:10),
+          Text((p['description_fa']??'').toString().isEmpty?'جزئیات این محصول در توضیحات تکمیلی ارائه می‌شود.':p['description_fa'].toString(),style:const TextStyle(color:AppTheme.textMuted,height:1.9)),
+          const SizedBox(height:22),
+          Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(children:[
+            if(coins>0)_RewardLine(icon:Icons.monetization_on_rounded,label:'سکه قابل دریافت',value:_digits(coins)),
+            if(gems>0)_RewardLine(icon:Icons.diamond_rounded,label:'الماس قابل دریافت',value:_digits(gems)),
+            _RewardLine(icon:Icons.payments_outlined,label:'قیمت',value:price),
+          ]))),
+          const SizedBox(height:18),
+          FilledButton.icon(onPressed:null,icon:const Icon(Icons.lock_outline_rounded),label:const Text('خرید به‌زودی فعال می‌شود'),style:FilledButton.styleFrom(minimumSize:const Size.fromHeight(54))),
+          const SizedBox(height:10),
+          const Text('برای جلوگیری از ثبت خرید جعلی یا تحویل تکراری، فعال‌سازی محصول تا تکمیل اعتبارسنجی امن پرداخت در سرور غیرفعال است.',textAlign:TextAlign.center,style:TextStyle(color:AppTheme.textMuted,fontSize:11,height:1.8)),
+        ]);
+      },
+    ),
+  );
+}
+
+class _RewardLine extends StatelessWidget{
+  const _RewardLine({required this.icon,required this.label,required this.value});
+  final IconData icon;final String label,value;
+  @override Widget build(BuildContext context)=>Padding(padding:const EdgeInsets.symmetric(vertical:8),child:Row(children:[Icon(icon,color:AppTheme.accent,size:20),const SizedBox(width:10),Expanded(child:Text(label)),Text(value,style:const TextStyle(fontWeight:FontWeight.bold))]));
+}
+
+class _StoreState extends StatelessWidget{
+  const _StoreState({required this.icon,required this.title,required this.subtitle,this.action,this.onTap});
+  final IconData icon;final String title,subtitle;final String? action;final VoidCallback? onTap;
+  @override Widget build(BuildContext context)=>Padding(padding:const EdgeInsets.symmetric(vertical:36,horizontal:16),child:Column(children:[Icon(icon,size:48,color:AppTheme.textMuted),const SizedBox(height:14),Text(title,style:const TextStyle(fontWeight:FontWeight.bold,fontSize:16)),const SizedBox(height:8),Text(subtitle,textAlign:TextAlign.center,style:const TextStyle(color:AppTheme.textMuted,height:1.7,fontSize:12)),if(action!=null)...[const SizedBox(height:12),TextButton(onPressed:onTap,child:Text(action!))]]));
+}
