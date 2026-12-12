@@ -1,0 +1,2 @@
+-- The canonical migration 20261212010715 already omits explanations from active question payloads.
+-- Explanations must never be exposed before both participants complete their attempts.
