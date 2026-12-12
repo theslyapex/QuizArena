@@ -32,6 +32,8 @@ Region: `eu-central-1` (Frankfurt)
 - `20261211234332_index_verified_question_pool`
 - `20261211234440_add_explanatory_source_evidence`
 - `20261211234728_secure_question_admin_workflow`
+- `20261212002000_quick_matchmaking_queue`
+- `20261212002500_quick_matchmaking_heartbeat`
 
 The original SQL source for the first three migrations was not present in the repository. Their exact historical versions are retained as guarded placeholders so the local migration history matches the live project. The complete reconstructed pre-security-fix schema is in `snapshots/20261212_live_schema_baseline.sql`. This is a catalog-derived reconstruction, not the byte-identical original SQL.
 
@@ -143,3 +145,8 @@ The public RPCs are invoker wrappers delegating to non-exposed private security-
 The initial 16-question set is intentionally limited to stable, directly verifiable astronomy and spaceflight facts. New topics should be added only after the same source review and publication gate.
 
 Flutter CI treats analyzer errors and warnings as fatal while allowing info-level style notices (`flutter analyze --no-fatal-infos`).
+
+
+## Quick matchmaking
+
+The quick-duel entry point uses a private FIFO queue. Authenticated clients can only call the join, status, cancel, and acknowledge RPCs; the queue table itself has no client grants. A transaction-scoped advisory lock serializes pair creation, and a matched pair is inserted into the existing `duel` match flow with two player seats. The waiting client sends a status heartbeat every few seconds; entries that stop reporting for 45 seconds are removed before a new pairing. Match results, question selection, timers, and scoring continue to use the server-authoritative duel RPCs.
