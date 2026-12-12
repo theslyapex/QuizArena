@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/theme/app_theme.dart';
 
@@ -141,7 +140,7 @@ class _CompetitiveEventsScreenState extends State<CompetitiveEventsScreen> {
           ]),
           const SizedBox(height:6),
           ClipRRect(borderRadius:BorderRadius.circular(20),child:LinearProgressIndicator(
-            value:matchProgress,minHeight:8,backgroundColor:Colors.white12,color:AppTheme.accent)),
+            value:matchProgress.toDouble(),minHeight:8,backgroundColor:Colors.white12,color:AppTheme.accent)),
           const SizedBox(height:12),
           Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
             const Text('پیروزی‌ها',style:TextStyle(fontSize:11,fontWeight:FontWeight.bold)),
@@ -149,7 +148,7 @@ class _CompetitiveEventsScreenState extends State<CompetitiveEventsScreen> {
           ]),
           const SizedBox(height:6),
           ClipRRect(borderRadius:BorderRadius.circular(20),child:LinearProgressIndicator(
-            value:winProgress,minHeight:8,backgroundColor:Colors.white12,color:const Color(0xFF64D7A2))),
+            value:winProgress.toDouble(),minHeight:8,backgroundColor:Colors.white12,color:const Color(0xFF64D7A2))),
         ],
         const SizedBox(height:14),
         if(!joined && status=='active')
