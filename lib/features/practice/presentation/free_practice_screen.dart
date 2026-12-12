@@ -1076,6 +1076,11 @@ class _FreePracticeScreenState extends State<FreePracticeScreen> {
   Widget _buildHistory() {
     return Column(
       children: [
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 4, 18, 8),
+            child: _errorCard(_error!),
+          ),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 8, 18, 12),
           child: Row(
