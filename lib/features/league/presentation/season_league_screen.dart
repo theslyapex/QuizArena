@@ -354,7 +354,10 @@ class _SeasonLeagueScreenState extends State<SeasonLeagueScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('فصل و لیگ'),
-        actions: [IconButton(onPressed: _loading ? null : () => _load(seasonId: _selectedSeasonId), icon: const Icon(Icons.refresh_rounded))]),
+        actions: [
+          IconButton(tooltip: 'تالار قهرمانان', onPressed: () => context.push('/season-champions'), icon: const Icon(Icons.emoji_events_rounded)),
+          IconButton(onPressed: _loading ? null : () => _load(seasonId: _selectedSeasonId), icon: const Icon(Icons.refresh_rounded)),
+        ]),
       body: _loading ? const Center(child: CircularProgressIndicator())
         : _error != null ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text(_error!), TextButton(onPressed: () => _load(seasonId: _selectedSeasonId), child: const Text('تلاش دوباره')),
