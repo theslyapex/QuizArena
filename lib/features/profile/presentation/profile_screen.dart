@@ -21,6 +21,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   int _draws = 0;
   int _losses = 0;
   int _correctAnswers = 0;
+  List<Map<String, dynamic>> _badges = [];
+  int _unlockedBadges = 0;
+  int _totalBadges = 0;
   bool _loading = true;
   bool _saving = false;
   bool _avatarUploading = false;
@@ -67,6 +70,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
       var draws = 0;
       var losses = 0;
       var correct = 0;
+      var badges = <Map<String, dynamic>>[];
+      var unlockedBadges = 0;
+      var totalBadges = 0;
+      try {
+        final badgeResult = await _client.rpc('get_my_badges');
+        final badgeData = Map<String, dynamic>.from(badgeResult as Map);
+        badges = (badgeData['badges'] as List? ?? const [])
+            .whereType<Map>()
+            .map((item) => Map<String, dynamic>.from(item))
+            .toList();
+        unlockedBadges = (badgeData['unlocked_count'] as num?)?.toInt() ?? 0;
+        totalBadges = (badgeData['total_count'] as num?)?.toInt() ?? badges.length;
+      } catch (error) {
+        debugPrint('Badge overview failed: $error');
+      }
 
       for (final item in matchRows) {
         final row = item;
@@ -89,6 +107,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _draws = draws;
         _losses = losses;
         _correctAnswers = correct;
+        _badges = badges;
+        _unlockedBadges = unlockedBadges;
+        _totalBadges = totalBadges;
         _loading = false;
       });
     } catch (_) {
@@ -433,6 +454,60 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               ],
                             ),
                             const SizedBox(height: 20),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const _SectionTitle(title: 'نشان‌های افتخار'),
+                                Text(
+                                  '${_digits(_unlockedBadges)} از ${_digits(_totalBadges)}',
+                                  style: const TextStyle(
+                                    color: AppTheme.accent,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            if (_badges.isEmpty)
+                              const Card(
+                                child: Padding(
+                                  padding: EdgeInsets.all(18),
+                                  child: Text(
+                                    'نشان‌ها پس از ثبت پیشرفت در تمرین آزاد اینجا نمایش داده می‌شوند.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(color: AppTheme.textMuted),
+                                  ),
+                                ),
+                              )
+                            else
+                              GridView.builder(
+                                itemCount: _badges.length,
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: 3,
+                                  mainAxisSpacing: 9,
+                                  crossAxisSpacing: 9,
+                                  childAspectRatio: .86,
+                                ),
+                                itemBuilder: (context, index) {
+                                  final badge = _badges[index];
+                                  final unlocked = badge['unlocked'] == true;
+                                  final color = _badgeColor(badge['rarity']?.toString());
+                                  final progress = (badge['progress'] as num?)?.toInt() ?? 0;
+                                  final target = (badge['threshold'] as num?)?.toInt() ?? 1;
+                                  return _BadgeTile(
+                                    title: badge['title']?.toString() ?? 'نشان',
+                                    description: badge['description']?.toString() ?? '',
+                                    icon: _badgeIcon(badge['icon_key']?.toString()),
+                                    color: color,
+                                    unlocked: unlocked,
+                                    progress: progress,
+                                    target: target,
+                                  );
+                                },
+                              ),
+                            const SizedBox(height: 20),
                             _SectionTitle(title: 'آمار مسابقات'),
                             const SizedBox(height: 10),
                             GridView.count(
@@ -514,6 +589,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  Color _badgeColor(String? rarity) {
+    switch (rarity) {
+      case 'legendary':
+        return const Color(0xFFFFB84D);
+      case 'epic':
+        return const Color(0xFFB78CFF);
+      case 'rare':
+        return const Color(0xFF62C6F2);
+      default:
+        return AppTheme.accent;
+    }
+  }
+
+  IconData _badgeIcon(String? key) {
+    switch (key) {
+      case 'flag': return Icons.flag_rounded;
+      case 'fitness': return Icons.fitness_center_rounded;
+      case 'workspace_premium': return Icons.workspace_premium_rounded;
+      case 'emoji_events': return Icons.emoji_events_rounded;
+      case 'school': return Icons.school_rounded;
+      case 'psychology': return Icons.psychology_rounded;
+      case 'auto_awesome': return Icons.auto_awesome_rounded;
+      case 'local_fire_department': return Icons.local_fire_department_rounded;
+      case 'category': return Icons.category_rounded;
+      default: return Icons.military_tech_rounded;
+    }
+  }
+
   Widget _avatarFallback() => Container(
         color: AppTheme.primary.withValues(alpha: .2),
         alignment: Alignment.center,
@@ -573,6 +676,94 @@ class _MetricCard extends StatelessWidget {
       ])),
     ]),
   );
+}
+
+class _BadgeTile extends StatelessWidget {
+  const _BadgeTile({
+    required this.title,
+    required this.description,
+    required this.icon,
+    required this.color,
+    required this.unlocked,
+    required this.progress,
+    required this.target,
+  });
+
+  final String title;
+  final String description;
+  final IconData icon;
+  final Color color;
+  final bool unlocked;
+  final int progress;
+  final int target;
+
+  @override
+  Widget build(BuildContext context) {
+    final ratio = target <= 0 ? 0.0 : (progress / target).clamp(0.0, 1.0);
+    return Tooltip(
+      message: description,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(17),
+          color: unlocked ? color.withValues(alpha: .12) : AppTheme.surface,
+          border: Border.all(
+            color: color.withValues(alpha: unlocked ? .55 : .18),
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 43,
+              height: 43,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: color.withValues(alpha: unlocked ? .2 : .08),
+              ),
+              child: Icon(
+                unlocked ? icon : Icons.lock_rounded,
+                color: unlocked ? color : AppTheme.textMuted,
+                size: 23,
+              ),
+            ),
+            const SizedBox(height: 7),
+            Text(
+              title,
+              maxLines: 2,
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                height: 1.3,
+                fontWeight: FontWeight.bold,
+                color: unlocked ? AppTheme.textPrimary : AppTheme.textMuted,
+              ),
+            ),
+            const SizedBox(height: 6),
+            if (unlocked)
+              Text('آزاد شده', style: TextStyle(fontSize: 9, color: color))
+            else ...[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(5),
+                child: LinearProgressIndicator(
+                  value: ratio,
+                  minHeight: 4,
+                  backgroundColor: color.withValues(alpha: .12),
+                  valueColor: AlwaysStoppedAnimation<Color>(color),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '$progress از $target',
+                style: const TextStyle(fontSize: 9, color: AppTheme.textMuted),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _InfoRow extends StatelessWidget {
