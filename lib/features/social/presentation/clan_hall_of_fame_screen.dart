@@ -52,7 +52,7 @@ class _ClanHallOfFameScreenState extends State<ClanHallOfFameScreen>
       final value = await _db.rpc('get_clan_hall_of_fame');
       final data = value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};
       final rankings = _rows(data['rankings']);
-      final ids = rankings.map((r) => r['clan_id']?.toString() ?? '').where((id) => id.isNotEmpty).toList();
+      final ids = rankings.map((r) => r['clan_id']?.toString() ?? '').where((id) => id.isNotEmpty).take(100).toList();
       if (ids.isNotEmpty) {
         try {
           final reputation = await _db.rpc('get_clan_reputation', params: {'p_clan_ids': ids});
