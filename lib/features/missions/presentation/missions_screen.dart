@@ -138,6 +138,7 @@ class _MissionsScreenState extends State<MissionsScreen> {
                   children: [
                     _DailyLoginCard(
                       streak: _digits(streak),
+                      streakValue: streak,
                       bestStreak: _digits(login['best_streak'] ?? 0),
                       claimed: claimedToday,
                       loading: _claimingLogin,
@@ -300,6 +301,7 @@ class _MissionsScreenState extends State<MissionsScreen> {
 class _DailyLoginCard extends StatelessWidget {
   const _DailyLoginCard({
     required this.streak,
+    required this.streakValue,
     required this.bestStreak,
     required this.claimed,
     required this.loading,
@@ -307,6 +309,7 @@ class _DailyLoginCard extends StatelessWidget {
   });
 
   final String streak;
+  final int streakValue;
   final String bestStreak;
   final bool claimed;
   final bool loading;
@@ -314,7 +317,6 @@ class _DailyLoginCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final streakValue = int.tryParse(streak) ?? 0;
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
