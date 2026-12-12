@@ -272,7 +272,7 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
       Row(children:[Expanded(child:Text('${c['challenger_name']} [${c['challenger_tag']}]',textAlign:TextAlign.center,style:const TextStyle(fontSize:11,fontWeight:FontWeight.bold))),const Text('VS',style:TextStyle(color:AppTheme.accent,fontWeight:FontWeight.w900)),Expanded(child:Text('${c['opponent_name']} [${c['opponent_tag']}]',textAlign:TextAlign.center,style:const TextStyle(fontSize:11,fontWeight:FontWeight.bold)))]),
       const SizedBox(height:8),
       Text(incoming?'درخواست رقابت دریافت شده':c['status']=='active'?'رقابت هفتگی فعال':'وضعیت: ${c['status']}',style:const TextStyle(color:AppTheme.textMuted,fontSize:10)),
-      if(c['status']=='active'||c['status']=='finished') Padding(padding:const EdgeInsets.only(top:8),child:Text('${_fa(myScore)}  :  ${_fa(otherScore)} امتیاز',style:const TextStyle(color:Color(0xFFFFD166),fontWeight:FontWeight.w900,fontSize:18))),
+      if(c['status']=='active'||c['status']=='finished') Padding(padding:const EdgeInsets.only(top:8),child:Text('${_fa(leftScore)}  :  ${_fa(rightScore)} امتیاز',style:const TextStyle(color:Color(0xFFFFD166),fontWeight:FontWeight.w900,fontSize:18))),
       if(incoming) Row(children:[
         Expanded(child:OutlinedButton(onPressed:()=>_act('decline-${c['id']}',()async{await _db.rpc('respond_clan_challenge',params:{'p_challenge_id':c['id'],'p_accept':false});}),child:const Text('رد'))),
         const SizedBox(width:8),
