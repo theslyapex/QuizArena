@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../store/presentation/premium_profile_frame.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -24,6 +25,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   List<Map<String, dynamic>> _badges = [];
   int _unlockedBadges = 0;
   int _totalBadges = 0;
+  String? _profileFrameKey;
   bool _loading = true;
   bool _saving = false;
   bool _avatarUploading = false;
@@ -73,6 +75,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
       var badges = <Map<String, dynamic>>[];
       var unlockedBadges = 0;
       var totalBadges = 0;
+      String? profileFrameKey;
+      try {
+        final cosmetics = await _client.rpc('get_my_cosmetic_loadout');
+        profileFrameKey = (cosmetics as Map)['profile_frame_key']?.toString();
+      } catch (error) {
+        debugPrint('Profile cosmetics unavailable: $error');
+      }
       try {
         final badgeResult = await _client.rpc('get_my_badges');
         final badgeData = Map<String, dynamic>.from(badgeResult as Map);
@@ -110,6 +119,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _badges = badges;
         _unlockedBadges = unlockedBadges;
         _totalBadges = totalBadges;
+        _profileFrameKey = profileFrameKey;
         _loading = false;
       });
     } catch (_) {
@@ -326,31 +336,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     onTap: _pickAndUploadAvatar,
                                     child: Stack(
                                       children: [
-                                        Container(
-                                          width: 104,
-                                          height: 104,
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            border: Border.all(
-                                              color: AppTheme.accent,
-                                              width: 2,
-                                            ),
-                                          ),
-                                          child: ClipOval(
-                                            child: avatar == null ||
-                                                    avatar.isEmpty
-                                                ? _avatarFallback()
-                                                : Image.network(
-                                                    avatar.startsWith('http')
-                                                        ? avatar
-                                                        : _client.storage
-                                                            .from('avatars')
-                                                            .getPublicUrl(avatar),
-                                                    fit: BoxFit.cover,
-                                                    errorBuilder: (_, __, ___) =>
-                                                        _avatarFallback(),
-                                                  ),
-                                          ),
+                                        PremiumProfileFrame(
+                                          frameKey: _profileFrameKey,
+                                          size: 104,
+                                          child: avatar == null || avatar.isEmpty
+                                              ? _avatarFallback()
+                                              : Image.network(
+                                                  avatar.startsWith('http')
+                                                      ? avatar
+                                                      : _client.storage.from('avatars').getPublicUrl(avatar),
+                                                  fit: BoxFit.cover,
+                                                  errorBuilder: (_, __, ___) => _avatarFallback(),
+                                                ),
                                         ),
                                         Positioned(
                                           bottom: 0,
