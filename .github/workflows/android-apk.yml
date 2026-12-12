@@ -30,6 +30,13 @@ jobs:
       - name: Generate Android platform
         run: flutter create --platforms=android --org=ir.alishams --project-name=quiz_arena .
 
+      - name: Fetch Estedad variable font
+        run: |
+          mkdir -p assets/fonts
+          curl --fail --location --retry 3 \
+            'https://raw.githubusercontent.com/aminabedi68/Estedad/master/fonts/variable/Estedad%5Bwght%5D.ttf' \
+            --output 'assets/fonts/Estedad[wght].ttf'
+
       - name: Install dependencies
         run: flutter pub get
 
