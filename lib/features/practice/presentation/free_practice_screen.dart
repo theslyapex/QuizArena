@@ -18,6 +18,7 @@ class _FreePracticeScreenState extends State<FreePracticeScreen> {
   String? _sessionId;
   List<Map<String, dynamic>> _questions = [];
   final List<Map<String, dynamic>> _answerReviews = [];
+  List<Map<String, dynamic>> _historySessions = [];
   Map<String, dynamic>? _feedback;
   String? _selectedOptionId;
   int _questionCount = 10;
@@ -25,6 +26,8 @@ class _FreePracticeScreenState extends State<FreePracticeScreen> {
   bool _loading = true;
   bool _busy = false;
   bool _showReview = false;
+  bool _showHistory = false;
+  bool _historyLoading = false;
   String? _error;
   DateTime? _questionStartedAt;
 
@@ -175,6 +178,7 @@ class _FreePracticeScreenState extends State<FreePracticeScreen> {
       _questions = [];
       _answerReviews.clear();
       _showReview = false;
+      _showHistory = false;
       _feedback = null;
       _selectedOptionId = null;
       _result = null;
@@ -220,7 +224,9 @@ class _FreePracticeScreenState extends State<FreePracticeScreen> {
             ? const Center(child: CircularProgressIndicator())
             : _showReview
                 ? _buildAnswerReview()
-                : _result != null
+                : _showHistory
+                    ? _buildHistory()
+                    : _result != null
                     ? _buildResult()
                     : inSession
                         ? _buildQuestion()
@@ -250,6 +256,20 @@ class _FreePracticeScreenState extends State<FreePracticeScreen> {
               const SizedBox(width: 10),
               Expanded(child: _statCard('پاسخ‌های صحیح', _digits(totalCorrect), Icons.check_circle_outline_rounded)),
             ],
+          ),
+          const SizedBox(height: 14),
+          OutlinedButton.icon(
+            onPressed: _historyLoading ? null : _openHistory,
+            icon: _historyLoading
+                ? const SizedBox(width: 17, height: 17, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.history_rounded),
+            label: const Text('تاریخچه تمرین‌های من'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppTheme.accent,
+              side: BorderSide(color: AppTheme.accent.withValues(alpha: .45)),
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+            ),
           ),
           const SizedBox(height: 24),
           Text('تنظیم تمرین', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
@@ -974,6 +994,242 @@ class _FreePracticeScreenState extends State<FreePracticeScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Future<void> _openHistory() async {
+    setState(() {
+      _historyLoading = true;
+      _error = null;
+    });
+    try {
+      final raw = await _client.rpc('get_free_practice_history', params: {
+        'p_limit': 50,
+        'p_offset': 0,
+      });
+      final sessions = (raw as List)
+          .map((item) => Map<String, dynamic>.from(item as Map))
+          .toList();
+      if (!mounted) return;
+      setState(() {
+        _historySessions = sessions;
+        _showHistory = true;
+        _historyLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _historyLoading = false;
+        _error = 'دریافت تاریخچه تمرین‌ها انجام نشد. دوباره تلاش کن.';
+      });
+    }
+  }
+
+  Future<void> _openHistoricalReview(Map<String, dynamic> session) async {
+    setState(() {
+      _historyLoading = true;
+      _error = null;
+    });
+    try {
+      final raw = await _client.rpc('get_free_practice_session_review', params: {
+        'p_session_id': session['session_id'],
+      });
+      final reviews = (raw as List)
+          .map((item) => Map<String, dynamic>.from(item as Map))
+          .toList();
+      if (!mounted) return;
+      setState(() {
+        _answerReviews
+          ..clear()
+          ..addAll(reviews);
+        _result = {
+          'correct_answers': session['correct_answers'],
+          'answered_questions': session['answered_questions'],
+          'question_count': session['question_count'],
+          'earned_coins': session['earned_coins'],
+        };
+        _showHistory = false;
+        _showReview = true;
+        _historyLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _historyLoading = false;
+        _error = 'بارگذاری پاسخ‌های این جلسه انجام نشد.';
+      });
+    }
+  }
+
+  String _formatHistoryDate(Object? value) {
+    if (value == null) return 'تاریخ نامشخص';
+    final date = DateTime.tryParse(value.toString())?.toLocal();
+    if (date == null) return 'تاریخ نامشخص';
+    final dateText = _digits(date.year) + '/' +
+        _digits(date.month.toString().padLeft(2, '0')) + '/' +
+        _digits(date.day.toString().padLeft(2, '0'));
+    final timeText = _digits(date.hour.toString().padLeft(2, '0')) + ':' +
+        _digits(date.minute.toString().padLeft(2, '0'));
+    return dateText + '، ساعت ' + timeText;
+  }
+
+  Widget _buildHistory() {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 8, 18, 12),
+          child: Row(
+            children: [
+              IconButton(
+                onPressed: () => setState(() => _showHistory = false),
+                icon: const Icon(Icons.arrow_forward_rounded),
+                tooltip: 'بازگشت',
+              ),
+              const SizedBox(width: 5),
+              const Expanded(
+                child: Text('تاریخچه تمرین‌ها', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+              ),
+              Text(
+                _digits(_historySessions.length) + ' جلسه',
+                style: const TextStyle(color: AppTheme.textMuted, fontSize: 11),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: _historySessions.isEmpty
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(28),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.history_rounded, size: 52, color: AppTheme.textMuted.withValues(alpha: .55)),
+                        const SizedBox(height: 12),
+                        const Text('هنوز تمرین تکمیل‌شده‌ای نداری.', style: TextStyle(fontWeight: FontWeight.w800)),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'بعد از انجام اولین تمرین، گزارش آن اینجا ذخیره می‌شود.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: AppTheme.textMuted, fontSize: 11, height: 1.8),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(18, 4, 18, 26),
+                  itemCount: _historySessions.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 11),
+                  itemBuilder: (context, index) {
+                    final session = _historySessions[index];
+                    final correct = (session['correct_answers'] as num?)?.toInt() ?? 0;
+                    final answered = (session['answered_questions'] as num?)?.toInt() ?? 0;
+                    final total = (session['question_count'] as num?)?.toInt() ?? 0;
+                    final coins = (session['earned_coins'] as num?)?.toInt() ?? 0;
+                    final accuracy = answered == 0 ? 0 : (correct / answered * 100).round();
+
+                    return Container(
+                      padding: const EdgeInsets.all(15),
+                      decoration: BoxDecoration(
+                        color: AppTheme.surface,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: AppTheme.primary.withValues(alpha: .28)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                width: 38,
+                                height: 38,
+                                decoration: BoxDecoration(
+                                  color: AppTheme.primary.withValues(alpha: .18),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: const Icon(Icons.school_rounded, color: AppTheme.accent, size: 20),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      session['category_title']?.toString() ?? 'همه دسته‌ها',
+                                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      _formatHistoryDate(session['completed_at'] ?? session['started_at']),
+                                      style: const TextStyle(fontSize: 10, color: AppTheme.textMuted),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.accent.withValues(alpha: .12),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  _digits(accuracy) + '٪',
+                                  style: const TextStyle(color: AppTheme.accent, fontSize: 12, fontWeight: FontWeight.w900),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                          Row(
+                            children: [
+                              _historyStat(Icons.check_circle_rounded, _digits(correct) + ' از ' + _digits(answered), 'صحیح'),
+                              const SizedBox(width: 15),
+                              _historyStat(Icons.quiz_rounded, _digits(total), 'سؤال'),
+                              const Spacer(),
+                              _historyStat(Icons.monetization_on_rounded, _digits(coins), 'سکه'),
+                            ],
+                          ),
+                          const SizedBox(height: 13),
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed: _historyLoading ? null : () => _openHistoricalReview(session),
+                              icon: const Icon(Icons.fact_check_rounded, size: 17),
+                              label: const Text('مشاهده پاسخ‌ها'),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppTheme.accent,
+                                side: BorderSide(color: AppTheme.accent.withValues(alpha: .4)),
+                                padding: const EdgeInsets.symmetric(vertical: 11),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+        ),
+        if (_historyLoading)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 12),
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+      ],
+    );
+  }
+
+  Widget _historyStat(IconData icon, String value, String label) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: AppTheme.accent),
+        const SizedBox(width: 4),
+        Text(value, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
+        const SizedBox(width: 3),
+        Text(label, style: const TextStyle(fontSize: 9, color: AppTheme.textMuted)),
+      ],
     );
   }
 
