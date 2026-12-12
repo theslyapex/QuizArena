@@ -25,14 +25,14 @@ The product target is **1,000 distinct, Persian-language, evidence-backed multip
 
 ## Current verified database snapshot
 
-- Total question records: 80
+- Total question records: 92
 - Published: 16 (the original space/science set)
-- Draft candidates: 64
-- Evidence rows: 85
+- Draft candidates: 76
+- Evidence rows: 97
 - Active top-level categories: 13
 - Option-set integrity check: 0 malformed sets; each question has four options and exactly one correct option.
 
-The 64 new candidates are not counted as reviewed or published. Their presence in the database confirms ingestion and structural checks, not final historical approval.
+The 76 new candidates are not counted as reviewed or published. Their presence in the database confirms ingestion and structural checks, not final historical approval.
 
 ## Research and review rules
 
@@ -86,3 +86,12 @@ The first batches contain draft questions with evidence excerpts. They require a
 - Topics: Darius' royal residence at Susa, construction of the Susa palace by Darius and completion under Xerxes, royal treasury, satrapal duties, Old Persian territorial-administrative terminology, inherited imperial administration, Persepolis clay archives, the Fortification and Treasury archives, languages of the Bisotun inscription, Cyrus' conquest of Lydia, Marathon, Xerxes' succession, Salamis and Plataea.
 - Live database snapshot: 80 total questions, 16 published, 64 drafts, 85 evidence rows, 45 ancient-Iran draft questions. Structural option check: zero malformed sets.
 - Source caveat: Iranica's Susa entry explicitly cautions that Cyrus' conquest of Susa is not certain as a direct military conquest; questions avoid asserting that as settled fact. Satrapy questions use the specialist Iranica entry rather than relying on Herodotus' disputed satrapy list.
+
+
+### Fifth expansion — Greco-Persian Wars and ancient testimony
+
+- Added 12 draft questions using Encyclopaedia Iranica's specialist Salamis entry, Harvard Center for Hellenic Studies' Herodotus selections, Cambridge scholarship and a Persée research article.
+- Topics: Salamis' geographic location and date, Xerxes I, the withdrawal of the Persian fleet, Mardonius' remaining army, Plataea and Mycale, ancient literary sources for Salamis, Aeschylus' messenger framing, Miltiades at Marathon, Plataean support, Eretria, Datis and Artaphernes, and limits of reconstructing ancient battle narratives.
+- Source caveat: the exact sequence and details of Salamis remain debated; question wording avoids reconstructing disputed maneuvers or tactical claims.
+- Live database snapshot: 92 total questions, 16 published, 76 drafts, 97 evidence rows. Structural option check: zero malformed sets.
+- Firecrawl connected-app credits were unavailable during this batch, so source verification used the returned web research excerpts and directly identified scholarly pages instead.
