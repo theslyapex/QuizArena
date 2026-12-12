@@ -25,10 +25,10 @@ The product target is **1,000 distinct, Persian-language, evidence-backed multip
 
 ## Current verified database snapshot
 
-- Total question records: 92
+- Total question records: 104
 - Published: 16 (the original space/science set)
-- Draft candidates: 76
-- Evidence rows: 97
+- Draft candidates: 88
+- Evidence rows: 109
 - Active top-level categories: 13
 - Option-set integrity check: 0 malformed sets; each question has four options and exactly one correct option.
 
@@ -95,3 +95,12 @@ The first batches contain draft questions with evidence excerpts. They require a
 - Source caveat: the exact sequence and details of Salamis remain debated; question wording avoids reconstructing disputed maneuvers or tactical claims.
 - Live database snapshot: 92 total questions, 16 published, 76 drafts, 97 evidence rows. Structural option check: zero malformed sets.
 - Firecrawl connected-app credits were unavailable during this batch, so source verification used the returned web research excerpts and directly identified scholarly pages instead.
+
+
+### Sixth expansion — Alexander's conquest of the Achaemenid Empire
+
+- Added 12 draft questions on the Macedonian landing in Asia Minor, the Granicus, Issus, Gaugamela, the surrender of Babylon and Susa, the Persian Gates, Ariobarzanes, and the death of Darius III.
+- Main source: Pierre Briant's specialist Encyclopaedia Iranica entry on Alexander; battle-specific entries for Granicus and Gaugamela; Cambridge University Press chronology for the Persian Gates.
+- Source caveats: the exact size of the armies at Granicus cannot be recovered; the Gaugamela location is not precisely identified; the end of the Achaemenid dynasty did not mean immediate end of Iranian resistance or disappearance of Achaemenid administrative practices.
+- Live database snapshot: 104 total questions, 16 published, 88 drafts, 109 evidence rows. Structural option check: zero malformed sets.
+- Firecrawl page retrieval remained unavailable because the connected account had insufficient credits; this batch uses the detailed indexed source passages returned by web search. The source URLs and short supporting excerpts are stored with each draft.
