@@ -28,10 +28,11 @@ class _LobbyStat extends StatelessWidget {
 }
 
 class _LobbyPlayerTile extends StatelessWidget {
-  const _LobbyPlayerTile({required this.player, required this.isMe, required this.index});
+  const _LobbyPlayerTile({super.key, required this.player, required this.isMe, required this.index, this.entranceEffectKey});
   final Map<String, dynamic> player;
   final bool isMe;
   final int index;
+  final String? entranceEffectKey;
   @override
   Widget build(BuildContext context) {
     final ready = player['is_ready'] == true;
@@ -69,6 +70,58 @@ class _LobbyPlayerTile extends StatelessWidget {
           ]),
         ),
       ]),
+      if (entranceEffectKey != null && entranceEffectKey!.isNotEmpty) ...[
+        const SizedBox(height: 9),
+        _PlayerEntranceEffect(effectKey: entranceEffectKey!),
+      ],
+    );
+  }
+}
+
+class _PlayerEntranceEffect extends StatelessWidget {
+  const _PlayerEntranceEffect({required this.effectKey});
+  final String effectKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = effectKey.contains('thunder') ? const Color(0xFF63C9F2)
+        : effectKey.contains('rift') ? const Color(0xFFB78CFF)
+        : effectKey.contains('celestial') ? const Color(0xFFFFD978)
+        : const Color(0xFFFFC857);
+    final title = switch (effectKey) {
+      'entry_thunder_arrival' => 'ورود صاعقه‌ای',
+      'entry_rift_portal' => 'دروازه بُعد',
+      'entry_celestial_descent' => 'فرود آسمانی',
+      'entry_sovereign_entrance' => 'ورود امپراتور',
+      _ => 'افکت ورود ویژه',
+    };
+    return TweenAnimationBuilder<double>(
+      key: ValueKey(effectKey),
+      tween: Tween(begin: .65, end: 1),
+      duration: const Duration(milliseconds: 900),
+      curve: Curves.easeOutBack,
+      builder: (context, scale, child) => Opacity(
+        opacity: scale.clamp(0, 1),
+        child: Transform.scale(scale: scale, alignment: Alignment.centerRight, child: child),
+      ),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [color.withValues(alpha: .18), color.withValues(alpha: .045)],
+          ),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: color.withValues(alpha: .45)),
+          boxShadow: [BoxShadow(color: color.withValues(alpha: .12), blurRadius: 13)],
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.auto_awesome_rounded, color: color, size: 15),
+          const SizedBox(width: 7),
+          Text(title, style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w900)),
+          const SizedBox(width: 5),
+          Icon(Icons.bolt_rounded, color: color, size: 14),
+        ]),
+      ),
     );
   }
 }
@@ -173,8 +226,8 @@ class _MatchScreenState extends State<MatchScreen> {
   Map<String, dynamic>? _data;
   bool _loading = true, _busy = false, _refreshing = false;
   String? _error;
-  String? _entranceEffectKey;
   final Map<String, String?> _playerFrames = {};
+  final Map<String, String?> _playerEntranceEffects = {};
   String _framesRosterSignature = '';
   Duration _serverOffset = Duration.zero;
   DateTime? _lastPresencePing;
@@ -185,7 +238,6 @@ class _MatchScreenState extends State<MatchScreen> {
   void initState() {
     super.initState();
     _refresh();
-    _loadEntranceEffect();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => _refresh());
   }
 
@@ -193,56 +245,6 @@ class _MatchScreenState extends State<MatchScreen> {
   void dispose() {
     _timer?.cancel();
     super.dispose();
-  }
-
-  Future<void> _loadEntranceEffect() async {
-    try {
-      final result = await _client.rpc('get_my_cosmetic_loadout');
-      if (!mounted) return;
-      setState(() => _entranceEffectKey = (result as Map)['entrance_effect_key']?.toString());
-    } catch (error) {
-      debugPrint('Entrance cosmetic unavailable: $error');
-    }
-  }
-
-  Widget _entranceEffectBanner() {
-    final key = _entranceEffectKey ?? '';
-    if (key.isEmpty) return const SizedBox.shrink();
-    final color = key.contains('thunder') ? const Color(0xFF63C9F2)
-      : key.contains('rift') ? const Color(0xFFB78CFF)
-      : key.contains('celestial') ? const Color(0xFFFFD978)
-      : const Color(0xFFFFC857);
-    final title = key == 'entry_thunder_arrival' ? 'ورود صاعقه‌ای'
-      : key == 'entry_rift_portal' ? 'دروازه بُعد'
-      : key == 'entry_celestial_descent' ? 'فرود آسمانی' : 'ورود امپراتور';
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: .72, end: 1),
-      duration: const Duration(milliseconds: 850),
-      curve: Curves.easeOutBack,
-      builder: (context, scale, child) => Opacity(
-        opacity: scale.clamp(0, 1),
-        child: Transform.scale(scale: scale, child: child),
-      ),
-      child: Container(
-        margin: const EdgeInsets.only(top: 14),
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(colors: [color.withValues(alpha: .24), const Color(0xFF171E35)]),
-          borderRadius: BorderRadius.circular(15),
-          border: Border.all(color: color.withValues(alpha: .65)),
-          boxShadow: [BoxShadow(color: color.withValues(alpha: .22), blurRadius: 19, spreadRadius: 1)],
-        ),
-        child: Row(children: [
-          Icon(Icons.auto_awesome_rounded, color: color, size: 22),
-          const SizedBox(width: 9),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('افکت ورود اختصاصی تو', style: TextStyle(color: Color(0xFFB7C8D1), fontSize: 9)),
-            Text(title, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w900)),
-          ])),
-          Icon(Icons.bolt_rounded, color: color),
-        ]),
-      ),
-    );
   }
 
   Future<void> _refresh() async {
@@ -267,6 +269,17 @@ class _MatchScreenState extends State<MatchScreen> {
         _playerFrames
           ..clear()
           ..addEntries(frames);
+        final entranceEffects = await Future.wait(rosterSignature.where((id) => id.isNotEmpty).map((id) async {
+          try {
+            final cosmetics = await _client.rpc('get_public_player_cosmetics', params: {'p_user_id': id});
+            return MapEntry(id, (cosmetics as Map)['entrance_effect_key']?.toString());
+          } catch (_) {
+            return MapEntry<String, String?>(id, null);
+          }
+        }));
+        _playerEntranceEffects
+          ..clear()
+          ..addEntries(entranceEffects);
         _framesRosterSignature = signature;
       }
       final matchStatus = value['status']?.toString();
@@ -590,7 +603,6 @@ class _MatchScreenState extends State<MatchScreen> {
                 Text('در انتظار', style: TextStyle(color: Color(0xFFFFD77D), fontSize: 10, fontWeight: FontWeight.w800)),
               ])),
           ]),
-          _entranceEffectBanner(),
           if (_isBattle) ...[
             const SizedBox(height: 19),
             Container(
@@ -635,7 +647,13 @@ class _MatchScreenState extends State<MatchScreen> {
       ]),
       const SizedBox(height: 10),
       for (var i = 0; i < _players.length; i++)
-        _LobbyPlayerTile(player: _players[i], isMe: _players[i]['user_id'] == _uid, index: i),
+        _LobbyPlayerTile(
+          key: ValueKey(_players[i]['user_id']?.toString() ?? i),
+          player: _players[i],
+          isMe: _players[i]['user_id'] == _uid,
+          index: i,
+          entranceEffectKey: _playerEntranceEffects[_players[i]['user_id']?.toString()],
+        ),
       for (var i = 0; i < emptySlots; i++)
         _LobbyEmptySlot(index: _players.length + i + 1),
       const SizedBox(height: 15),
