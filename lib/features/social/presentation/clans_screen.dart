@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_theme.dart';
+import 'clan_championship_screen.dart';
 
 class ClansScreen extends StatefulWidget {
   const ClansScreen({super.key});
@@ -213,6 +214,8 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
     final challenges = _rows(_hub['challenges']);
     return RefreshIndicator(onRefresh: _load, child: ListView(padding: const EdgeInsets.all(16), children: [
       _clanHero(clan),
+      const SizedBox(height: 12),
+      _actionCard('جام قهرمانی کلن‌ها', 'در جام حذفی ۸ کلنی شرکت کن و برای عنوان قهرمانی بجنگ.', Icons.emoji_events_rounded, () => context.push('/clan-championship')),
       if (_canManage) Padding(padding: const EdgeInsets.only(top: 10), child: OutlinedButton.icon(onPressed: _invitePlayer, icon: const Icon(Icons.person_add_alt_1_rounded), label: const Text('دعوت بازیکن به کلن'))),
       const SizedBox(height: 14),
       Row(children: [
