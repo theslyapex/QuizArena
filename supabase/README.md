@@ -51,6 +51,8 @@ Region: `eu-central-1` (Frankfurt)
 - `20261212012255_restrict_internal_season_rollover`
 - `20261212012310_season_league_fk_indexes_and_rls_tuning`
 - `20261212012419_schedule_automatic_season_rollover`
+- `20261212013000_add_missions_achievements_daily_login`
+- `20261212013100_track_async_challenge_missions`
 
 The original SQL source for the first three migrations was not present in the repository. Their exact historical versions are retained as guarded placeholders so the local migration history matches the live project. The complete reconstructed pre-security-fix schema is in `snapshots/20261212_live_schema_baseline.sql`. This is a catalog-derived reconstruction, not the byte-identical original SQL.
 
@@ -61,7 +63,7 @@ The original SQL source for the first three migrations was not present in the re
 - 28 RLS policies, with server-only tables intentionally policy-closed
 - 69 indexes in `public` and 4 internal indexes in `private`
 - 45 database functions and 8 application triggers, including private duel, invitation, question-admin, matchmaking and battle-room RPCs
-- 2 private internal tables: the administrator registry and the quick-matchmaking queue
+- 3 private internal tables: the administrator registry, quick-matchmaking queue, and daily-login streaks
 
 The tables `questions`, `question_options`, `match_questions`, `match_answers`, `question_sources`, and `knowledge_sources` intentionally have RLS enabled without client policies and no authenticated grants. Question text and answer keys are delivered only through the participant-checked match RPC. The admin interface uses narrowly scoped RPCs and does not grant direct table access.
 
@@ -187,3 +189,14 @@ The live project includes a 30-day rolling season system. New ranked duel/privat
 Season standings are stored in `season_entries`; idempotent award ledgers prevent duplicate scoring. `player_leagues` stores each player's current and peak tier. At season close, players with at least five ranked matches qualify for tier calculation; at least ten eligible players are required for percentile-based promotions/demotions (top 5% Diamond, next 15% Platinum, next 25% Gold, next 30% Silver, remaining Bronze). The top three receive 1,000, 500 and 250 coins respectively through idempotent wallet transactions.
 
 Season rollover is scheduled by Supabase Cron every five minutes and is also reconciled when the league overview is requested or a ranked match/challenge is created/completed. A new 30-day season is created automatically after the prior season closes. The app reads standings only through the authenticated `get_season_overview` RPC; season-entry and award tables have RLS enabled and no direct client grants.
+
+
+## Missions, achievements and daily login rewards
+
+The app's mission center is available at `/missions`. It presents daily missions, weekly missions, permanent achievements, progress bars, reward previews and a daily-login streak. The home screen links directly to the mission center.
+
+Mission definitions are stored in `public.missions`; per-user progress is stored in `public.user_missions` with a period key so daily and weekly progress resets without overwriting permanent achievements. The server derives periods using the `Asia/Tehran` calendar. Daily missions roll over at Iran midnight; weekly missions roll over at the start of Monday in Iran time.
+
+Completed duel and battle matches update mission progress through a database trigger. Completed asynchronous friend challenges have a separate trigger and count for both participants. The client cannot write mission progress or rewards directly. It reads the overview through `get_missions_overview` and claims rewards through authenticated RPCs. Reward claims lock the user's progress row, set `claimed_at` transactionally, update the wallet and profile XP, write idempotent wallet ledger entries, and create an in-app notification.
+
+Daily login streaks are stored in the non-exposed `private.user_login_streaks` table. The `claim_daily_login_reward` RPC permits one claim per Iran calendar day, increments consecutive-day streaks, resets a broken streak to day one, and awards a weekly-cycle gem bonus on each seventh consecutive claim. No client-side timestamp or wallet amount is trusted.
