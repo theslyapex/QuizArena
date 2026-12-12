@@ -51,7 +51,8 @@ Counts below were read from Supabase after batch 10, on 2026-12-12.
 | 06 | Alexander and the Achaemenid conquest | 12 | `20261212023637` / `add_alexander_achaemenid_conquest_batch_06` |
 | 07 | Iranian resistance and early Seleucids | 12 | `20261212023818` / `add_iranian_resistance_and_early_seleucids_batch_07` |
 | 08 | Arsacid origins and Parthian expansion | 12 | `20261212024005` / `add_arsacid_origins_and_parthian_expansion_batch_08` |
-| 09 | Parthian imperial peak, Mithridates I and II | 13 | `20261212024229` / `add_parthian_imperial_peak_mithridates_ii_batch_09` |\n| 10 | Parthian military system, Surena and the Battle of Carrhae | 13 | `20261212024503` / `add_parthian_military_and_carrhae_batch_10` |
+| 09 | Parthian imperial peak, Mithridates I and II | 13 | `20261212024229` / `add_parthian_imperial_peak_mithridates_ii_batch_09` |
+| 10 | Parthian military system, Surena and the Battle of Carrhae | 13 | `20261212024503` / `add_parthian_military_and_carrhae_batch_10` |
 
 *Batch 01 and batch 02 are historical import labels; use the live Supabase migration history as the source of truth for exact applied versions.*
 
@@ -68,6 +69,18 @@ Primary reference pages used for batch 09:
 - Encyclopaedia Iranica, [ARSACIDS ii. The Arsacid dynasty](https://www.iranicaonline.org/articles/arsacids-ii/)
 - Encyclopaedia Iranica, [ARSACIDS iii. Arsacid Coinage](https://www.iranicaonline.org/articles/arsacids-iii/)
 
+## Batch 10 scope
+
+- Decentralized Parthian military mobilization and the absence of a standing army.
+- Cavalry as the principal mobile force; mounted archers, cataphracts, feigned retreat, and the Parthian shot.
+- The Battle of Carrhae in 53 BCE, Surena's command, and camel-borne arrow logistics.
+- Orodes II's Armenian front, the Suren family's hereditary coronation role, Surena's execution, and the strategic consequences of Carrhae.
+
+Primary reference pages used for batch 10:
+- Encyclopaedia Iranica, [ARMY i. Pre-Islamic Iran](https://www.iranicaonline.org/articles/army-i/)
+- Encyclopaedia Iranica, [CARRHAE](https://www.iranicaonline.org/articles/carrhae-harran-town-in-mesopotamia-where-in-may-53-b/)
+- Encyclopaedia Iranica, [CORONATION](https://www.iranicaonline.org/articles/coronation-pers/)
+
 ## Next planned work
 
-Continue ancient Iranian history with the later Arsacid period and its political, military, economic, and cultural history. Keep each batch source-verified and in draft until review. In parallel, start filling the underrepresented categories, especially World War I, World War II, post-Islamic Iranian history, and world history.
+Continue with the later Roman-Parthian wars, especially Mark Antony's eastern campaign, the Armenian question, and the diplomacy and military operations of the late first century BCE. Keep every question source-verified and in draft until human review. In parallel, start filling underrepresented categories, especially World War I, World War II, post-Islamic Iranian history, and world history.
