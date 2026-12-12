@@ -23,7 +23,7 @@ class _TournamentsScreenState extends State<TournamentsScreen>{
  Future<void> join(Map<String,dynamic> t)async{
   final id=t['id'].toString();if(busy.contains(id))return;setState(()=>busy.add(id));
   try{await db.rpc('join_tournament',params:{'p_tournament_id':id});if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('ثبت‌نام انجام شد.')));await load();}
-  catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('ثبت‌نام ممکن نشد؛ ظرفیت و وضعیت را بررسی کن.')));}
+  catch(e){if(mounted){final message=e.toString().toLowerCase().contains('insufficient coins')?'برای ورود به این تورنمنت حداقل ۵۰۰ سکه لازم داری.':'ثبت‌نام ممکن نشد؛ ظرفیت و وضعیت را بررسی کن.';ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(message)));}}
   finally{if(mounted)setState(()=>busy.remove(id));}
  }
  String roundName(int n,int cap){final last=cap==8?3:cap==16?4:5;final left=last-n;if(left==0)return 'فینال';if(left==1)return 'نیمه‌نهایی';if(left==2)return 'یک‌چهارم نهایی';return 'مرحله '+fa(n);}
