@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../store/presentation/premium_profile_frame.dart';
 
 class SeasonLeagueScreen extends StatefulWidget {
   const SeasonLeagueScreen({super.key});
@@ -16,6 +17,7 @@ class _SeasonLeagueScreenState extends State<SeasonLeagueScreen> {
   bool _loading = true;
   String? _error;
   String? _selectedSeasonId;
+  final Map<String, String?> _profileFrames = {};
 
   @override
   void initState() {
@@ -27,8 +29,25 @@ class _SeasonLeagueScreenState extends State<SeasonLeagueScreen> {
     setState(() { _loading = true; _error = null; _selectedSeasonId = seasonId; });
     try {
       final result = await _db.rpc('get_season_overview', params: {'p_season_id': seasonId});
+      final data = Map<String, dynamic>.from(result as Map);
+      final rows = data['leaderboard'] is List ? List<dynamic>.from(data['leaderboard']) : <dynamic>[];
+      final ids = rows.whereType<Map>().map((p) => p['user_id']?.toString() ?? '').where((id) => id.isNotEmpty).toSet();
+      final frames = await Future.wait(ids.map((id) async {
+        try {
+          final cosmetics = await _db.rpc('get_public_player_cosmetics', params: {'p_user_id': id});
+          return MapEntry(id, (cosmetics as Map)['profile_frame_key']?.toString());
+        } catch (_) {
+          return MapEntry<String, String?>(id, null);
+        }
+      }));
       if (!mounted) return;
-      setState(() { _data = Map<String, dynamic>.from(result as Map); _loading = false; });
+      setState(() {
+        _profileFrames
+          ..clear()
+          ..addEntries(frames);
+        _data = data;
+        _loading = false;
+      });
     } catch (_) {
       if (!mounted) return;
       setState(() { _error = 'دریافت اطلاعات فصل و لیگ انجام نشد.'; _loading = false; });
@@ -69,11 +88,15 @@ class _SeasonLeagueScreenState extends State<SeasonLeagueScreen> {
   Widget _avatar(Map<String, dynamic> player) {
     final path = player['avatar_path']?.toString();
     final url = path == null || path.isEmpty ? null : _db.storage.from('avatars').getPublicUrl(path);
-    return CircleAvatar(
+    return PremiumProfileFrame(
+      frameKey: _profileFrames[player['user_id']?.toString()],
+      size: 42,
+      child: CircleAvatar(
       radius: 21,
       backgroundColor: AppTheme.primary.withValues(alpha: .2),
       backgroundImage: url == null ? null : NetworkImage(url),
       child: url == null ? const Icon(Icons.person_rounded) : null,
+      ),
     );
   }
 
