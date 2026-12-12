@@ -14,6 +14,10 @@ class _QuestionAdminScreenState extends State<QuestionAdminScreen> {
   bool loading = true;
   String? error;
   String filter = 'all';
+  int offset = 0;
+  int totalCount = 0;
+  Map<String, dynamic> counts = const {};
+  static const int pageSize = 50;
 
   @override
   void initState() { super.initState(); load(); }
@@ -21,9 +25,19 @@ class _QuestionAdminScreenState extends State<QuestionAdminScreen> {
   Future<void> load() async {
     setState(() { loading = true; error = null; });
     try {
-      final result = await client.rpc('get_question_admin_data');
+      final result = await client.rpc('get_question_admin_page', params: {
+        'p_status': filter,
+        'p_limit': pageSize,
+        'p_offset': offset,
+      });
       if (!mounted) return;
-      setState(() { data = Map<String, dynamic>.from(result as Map); loading = false; });
+      final page = Map<String, dynamic>.from(result as Map);
+      setState(() {
+        data = page;
+        totalCount = (page['total_count'] as num?)?.toInt() ?? 0;
+        counts = Map<String, dynamic>.from(page['counts'] as Map? ?? const {});
+        loading = false;
+      });
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -83,8 +97,8 @@ class _QuestionAdminScreenState extends State<QuestionAdminScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final all = items('questions');
-    final shown = all.where((q) => filter == 'all' || q['status'] == filter).toList();
+    final shown = items('questions');
+    int countFor(String key) => (counts[key] as num?)?.toInt() ?? 0;
     return Scaffold(
       appBar: AppBar(title: const Text('مدیریت بانک سؤال'),
         actions: [IconButton(onPressed: load, icon: const Icon(Icons.refresh_rounded))]),
@@ -100,10 +114,10 @@ class _QuestionAdminScreenState extends State<QuestionAdminScreen> {
             ])))
         : RefreshIndicator(onRefresh: load, child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 100), children: [
             Row(children: [
-              stat('کل', all.length, AppTheme.textPrimary),
-              stat('پیش‌نویس', all.where((q) => q['status'] == 'draft').length, AppTheme.textMuted),
-              stat('بازبینی', all.where((q) => q['status'] == 'review').length, AppTheme.accent),
-              stat('منتشر', all.where((q) => q['status'] == 'published').length, const Color(0xFF49C99A)),
+              stat('کل', countFor('all'), AppTheme.textPrimary),
+              stat('پیش‌نویس', countFor('draft'), AppTheme.textMuted),
+              stat('بازبینی', countFor('review'), AppTheme.accent),
+              stat('منتشر', countFor('published'), const Color(0xFF49C99A)),
             ]),
             const SizedBox(height: 18),
             SegmentedButton<String>(
@@ -114,7 +128,10 @@ class _QuestionAdminScreenState extends State<QuestionAdminScreen> {
                 ButtonSegment(value: 'published', label: Text('منتشر')),
               ],
               selected: {filter}, showSelectedIcon: false,
-              onSelectionChanged: (v) => setState(() => filter = v.first)),
+              onSelectionChanged: (v) {
+                setState(() { filter = v.first; offset = 0; });
+                load();
+              }),
             const SizedBox(height: 14),
             if (shown.isEmpty) const Padding(padding: EdgeInsets.all(35), child: Center(child: Text('سؤالی در این بخش وجود ندارد.'))),
             ...shown.map((q) {
@@ -148,6 +165,17 @@ class _QuestionAdminScreenState extends State<QuestionAdminScreen> {
                 ]),
               ));
             }),
+            const SizedBox(height: 12),
+            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+              Text('نمایش ${offset + (shown.isEmpty ? 0 : 1)} تا ${offset + shown.length} از $totalCount',
+                style: const TextStyle(color: AppTheme.textMuted, fontSize: 12)),
+              Row(children: [
+                IconButton(tooltip: 'صفحه قبل', onPressed: offset > 0 ? () { setState(() => offset = (offset - pageSize).clamp(0, totalCount)); load(); } : null,
+                  icon: const Icon(Icons.chevron_right_rounded)),
+                IconButton(tooltip: 'صفحه بعد', onPressed: offset + pageSize < totalCount ? () { setState(() => offset += pageSize); load(); } : null,
+                  icon: const Icon(Icons.chevron_left_rounded)),
+              ]),
+            ]),
             const SizedBox(height: 12),
             const Text('ویرایش سؤال منتشرشده، نسخه تازه‌ای می‌سازد و نسخه قبلی را برای حفظ سوابق مسابقات بایگانی می‌کند. تمام تغییرات در تاریخچه مدیریتی ثبت می‌شوند.',
               style: TextStyle(color: AppTheme.textMuted, fontSize: 12, height: 1.8)),
