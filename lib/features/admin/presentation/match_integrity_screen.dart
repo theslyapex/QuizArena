@@ -48,6 +48,7 @@ class _MatchIntegrityScreenState extends State<MatchIntegrityScreen> {
     'possible_result_farming' => 'احتمال تبانی در نتیجه',
     'unusually_fast_answers' => 'پاسخ‌های صحیح بسیار سریع',
     'repeated_timeouts' => 'پاسخ‌ندادن مکرر',
+    'disconnect_or_exit_gap' => 'وقفه طولانی در اتصال مسابقه',
     _ => 'رفتار غیرعادی',
   };
 
