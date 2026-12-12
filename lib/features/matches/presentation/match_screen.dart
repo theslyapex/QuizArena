@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../store/presentation/premium_profile_frame.dart';
 
 
 
@@ -173,6 +174,8 @@ class _MatchScreenState extends State<MatchScreen> {
   bool _loading = true, _busy = false, _refreshing = false;
   String? _error;
   String? _entranceEffectKey;
+  final Map<String, String?> _playerFrames = {};
+  String _framesRosterSignature = '';
   Duration _serverOffset = Duration.zero;
   DateTime? _lastPresencePing;
   String get _uid => _client.auth.currentUser!.id;
@@ -249,6 +252,23 @@ class _MatchScreenState extends State<MatchScreen> {
       final result = await _client.rpc('get_match_state',
           params: {'p_match_id': widget.matchId});
       final value = Map<String, dynamic>.from(result as Map);
+      final matchPlayers = List<Map<String, dynamic>>.from(value['players'] ?? const []);
+      final rosterSignature = matchPlayers.map((p) => p['user_id']?.toString() ?? '').toList()..sort();
+      final signature = rosterSignature.join('|');
+      if (signature != _framesRosterSignature) {
+        final frames = await Future.wait(rosterSignature.where((id) => id.isNotEmpty).map((id) async {
+          try {
+            final cosmetics = await _client.rpc('get_public_player_cosmetics', params: {'p_user_id': id});
+            return MapEntry(id, (cosmetics as Map)['profile_frame_key']?.toString());
+          } catch (_) {
+            return MapEntry<String, String?>(id, null);
+          }
+        }));
+        _playerFrames
+          ..clear()
+          ..addEntries(frames);
+        _framesRosterSignature = signature;
+      }
       final matchStatus = value['status']?.toString();
       final now = DateTime.now();
       if ((matchStatus == 'countdown' || matchStatus == 'in_progress') &&
@@ -443,10 +463,14 @@ class _MatchScreenState extends State<MatchScreen> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    CircleAvatar(
-                      radius: columns == 4 ? 17 : 21,
-                      backgroundColor: AppTheme.primary.withValues(alpha: .3),
-                      child: Text(_initial(player['display_name'])),
+                    PremiumProfileFrame(
+                      frameKey: _playerFrames[player['user_id']?.toString()],
+                      size: columns == 4 ? 36 : 44,
+                      child: CircleAvatar(
+                        radius: columns == 4 ? 17 : 21,
+                        backgroundColor: AppTheme.primary.withValues(alpha: .3),
+                        child: Text(_initial(player['display_name'])),
+                      ),
                     ),
                     const SizedBox(height: 6),
                     Text(
@@ -976,13 +1000,24 @@ class _MatchScreenState extends State<MatchScreen> {
     final isMe = player['user_id'] == _uid;
     return Card(
       child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: place == 1
-              ? AppTheme.accent.withValues(alpha: .2)
-              : AppTheme.primary.withValues(alpha: .2),
-          child: Text(_fa(place),
-              style: const TextStyle(fontWeight: FontWeight.w900)),
-        ),
+        leading: Row(mainAxisSize: MainAxisSize.min, children: [
+          SizedBox(width: 27, child: CircleAvatar(
+            backgroundColor: place == 1
+                ? AppTheme.accent.withValues(alpha: .2)
+                : AppTheme.primary.withValues(alpha: .2),
+            child: Text(_fa(place),
+                style: const TextStyle(fontWeight: FontWeight.w900)),
+          )),
+          const SizedBox(width: 8),
+          PremiumProfileFrame(
+            frameKey: _playerFrames[player['user_id']?.toString()],
+            size: 42,
+            child: CircleAvatar(
+              backgroundColor: AppTheme.primary.withValues(alpha: .2),
+              child: Text(_initial(player['display_name'])),
+            ),
+          ),
+        ]),
         title: Text(
           player['display_name']?.toString() ?? 'بازیکن',
           style: TextStyle(
