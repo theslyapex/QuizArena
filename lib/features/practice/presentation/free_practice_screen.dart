@@ -342,7 +342,7 @@ class _FreePracticeScreenState extends State<FreePracticeScreen> {
               MaterialPageRoute(builder: (_) => const GameItemShopScreen()),
             ),
             icon: const Icon(Icons.shopping_bag_rounded),
-            label: const Text('فروشگاه ابزارهای تمرین'),
+            label: const Text('فروشگاه آیتم‌ها و ظاهرهای ویژه'),
             style: OutlinedButton.styleFrom(
               foregroundColor: AppTheme.accent,
               side: BorderSide(color: AppTheme.accent.withValues(alpha: .55)),
