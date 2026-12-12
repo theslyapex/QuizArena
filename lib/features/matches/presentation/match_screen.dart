@@ -4,6 +4,53 @@ import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/theme/app_theme.dart';
 
+
+class _MatchAnswerOption extends StatelessWidget {
+  const _MatchAnswerOption({required this.label, required this.text, required this.index,
+    required this.enabled, required this.busy, required this.onTap});
+  final String label, text;
+  final int index;
+  final bool enabled, busy;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = [const Color(0xFF9B86FF), const Color(0xFFFFC857),
+      const Color(0xFF48C9A0), const Color(0xFF63C9F2)];
+    final color = colors[index % colors.length];
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(17),
+      child: InkWell(
+        onTap: enabled ? onTap : null,
+        borderRadius: BorderRadius.circular(17),
+        child: Ink(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+          decoration: BoxDecoration(
+            color: AppTheme.surface,
+            borderRadius: BorderRadius.circular(17),
+            border: Border.all(color: color.withValues(alpha: enabled ? .38 : .16)),
+            gradient: LinearGradient(begin: Alignment.centerRight, end: Alignment.centerLeft,
+              colors: [color.withValues(alpha: enabled ? .10 : .035), AppTheme.surface]),
+          ),
+          child: Row(children: [
+            Container(width: 35, height: 35, alignment: Alignment.center,
+              decoration: BoxDecoration(color: color.withValues(alpha: .17), borderRadius: BorderRadius.circular(11)),
+              child: Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w900, fontSize: 14))),
+            const SizedBox(width: 12),
+            Expanded(child: Text(text, style: TextStyle(
+              fontSize: 13, height: 1.55, fontWeight: FontWeight.w700,
+              color: enabled ? AppTheme.textPrimary : AppTheme.textMuted))),
+            const SizedBox(width: 8),
+            Icon(enabled ? Icons.arrow_back_ios_new_rounded : Icons.lock_outline_rounded,
+              size: 14, color: enabled ? color : AppTheme.textMuted),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
 class MatchScreen extends StatefulWidget {
   const MatchScreen({super.key, required this.matchId});
   final String matchId;
@@ -438,46 +485,118 @@ class _MatchScreenState extends State<MatchScreen> {
 
   Widget _question() {
     final raw = _data?['current_question'];
-    if (raw is! Map) return const Card(child: Padding(
-      padding: EdgeInsets.all(20), child: Text('در حال دریافت سؤال بعدی...')));
-    final q = Map<String,dynamic>.from(raw);
-    final opts = List<Map<String,dynamic>>.from(q['options'] ?? const []);
+    if (raw is! Map) {
+      return Container(
+        padding: const EdgeInsets.all(28),
+        decoration: BoxDecoration(color: AppTheme.surface, borderRadius: BorderRadius.circular(24)),
+        child: const Column(children: [
+          CircularProgressIndicator(),
+          SizedBox(height: 16),
+          Text('در حال آماده‌سازی سؤال بعدی...', style: TextStyle(color: AppTheme.textMuted)),
+        ]),
+      );
+    }
+    final q = Map<String, dynamic>.from(raw);
+    final opts = List<Map<String, dynamic>>.from(q['options'] ?? const []);
     final answered = q['has_answered'] == true;
     final left = (q['seconds_remaining'] as num?)?.toInt() ?? 0;
     final total = (_data?['per_question_seconds'] as num?)?.toInt() ?? 15;
-    final progress = (left / total).clamp(0.0,1.0).toDouble();
+    final progress = (left / total).clamp(0.0, 1.0).toDouble();
+    final danger = left <= 5;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        Text('سؤال ' + _fa(q['position']) + ' از ' + _fa(_data?['question_count']),
-          style: const TextStyle(color: AppTheme.textMuted, fontWeight: FontWeight.bold)),
-        Text(_fa(left) + ' ثانیه', style: const TextStyle(color: AppTheme.accent)),
-      ]),
-      const SizedBox(height: 8),
-      ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(
-        value: progress, minHeight: 7, color: left <= 5 ? Colors.redAccent : AppTheme.accent)),
-      const SizedBox(height: 16),
-      Card(child: Padding(padding: const EdgeInsets.all(20), child: Text(
-        q['prompt_fa']?.toString() ?? '', textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 18, height: 1.8, fontWeight: FontWeight.bold)))),
-      const SizedBox(height: 10),
-      for (final o in opts)
-        Padding(padding: const EdgeInsets.only(bottom: 8), child: OutlinedButton(
-          onPressed: answered || _busy || left <= 0 ? null :
-            () => _answer(q['id'].toString(),o['id'].toString()),
-          style: OutlinedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(horizontal: 15,vertical: 15),
-            alignment: Alignment.centerRight,
-            side: const BorderSide(color: Color(0xFF35415F))),
-          child: Row(children: [
-            CircleAvatar(radius: 13, backgroundColor: AppTheme.primary.withValues(alpha:.2),
-              child: Text(_fa(o['option_key']),style: const TextStyle(fontSize: 11))),
-            const SizedBox(width: 10),
-            Expanded(child: Text(o['text_fa']?.toString() ?? '')),
+      Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+            colors: [Color(0xFF35316F), Color(0xFF1B233D)]),
+          border: Border.all(color: AppTheme.primary.withValues(alpha: .42)),
+        ),
+        child: Column(children: [
+          Row(children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(color: AppTheme.accent.withValues(alpha: .13), borderRadius: BorderRadius.circular(12)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.quiz_rounded, color: AppTheme.accent, size: 16),
+                const SizedBox(width: 6),
+                Text('سؤال ${_fa(q['position'])} از ${_fa(_data?['question_count'])}',
+                  style: const TextStyle(color: AppTheme.accent, fontWeight: FontWeight.w900, fontSize: 12)),
+              ]),
+            ),
+            const Spacer(),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: (danger ? Colors.redAccent : AppTheme.accent).withValues(alpha: .13),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: (danger ? Colors.redAccent : AppTheme.accent).withValues(alpha: .35)),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.timer_rounded, color: danger ? Colors.redAccent : AppTheme.accent, size: 17),
+                const SizedBox(width: 5),
+                Text('${_fa(left)} ثانیه', style: TextStyle(
+                  color: danger ? Colors.redAccent : AppTheme.accent, fontWeight: FontWeight.w900, fontSize: 12)),
+              ]),
+            ),
           ]),
-        )),
-      if (answered) const Padding(padding: EdgeInsets.all(10), child: Text(
-        'پاسخ تو ثبت شد. منتظر سؤال بعدی بمان.', textAlign: TextAlign.center,
-        style: TextStyle(color: AppTheme.accent))),
+          const SizedBox(height: 15),
+          ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(
+            value: progress, minHeight: 8,
+            backgroundColor: Colors.white.withValues(alpha: .08),
+            color: danger ? Colors.redAccent : AppTheme.accent,
+          )),
+          const SizedBox(height: 19),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(17, 22, 17, 22),
+            decoration: BoxDecoration(
+              color: const Color(0xFF11182B).withValues(alpha: .72),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: Colors.white.withValues(alpha: .07)),
+            ),
+            child: Column(children: [
+              const Icon(Icons.psychology_alt_rounded, color: AppTheme.accent, size: 27),
+              const SizedBox(height: 12),
+              Text(q['prompt_fa']?.toString() ?? '', textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 19, height: 1.85, fontWeight: FontWeight.w900)),
+            ]),
+          ),
+        ]),
+      ),
+      const SizedBox(height: 17),
+      Row(children: [
+        const Text('یک گزینه را انتخاب کن', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900)),
+        const Spacer(),
+        Text(answered ? 'پاسخ ثبت شد' : 'انتخاب پاسخ',
+          style: TextStyle(fontSize: 11, color: answered ? const Color(0xFF35C98A) : AppTheme.textMuted)),
+      ]),
+      const SizedBox(height: 11),
+      for (var i = 0; i < opts.length; i++)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: _MatchAnswerOption(
+            label: _fa(opts[i]['option_key']),
+            text: opts[i]['text_fa']?.toString() ?? '',
+            index: i,
+            enabled: !answered && !_busy && left > 0,
+            busy: _busy,
+            onTap: () => _answer(q['id'].toString(), opts[i]['id'].toString()),
+          ),
+        ),
+      if (answered)
+        Container(
+          margin: const EdgeInsets.only(top: 5),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: const Color(0xFF35C98A).withValues(alpha: .10),
+            borderRadius: BorderRadius.circular(15), border: Border.all(color: const Color(0xFF35C98A).withValues(alpha: .28))),
+          child: const Row(children: [
+            Icon(Icons.check_circle_rounded, color: Color(0xFF35C98A)),
+            SizedBox(width: 9),
+            Expanded(child: Text('پاسخت ثبت شد. تا نمایش سؤال بعدی آماده بمان!',
+              style: TextStyle(color: Color(0xFF69D8A7), fontWeight: FontWeight.w700, fontSize: 12))),
+          ]),
+        ),
     ]);
   }
 
