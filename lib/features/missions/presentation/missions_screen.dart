@@ -51,10 +51,18 @@ class _MissionsScreenState extends State<MissionsScreen> {
         SnackBar(content: Text('پاداش ورود دریافت شد: ' + _digits(data['coins']) + ' سکه و ' + _digits(data['gems']) + ' الماس')),
       );
       await _load();
-    } catch (_) {
+    } on PostgrestException catch (error) {
+      debugPrint('Daily login reward RPC failed: ${error.code} ${error.message}');
+      if (!mounted) return;
+      final message = error.code == '23505'
+          ? 'پاداش امروز قبلاً دریافت شده است.'
+          : 'دریافت پاداش با خطای سرور روبه‌رو شد. صفحه را تازه کن و دوباره تلاش کن.';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    } catch (error) {
+      debugPrint('Daily login reward failed: $error');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('پاداش امروز قبلاً دریافت شده یا امکان دریافت آن وجود ندارد.')),
+        const SnackBar(content: Text('ارتباط با سرویس پاداش برقرار نشد. دوباره تلاش کن.')),
       );
     } finally {
       if (mounted) setState(() => _claimingLogin = false);
