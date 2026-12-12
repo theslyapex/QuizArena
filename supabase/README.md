@@ -217,3 +217,8 @@ Milestone level rewards are automatically credited once at levels 5, 10, 20, 30,
 ## Ranked and casual match separation
 
 Seasonal league points are earned only through explicit ranked quick matchmaking. The `matches.is_ranked` flag defaults to false and is set to true only by the server-side quick matchmaking queue. Friend-invitation duels and private battle rooms remain casual and cannot be used to farm seasonal league points. Asynchronous friend challenges continue to grant their existing XP and mission progress, but no longer award seasonal league points or receive a season-bound expiry. Ranked duel scoring is 3 points for a win, 1 for a draw and 0 for a loss. The league screen and quick-match entry clearly explain this distinction.
+
+
+## Skill-aware ranked matchmaking
+
+Ranked quick matchmaking compares a server-derived skill score, not a client-supplied value. The score combines the player's current league tier with ranked points earned in the active season. The queue first prefers opponents within a narrow 200-point window, then widens the allowed difference by 250 points every 10 seconds, up to the full 5,000-point range after approximately 3 minutes and 10 seconds. When choosing among eligible opponents, the server selects the closest skill score first and uses queue age as the tie-breaker. Only recently active queue entries are eligible; the status RPC refreshes the heartbeat while the client polls. The client cannot submit or alter its rating, tier, queue timestamps or match result.
