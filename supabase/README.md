@@ -234,3 +234,10 @@ The private moderation area exposes open integrity events, open player reports a
 
 
 Ranked duel screens send a server-validated presence heartbeat every 10 seconds while the match is in countdown or progress. Casual duels and group battle rooms do not retain presence records. A prolonged heartbeat gap (20 seconds or more) is recorded as a soft integrity signal, and a stale final heartbeat of 30 seconds or more is recorded when the ranked match completes. This helps moderation distinguish a temporary connection interruption or app exit from normal continuous play. Presence signals are evidence only and do not automatically change match results or penalize a player.
+
+
+## Player appeals for ranked restrictions
+
+Migration `20261212015610_player_ranked_restriction_appeals` adds a private appeal ledger linked to ranked-match restrictions. Players can read only their own disciplinary history through `get_my_match_discipline` and submit one appeal per active restriction through `submit_match_restriction_appeal`. The reason is required (20–2,000 characters); supporting evidence is optional (up to 4,000 characters).
+
+Moderators see pending and reviewing appeals in `get_match_integrity_overview` and decide through `review_player_match_appeal`. Decisions are recorded with reviewer, timestamp and notes. Accepting an appeal atomically revokes the linked restriction; rejected or accepted appeals are final. The appeal table has RLS enabled and no direct client table privileges. Public RPCs are SECURITY INVOKER wrappers around private SECURITY DEFINER functions with explicit authentication/moderator checks.
