@@ -46,7 +46,7 @@ class _BattleModeScreenState extends State<BattleModeScreen> {
         throw const FormatException('Missing battle room ID');
       }
       if (!mounted) return;
-      context.go('/match/$matchId');
+      context.push('/match/$matchId');
     } on PostgrestException catch (error) {
       if (!mounted) return;
       setState(() => _error = _messageFor(error));
@@ -79,7 +79,7 @@ class _BattleModeScreenState extends State<BattleModeScreen> {
         throw const FormatException('Missing battle room ID');
       }
       if (!mounted) return;
-      context.go('/match/$matchId');
+      context.push('/match/$matchId');
     } on PostgrestException catch (error) {
       if (!mounted) return;
       setState(() => _error = _messageFor(error));
