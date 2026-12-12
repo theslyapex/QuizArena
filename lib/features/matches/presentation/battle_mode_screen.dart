@@ -169,7 +169,7 @@ class _BattleModeScreenState extends State<BattleModeScreen> {
                             fontSize: 17, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 7),
                     const Text(
-                      'ظرفیت اتاق را انتخاب کن. پس از ساخت، کد شش‌رقمی را برای دوستانت بفرست.',
+                      'ظرفیت اتاق را انتخاب کن. پس از ساخت، کد شش‌کاراکتری را برای دوستانت بفرست.',
                       style: TextStyle(
                           color: AppTheme.textMuted, height: 1.7),
                     ),
