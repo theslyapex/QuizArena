@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../missions/presentation/missions_screen.dart';
+import '../../store/presentation/game_item_shop_screen.dart';
 
 class FreePracticeScreen extends StatefulWidget {
   const FreePracticeScreen({super.key});
@@ -264,6 +265,20 @@ class _FreePracticeScreenState extends State<FreePracticeScreen> {
             ],
           ),
           const SizedBox(height: 14),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const GameItemShopScreen()),
+            ),
+            icon: const Icon(Icons.shopping_bag_rounded),
+            label: const Text('فروشگاه ابزارهای تمرین'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppTheme.accent,
+              side: BorderSide(color: AppTheme.accent.withValues(alpha: .55)),
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+            ),
+          ),
+          const SizedBox(height: 9),
           OutlinedButton.icon(
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const MissionsScreen()),
