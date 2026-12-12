@@ -14,6 +14,8 @@ class SeasonLeagueScreen extends StatefulWidget {
 class _SeasonLeagueScreenState extends State<SeasonLeagueScreen> {
   final _db = Supabase.instance.client;
   Map<String, dynamic>? _data;
+  Map<String, dynamic>? _rewardTrack;
+  final Set<int> _claimingMilestones = {};
   bool _loading = true;
   String? _error;
   String? _selectedSeasonId;
@@ -30,6 +32,11 @@ class _SeasonLeagueScreenState extends State<SeasonLeagueScreen> {
     try {
       final result = await _db.rpc('get_season_overview', params: {'p_season_id': seasonId});
       final data = Map<String, dynamic>.from(result as Map);
+      Map<String, dynamic>? rewardTrack;
+      try {
+        final track = await _db.rpc('get_season_reward_track', params: {'p_season_id': (data['season'] as Map?)?['id']});
+        rewardTrack = Map<String, dynamic>.from(track as Map);
+      } catch (_) {}
       final rows = data['leaderboard'] is List ? List<dynamic>.from(data['leaderboard']) : <dynamic>[];
       final ids = rows.whereType<Map>().map((p) => p['user_id']?.toString() ?? '').where((id) => id.isNotEmpty).toSet();
       final frames = await Future.wait(ids.map((id) async {
@@ -46,6 +53,7 @@ class _SeasonLeagueScreenState extends State<SeasonLeagueScreen> {
           ..clear()
           ..addEntries(frames);
         _data = data;
+        _rewardTrack = rewardTrack;
         _loading = false;
       });
     } catch (_) {
@@ -168,6 +176,100 @@ class _SeasonLeagueScreenState extends State<SeasonLeagueScreen> {
     );
   }
 
+
+  Future<void> _claimSeasonReward(int points) async {
+    final season = _data?['season'];
+    final seasonId = season is Map ? season['id']?.toString() : null;
+    if (seasonId == null || _claimingMilestones.contains(points)) return;
+    setState(() => _claimingMilestones.add(points));
+    try {
+      final result = await _db.rpc('claim_season_reward', params: {
+        'p_season_id': seasonId,
+        'p_milestone_points': points,
+      });
+      if (!mounted) return;
+      final reward = Map<String, dynamic>.from(result as Map);
+      final coins = (reward['coins'] as num?)?.toInt() ?? 0;
+      final gems = (reward['gems'] as num?)?.toInt() ?? 0;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('جایزه دریافت شد: ${_digits(coins)} سکه${gems > 0 ? ' و ${_digits(gems)} الماس' : ''}'),
+      ));
+      await _load(seasonId: _selectedSeasonId);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('دریافت جایزه انجام نشد. ممکن است قبلاً دریافت شده باشد.'),
+      ));
+    } finally {
+      if (mounted) setState(() => _claimingMilestones.remove(points));
+    }
+  }
+
+  Widget _seasonRewardPath() {
+    final track = _rewardTrack;
+    if (track == null) return const SizedBox.shrink();
+    final points = (track['points'] as num?)?.toInt() ?? 0;
+    final milestones = track['milestones'] is List ? List<dynamic>.from(track['milestones']) : <dynamic>[];
+    final claimed = track['claimed'] is Map ? Map<String, dynamic>.from(track['claimed']) : <String, dynamic>{};
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: AppTheme.surface, borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppTheme.accent.withValues(alpha: .24))),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.route_rounded, color: AppTheme.accent, size: 22),
+          const SizedBox(width: 8),
+          const Expanded(child: Text('مسیر پاداش فصل', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900))),
+          Text('${_digits(points)} امتیاز', style: const TextStyle(color: AppTheme.accent, fontWeight: FontWeight.w900, fontSize: 11)),
+        ]),
+        const SizedBox(height: 7),
+        const Text('با پیروزی در دوئل‌های رتبه‌دار امتیاز جمع کن و جایزه هر ایستگاه را جداگانه بگیر.',
+          style: TextStyle(color: AppTheme.textMuted, fontSize: 11, height: 1.6)),
+        const SizedBox(height: 13),
+        for (final raw in milestones)
+          if (raw is Map)
+            Builder(builder: (context) {
+              final item = Map<String, dynamic>.from(raw);
+              final requiredPoints = (item['points'] as num?)?.toInt() ?? 0;
+              final coins = (item['coins'] as num?)?.toInt() ?? 0;
+              final gems = (item['gems'] as num?)?.toInt() ?? 0;
+              final isClaimed = claimed[requiredPoints.toString()] == true;
+              final unlocked = points >= requiredPoints;
+              final busy = _claimingMilestones.contains(requiredPoints);
+              final color = isClaimed ? const Color(0xFF55C995) : unlocked ? AppTheme.accent : AppTheme.textMuted;
+              return Container(
+                margin: const EdgeInsets.only(top: 7),
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
+                decoration: BoxDecoration(color: color.withValues(alpha: .055), borderRadius: BorderRadius.circular(15),
+                  border: Border.all(color: color.withValues(alpha: .24))),
+                child: Row(children: [
+                  Icon(isClaimed ? Icons.check_circle_rounded : unlocked ? Icons.card_giftcard_rounded : Icons.lock_outline_rounded,
+                    color: color, size: 22),
+                  const SizedBox(width: 10),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('${_digits(requiredPoints)} امتیاز فصل', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
+                    Text('${_digits(coins)} سکه${gems > 0 ? ' و ${_digits(gems)} الماس' : ''}',
+                      style: const TextStyle(color: AppTheme.textMuted, fontSize: 10)),
+                  ])),
+                  if (isClaimed)
+                    const Text('دریافت شد', style: TextStyle(color: Color(0xFF55C995), fontSize: 10, fontWeight: FontWeight.bold))
+                  else if (unlocked)
+                    SizedBox(height: 34, child: FilledButton(
+                      onPressed: busy ? null : () => _claimSeasonReward(requiredPoints),
+                      style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12)),
+                      child: busy ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Text('دریافت', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
+                    ))
+                  else
+                    Text('${_digits((requiredPoints - points).clamp(0, requiredPoints))} مانده',
+                      style: const TextStyle(color: AppTheme.textMuted, fontSize: 10)),
+                ]),
+              );
+            }),
+      ]),
+    );
+  }
+
   Widget _leaderboard(List<dynamic> rows, int? myRank) {
     if (rows.isEmpty) return const Card(child: Padding(
       padding: EdgeInsets.all(22), child: Center(child: Text('هنوز امتیازی در این فصل ثبت نشده است.')),
@@ -280,6 +382,8 @@ class _SeasonLeagueScreenState extends State<SeasonLeagueScreen> {
                 'تغییر لیگ در پایان فصل با حضور حداقل ۱۰ بازیکن واجد شرایط محاسبه می‌شود. برای ورود به رقابت صعود، دست‌کم ۵ مسابقه رتبه‌دار انجام بده.',
                 style: TextStyle(color: AppTheme.textMuted, fontSize: 11, height: 1.7))),
             const SizedBox(height: 17),
+            _seasonRewardPath(),
+            const SizedBox(height: 22),
             const Text('جدول رتبه‌بندی', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 9),
             _leaderboard(rows, d?['my_rank'] as int?),
