@@ -8,6 +8,7 @@ class PremiumProfileFrame extends StatelessWidget {
 
   List<Color> get _colors {
     final key = frameKey ?? '';
+    if (key.contains('season_champion')) return const [Color(0xFFFFE08A), Color(0xFFFFB52E), Color(0xFF8A4BDA)];
     if (key.contains('obsidian')) return const [Color(0xFF171923), Color(0xFFFFC857), Color(0xFF6D5A36)];
     if (key.contains('celestial') || key.contains('aurora')) return const [Color(0xFF38BFEA), Color(0xFF9B83FF), Color(0xFFFFD978)];
     if (key.contains('nebula')) return const [Color(0xFF6B43B8), Color(0xFF2B8FC4), Color(0xFFE6A7FF)];
