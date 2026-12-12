@@ -217,6 +217,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 color: const Color(0xFFE59B3D),
                 onTap: () => context.push('/async-challenges'),
               ),
+              const SizedBox(height: 12),
+              _ModeTile(
+                icon: Icons.emoji_events_rounded,
+                title: 'فصل و لیگ',
+                subtitle: 'جدول رتبه‌بندی، صعود و جوایز فصلی',
+                color: AppTheme.accent,
+                onTap: () => context.push('/season-league'),
+              ),
               const SizedBox(height: 28),
               Text(
                 'به‌زودی در میدان',
