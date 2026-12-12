@@ -358,6 +358,8 @@ class _FreePracticeScreenState extends State<FreePracticeScreen> {
           const Text('هر پاسخ صحیح = ۱ سکه', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
           const SizedBox(height: 5),
           const Text('تا سقف ۵۰ سکه در هر روز', style: TextStyle(color: Colors.white70, fontSize: 12)),
+          const SizedBox(height: 5),
+          const Text('هر سؤال در هر روز فقط یک بار پاداش دارد.', style: TextStyle(color: Colors.white60, fontSize: 10)),
           const SizedBox(height: 14),
           ClipRRect(
             borderRadius: BorderRadius.circular(20),
