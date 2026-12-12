@@ -194,11 +194,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 onTap: () => context.push('/social'),
               ),
               const SizedBox(height: 12),
-              const _ModeTile(
+              _ModeTile(
                 icon: Icons.bolt_rounded,
                 title: 'دوئل سریع',
                 subtitle: 'رقابت یک‌به‌یک، همین حالا',
                 color: AppTheme.primary,
+                onTap: () => context.push('/quick-matchmaking'),
               ),
               const SizedBox(height: 12),
               const _ModeTile(
