@@ -657,7 +657,7 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
   Widget _memberTile(Map<String, dynamic> m) => Card(
     margin: const EdgeInsets.only(bottom: 7),
     child: ListTile(
-      leading: CircleAvatar(backgroundColor: AppTheme.primary.withValues(alpha:.2),child: Text((m['display_name']??m['username']??'؟').toString().substring(0,1).toUpperCase())),
+      leading: Container(padding: const EdgeInsets.all(2), decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: ((_clanStore['loadout'] as Map?)?['member_frame_key']) == 'frame_clan_sovereign' ? const Color(0xFFFFD166) : const Color(0xFFB69AFF), width: 2)), child: CircleAvatar(backgroundColor: AppTheme.primary.withValues(alpha:.2),child: Text((m['display_name']??m['username']??'؟').toString().substring(0,1).toUpperCase())),),
       title: Text((m['display_name']??m['username']??'بازیکن').toString(),style:const TextStyle(fontWeight:FontWeight.w700,fontSize:13)),
       subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('@${m['username']??''}  •  سطح ${_fa(m['level'])}',style:const TextStyle(color:AppTheme.textMuted,fontSize:10)),
