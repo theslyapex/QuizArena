@@ -86,22 +86,16 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final profile = _profile;
     final wallet = _wallet;
-
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight: 76,
+        titleSpacing: 20,
         title: const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('میدان رقابت'),
+            Text('میدان رقابت', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 22)),
             SizedBox(height: 2),
-            Text(
-              'آماده‌ای دانشت رو محک بزنی؟',
-              style: TextStyle(
-                color: AppTheme.textMuted,
-                fontSize: 12,
-                fontWeight: FontWeight.normal,
-              ),
-            ),
+            Text('دانشت را به رخ بکش', style: TextStyle(color: AppTheme.textMuted, fontSize: 11)),
           ],
         ),
         actions: [
@@ -111,23 +105,25 @@ class _HomeScreenState extends State<HomeScreen> {
               await context.push('/menu');
               if (mounted) await _loadAccount();
             },
-            icon: const Icon(Icons.menu_rounded, size: 28),
+            icon: Container(
+              padding: const EdgeInsets.all(9),
+              decoration: BoxDecoration(color: AppTheme.surface, borderRadius: BorderRadius.circular(13)),
+              child: const Icon(Icons.menu_rounded, size: 23),
+            ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 12),
         ],
       ),
       body: SafeArea(
+        top: false,
         child: RefreshIndicator(
           onRefresh: _loadAccount,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.fromLTRB(18, 8, 18, 30),
             children: [
               if (_isLoading)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 30),
-                  child: Center(child: CircularProgressIndicator()),
-                )
+                const Padding(padding: EdgeInsets.symmetric(vertical: 30), child: Center(child: CircularProgressIndicator()))
               else if (_error != null)
                 _AccountError(message: _error!, onRetry: _loadAccount)
               else if (profile == null || wallet == null)
@@ -139,89 +135,38 @@ class _HomeScreenState extends State<HomeScreen> {
                   avatarUrl: (profile['avatar_path']?.toString().isNotEmpty ?? false)
                       ? (profile['avatar_path'].toString().startsWith('http')
                           ? profile['avatar_path'].toString()
-                          : _client.storage
-                              .from('avatars')
-                              .getPublicUrl(profile['avatar_path'].toString()))
+                          : _client.storage.from('avatars').getPublicUrl(profile['avatar_path'].toString()))
                       : null,
                   level: _digits(profile['level'] ?? 1),
                   xp: _digits(profile['xp'] ?? 0),
                 ),
-                const SizedBox(height: 14),
-                _WalletStrip(
-                  coins: _digits(wallet['coins'] ?? 0),
-                  gems: _digits(wallet['gems'] ?? 0),
-                ),
+                const SizedBox(height: 12),
+                _WalletStrip(coins: _digits(wallet['coins'] ?? 0), gems: _digits(wallet['gems'] ?? 0)),
               ],
-              const SizedBox(height: 28),
-              Text(
-                'یک مسابقه شروع کن',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-              ),
-              const SizedBox(height: 14),
-              _ModeTile(
-                icon: Icons.sports_esports_rounded,
-                title: 'دعوت از دوستان',
-                subtitle: 'یک دوست را به دوئل اختصاصی دعوت کن',
-                color: AppTheme.accent,
-                onTap: () => context.push('/social'),
-              ),
-              const SizedBox(height: 12),
-              _ModeTile(
-                icon: Icons.bolt_rounded,
-                title: 'دوئل سریع رتبه‌دار',
-                subtitle: 'رقابت یک‌به‌یک برای امتیاز لیگ و صعود فصلی',
-                color: AppTheme.primary,
-                onTap: () => context.push('/quick-matchmaking'),
-              ),
-              const SizedBox(height: 12),
-              _ModeTile(
-                icon: Icons.groups_rounded,
-                title: 'نبرد گروهی',
-                subtitle: 'اتاق بساز، کد بده و با ۳ تا ۸ نفر رقابت کن',
-                color: const Color(0xFF16A78A),
-                onTap: () => context.push('/battle'),
-              ),
-              const SizedBox(height: 12),
-              _ModeTile(
-                icon: Icons.hourglass_bottom_rounded,
-                title: 'چالش غیرهم‌زمان',
-                subtitle: 'با دوستانت رقابت کن، حتی بدون حضور هم‌زمان',
-                color: const Color(0xFFE59B3D),
-                onTap: () => context.push('/async-challenges'),
-              ),
-              const SizedBox(height: 12),
-              _ModeTile(
-                icon: Icons.auto_awesome_rounded,
-                title: 'تمرین آزاد',
-                subtitle: 'تمرین با بانک سؤال و دریافت سکه بدون تأثیر بر رتبه لیگ',
-                color: const Color(0xFFFFC96B),
-                onTap: () => context.push('/free-practice'),
-              ),
-              const SizedBox(height: 12),
-              _ModeTile(
-                icon: Icons.emoji_events_rounded,
-                title: 'فصل و لیگ',
-                subtitle: 'جدول رتبه‌بندی، صعود و جوایز فصلی',
-                color: AppTheme.accent,
-                onTap: () => context.push('/season-league'),
-              ),
-              const SizedBox(height: 12),
-              _ModeTile(
-                icon: Icons.storefront_rounded,
-                title: 'فروشگاه بازی',
-                subtitle: 'بسته‌های سکه، الماس و آیتم‌های ویژه',
-                color: AppTheme.accent,
-                onTap: () => context.push('/store'),
-              ),
-              const SizedBox(height: 28),
-              Text(
-                'پیشرفت و پاداش',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-              ),
+              const SizedBox(height: 24),
+              _ArenaHero(onTap: () => context.push('/quick-matchmaking')),
+              const SizedBox(height: 27),
+              const _SectionHeader(title: 'حالت‌های بازی', subtitle: 'رقابتت را به سبک خودت انتخاب کن'),
+              const SizedBox(height: 13),
+              Row(children: [
+                Expanded(child: _GameModeCard(icon: Icons.sports_esports_rounded, title: 'دعوت دوستان', subtitle: 'دوئل اختصاصی', color: const Color(0xFFFFC857), onTap: () => context.push('/social'))),
+                const SizedBox(width: 11),
+                Expanded(child: _GameModeCard(icon: Icons.groups_rounded, title: 'نبرد گروهی', subtitle: '۳ تا ۸ بازیکن', color: const Color(0xFF25C6A0), onTap: () => context.push('/battle'))),
+              ]),
+              const SizedBox(height: 11),
+              Row(children: [
+                Expanded(child: _GameModeCard(icon: Icons.hourglass_bottom_rounded, title: 'چالش هم‌زمان‌نشده', subtitle: 'هر زمان که خواستی', color: const Color(0xFFFFA64D), onTap: () => context.push('/async-challenges'))),
+                const SizedBox(width: 11),
+                Expanded(child: _GameModeCard(icon: Icons.auto_awesome_rounded, title: 'تمرین آزاد', subtitle: 'بدون ریسک رتبه', color: const Color(0xFF63C9F2), onTap: () => context.push('/free-practice'))),
+              ]),
+              const SizedBox(height: 11),
+              Row(children: [
+                Expanded(child: _GameModeCard(icon: Icons.emoji_events_rounded, title: 'فصل و لیگ', subtitle: 'جدول قهرمانان', color: const Color(0xFFB69CFF), onTap: () => context.push('/season-league'))),
+                const SizedBox(width: 11),
+                Expanded(child: _GameModeCard(icon: Icons.storefront_rounded, title: 'فروشگاه', subtitle: 'سکه و آیتم ویژه', color: const Color(0xFFFFC857), onTap: () => context.push('/store'))),
+              ]),
+              const SizedBox(height: 26),
+              const _SectionHeader(title: 'مأموریت و پیشرفت', subtitle: 'هر روز بازی کن، جایزه بگیر'),
               const SizedBox(height: 12),
               _ModeTile(
                 icon: Icons.task_alt_rounded,
@@ -230,27 +175,22 @@ class _HomeScreenState extends State<HomeScreen> {
                 color: const Color(0xFFB69CFF),
                 onTap: () => context.push('/missions'),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               _ModeTile(
                 icon: Icons.military_tech_rounded,
                 title: 'سطح و پیشرفت بازیکن',
                 subtitle: 'XP، ارتقای سطح، جوایز و تاریخچه پیشرفت',
-                color: const Color(0xFFFFC96B),
+                color: const Color(0xFFFFC857),
                 onTap: () => context.push('/progression'),
               ),
               if (_isQuestionAdmin) ...[
-                const SizedBox(height: 28),
-                Text(
-                  'ابزارهای مدیریت',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                ),
+                const SizedBox(height: 26),
+                const _SectionHeader(title: 'ابزارهای مدیریت', subtitle: 'ویژه مدیران بانک سؤال'),
                 const SizedBox(height: 12),
                 _ModeTile(
                   icon: Icons.quiz_rounded,
                   title: 'مدیریت و انتشار سؤال‌ها',
-                  subtitle: 'مشاهده سؤال‌های منتشرشده، پیش‌نویس‌ها و بازبینی، ساخت و ویرایش سؤال',
+                  subtitle: 'پیش‌نویس‌ها، بازبینی، انتشار و ویرایش',
                   color: AppTheme.accent,
                   onTap: () => context.push('/admin/questions'),
                 ),
@@ -261,6 +201,125 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+}
+
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.title, required this.subtitle});
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.end,
+    children: [
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 3),
+        Text(subtitle, style: const TextStyle(color: AppTheme.textMuted, fontSize: 11)),
+      ])),
+      Container(width: 34, height: 3, decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(5),
+        gradient: const LinearGradient(colors: [AppTheme.primary, AppTheme.accent]),
+      )),
+    ],
+  );
+}
+
+class _ArenaHero extends StatelessWidget {
+  const _ArenaHero({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.transparent,
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(26),
+      child: Ink(
+        height: 184,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(26),
+          gradient: const LinearGradient(
+            begin: Alignment.topRight, end: Alignment.bottomLeft,
+            colors: [Color(0xFF5542B8), Color(0xFF28265F), Color(0xFF171D38)],
+          ),
+          border: Border.all(color: const Color(0xFF8A78FF).withValues(alpha: .42)),
+          boxShadow: [BoxShadow(color: AppTheme.primary.withValues(alpha: .18), blurRadius: 28, offset: const Offset(0, 10))],
+        ),
+        child: Stack(children: [
+          Positioned(left: -28, top: -50, child: Container(width: 180, height: 180,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: .045)))),
+          Positioned(left: 30, bottom: -64, child: Container(width: 145, height: 145,
+            decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white.withValues(alpha: .08), width: 18)))),
+          Positioned(left: 24, top: 24, child: Icon(Icons.bolt_rounded, size: 104, color: AppTheme.accent.withValues(alpha: .19))),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 19, 20, 17),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(color: AppTheme.accent.withValues(alpha: .16), borderRadius: BorderRadius.circular(20)),
+                  child: const Text('مسابقه رتبه‌دار', style: TextStyle(color: AppTheme.accent, fontSize: 10, fontWeight: FontWeight.bold))),
+                const Spacer(),
+                const Icon(Icons.bolt_rounded, color: AppTheme.accent, size: 20),
+              ]),
+              const Spacer(),
+              const Text('وقت درخشیدنه!', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900, color: Colors.white)),
+              const SizedBox(height: 4),
+              const Text('با یک دوئل سریع، جایگاهت را در لیگ بالا ببر', style: TextStyle(color: Color(0xFFD8D5F5), fontSize: 11)),
+              const SizedBox(height: 13),
+              Container(padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
+                decoration: BoxDecoration(color: AppTheme.accent, borderRadius: BorderRadius.circular(13)),
+                child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                  Text('شروع مسابقه', style: TextStyle(color: Color(0xFF29203D), fontWeight: FontWeight.w900, fontSize: 12)),
+                  SizedBox(width: 7), Icon(Icons.arrow_back_rounded, color: Color(0xFF29203D), size: 17),
+                ])),
+            ]),
+          ),
+        ]),
+      ),
+    ),
+  );
+}
+
+class _GameModeCard extends StatelessWidget {
+  const _GameModeCard({required this.icon, required this.title, required this.subtitle, required this.color, required this.onTap});
+  final IconData icon;
+  final String title, subtitle;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: AppTheme.surface,
+    borderRadius: BorderRadius.circular(20),
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 126),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: color.withValues(alpha: .22)),
+          gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+            colors: [color.withValues(alpha: .10), AppTheme.surface]),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Container(width: 42, height: 42, decoration: BoxDecoration(
+            color: color.withValues(alpha: .15), borderRadius: BorderRadius.circular(14)),
+            child: Icon(icon, color: color, size: 24)),
+          const Spacer(),
+          const SizedBox(height: 12),
+          Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
+          const SizedBox(height: 3),
+          Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: AppTheme.textMuted, fontSize: 10)),
+        ]),
+      ),
+    ),
+  );
 }
 
 class _PlayerCard extends StatelessWidget {
