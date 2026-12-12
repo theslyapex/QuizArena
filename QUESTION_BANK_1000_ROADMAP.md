@@ -43,8 +43,8 @@ Counts below were read from Supabase after batch 09, on 2026-12-12.
 
 | Batch | Subject | Questions | Migration |
 |---|---|---:|---|
-| 01 | Initial history and industry seed | 21 | `20261211230917` / `expand_history_and_industry_question_bank` |
-| 02 | Sourced history and industry | 14 | `2026121123146` / `add_sourced_history_industry_batch_02` |
+| 01 | Initial history and industry seed | 21 | `20261212022907` / `expand_history_and_industry_question_bank` |
+| 02 | Sourced history and industry | 14 | `20261212023146` / `add_sourced_history_industry_batch_02` |
 | 03 | Elam, Medes and early ancient Iran | 14 | `20261212023318` / `add_ancient_iran_elam_medes_batch_03` |
 | 04 | Achaemenid Empire | 15 | `20261212023424` / `add_achaemenid_empire_batch_04` |
 | 05 | Greco-Persian Wars | 12 | `20261212023525` / `add_greco_persian_wars_and_sources_batch_05` |
