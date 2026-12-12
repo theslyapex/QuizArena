@@ -35,6 +35,9 @@ Region: `eu-central-1` (Frankfurt)
 - `20261212005401_quick_matchmaking_queue`
 - `20261212005424_quick_matchmaking_heartbeat`
 - `20261212005559_quick_matchmaking_active_match_guard`
+- `20261212005840_battle_mode_multiplayer_engine` (no-op history entry)
+- `20261212005847_battle_mode_multiplayer_engine`
+- `20261212010109_battle_room_rpc_integer_arguments`
 
 The original SQL source for the first three migrations was not present in the repository. Their exact historical versions are retained as guarded placeholders so the local migration history matches the live project. The complete reconstructed pre-security-fix schema is in `snapshots/20261212_live_schema_baseline.sql`. This is a catalog-derived reconstruction, not the byte-identical original SQL.
 
@@ -43,9 +46,8 @@ The original SQL source for the first three migrations was not present in the re
 - 25 application tables in `public`
 - RLS enabled on all 25 tables
 - 28 RLS policies, with server-only tables intentionally policy-closed
-- 67 indexes in `public` and 4 internal indexes in `private`
-- 39 database functions and 8 application triggers, including private duel, invitation, question-admin and matchmaking RPCs
-- 3 application triggers, including the auth user bootstrap trigger
+- 69 indexes in `public` and 4 internal indexes in `private`
+- 45 database functions and 8 application triggers, including private duel, invitation, question-admin, matchmaking and battle-room RPCs
 - 2 private internal tables: the administrator registry and the quick-matchmaking queue
 
 The tables `questions`, `question_options`, `match_questions`, `match_answers`, `question_sources`, and `knowledge_sources` intentionally have RLS enabled without client policies and no authenticated grants. Question text and answer keys are delivered only through the participant-checked match RPC. The admin interface uses narrowly scoped RPCs and does not grant direct table access.
@@ -151,3 +153,10 @@ Flutter CI treats analyzer errors and warnings as fatal while allowing info-leve
 ## Quick matchmaking
 
 The quick-duel entry point uses a private FIFO queue. Authenticated clients can only call the join, status, cancel, and acknowledge RPCs; the queue table itself has no client grants. A transaction-scoped advisory lock serializes pair creation, and a matched pair is inserted into the existing `duel` match flow with two player seats. The waiting client sends a status heartbeat every few seconds; entries that stop reporting for 45 seconds are removed before a new pairing. Match results, question selection, timers, and scoring continue to use the server-authoritative duel RPCs.
+
+
+## Multiplayer Battle Mode
+
+Battle rooms use the existing `matches` and `match_players` tables. A room has a unique six-character code, a capacity of 3–8 players, ten shared questions by default, and a 15-second server-controlled timer per question. Room creation, joining, and leaving are available only through authenticated RPCs. The room roster and code are returned only to enrolled participants through `get_match_state`.
+
+A battle starts only after at least three players have joined and every participant has marked ready. The same authoritative question selection and answer validation engine is used for duels and battles; clients never receive answer keys. At completion, the server assigns placements by score, correct answers, and total response time. Exact ties share a placement and do not receive an arbitrary winner. The host can cancel a waiting room; other players can leave before the match starts.
