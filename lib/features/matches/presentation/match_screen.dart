@@ -480,6 +480,96 @@ class _MatchScreenState extends State<MatchScreen> {
     return players;
   }
 
+
+  Future<void> _reportMatchPlayer(Map<String, dynamic> player) async {
+    final reportedId = player['user_id']?.toString();
+    if (reportedId == null || reportedId == _uid) return;
+    final detailsController = TextEditingController();
+    String reason = 'cheating';
+    final draft = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('گزارش بازیکن'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('دلیل گزارش را انتخاب کن و در صورت نیاز شواهد را بنویس.'),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                value: reason,
+                decoration: const InputDecoration(labelText: 'دلیل گزارش'),
+                items: const [
+                  DropdownMenuItem(value: 'cheating', child: Text('تقلب یا تبانی')),
+                  DropdownMenuItem(value: 'abuse', child: Text('رفتار توهین‌آمیز')),
+                  DropdownMenuItem(value: 'spam', child: Text('هرزنامه')),
+                  DropdownMenuItem(value: 'inappropriate_content', child: Text('محتوای نامناسب')),
+                  DropdownMenuItem(value: 'other', child: Text('سایر موارد')),
+                ],
+                onChanged: (value) {
+                  if (value != null) setDialogState(() => reason = value);
+                },
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: detailsController,
+                maxLength: 1000,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  labelText: 'توضیحات و شواهد (اختیاری)',
+                  alignLabelWithHint: true,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('انصراف'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, {
+                'reason': reason,
+                'details': detailsController.text.trim(),
+              }),
+              child: const Text('ارسال گزارش'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (draft == null || !mounted) {
+      detailsController.dispose();
+      return;
+    }
+    try {
+      await _client.rpc('report_match_player', params: {
+        'p_match_id': widget.matchId,
+        'p_reported_user_id': reportedId,
+        'p_reason': draft['reason'],
+        'p_details': draft['details'],
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('گزارش برای بررسی ثبت شد.')),
+        );
+      }
+    } on PostgrestException catch (error) {
+      if (mounted) {
+        final message = error.code == '23505'
+            ? 'قبلاً این بازیکن را در همین مسابقه گزارش کرده‌ای.'
+            : 'ثبت گزارش انجام نشد. دوباره تلاش کن.';
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      }
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('ارتباط با سرور برقرار نشد.')),
+      );
+    } finally {
+      detailsController.dispose();
+    }
+  }
+
   Widget _results() {
     final winner = _data?['winner_user_id']?.toString();
     String? winnerName;
@@ -519,7 +609,18 @@ class _MatchScreenState extends State<MatchScreen> {
           ),
         ),
         const SizedBox(height: 10),
-        for (final player in _rankedPlayers) _rankingCard(player),
+        for (final player in _rankedPlayers) ...[
+          _rankingCard(player),
+          if (player['user_id'] != _uid)
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton.icon(
+                onPressed: () => _reportMatchPlayer(player),
+                icon: const Icon(Icons.flag_outlined, size: 17),
+                label: const Text('گزارش این بازیکن'),
+              ),
+            ),
+        ],
         const SizedBox(height: 12),
         const Padding(
           padding: EdgeInsets.symmetric(vertical: 8),
