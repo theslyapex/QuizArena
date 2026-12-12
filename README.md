@@ -7,7 +7,7 @@ A Persian-first online quiz battle game for Android, built with Flutter and Flam
 - Real-time and asynchronous matches
 - Duel and Battle modes
 - Persian question bank and categories
-- Profiles, XP, friends, private messaging, seasonal leagues and rankings
+- Profiles, XP, friends, private messaging, seasonal leagues, rankings, daily and weekly missions, achievements and login streak rewards
 - Server-authoritative scoring and wallet operations
 - Bazaar-compatible purchases verified on the backend
 
@@ -71,4 +71,4 @@ flutter run \
   --dart-define=SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
 ```
 
-The app initializes Supabase when both values are provided. Email/password sign-up, sign-in, session restoration, sign-out and password-recovery email requests are implemented. The database trigger creates each new user's profile and empty wallet; the client does not insert either record directly. Password-reset deep-link handling and payment verification remain pending. Quick 1v1 matchmaking uses a server-managed FIFO queue. Battle Mode now supports private 3–8 player rooms, six-character join codes, ready checks, shared server-timed questions and server-calculated final rankings. Seasonal leagues award points for completed ranked matches, maintain five competitive tiers, publish server-generated leaderboards and distribute end-of-season coin rewards.
+The app initializes Supabase when both values are provided. Email/password sign-up, sign-in, session restoration, sign-out and password-recovery email requests are implemented. The database trigger creates each new user's profile and empty wallet; the client does not insert either record directly. Password-reset deep-link handling and payment verification remain pending. Quick 1v1 matchmaking uses a server-managed FIFO queue. Battle Mode now supports private 3–8 player rooms, six-character join codes, ready checks, shared server-timed questions and server-calculated final rankings. Seasonal leagues award points for completed ranked matches, maintain five competitive tiers, publish server-generated leaderboards and distribute end-of-season coin rewards. The mission center tracks daily and weekly match goals, permanent achievements, async challenge completions and server-claimed daily login streak rewards.
