@@ -29,15 +29,13 @@ class _GameItemShopScreenState extends State<GameItemShopScreen> {
   Future<void> _load() async {
     setState(() => _loading = true);
     try {
-      final results = await Future.wait([
-        _client.rpc('get_game_shop_catalog'),
-        _client.rpc('get_my_cosmetic_loadout'),
-        _client.from('wallets').select('coins,gems')
-          .eq('user_id', _client.auth.currentUser!.id).single(),
-      ]);
-      final catalog = Map<String, dynamic>.from(results[0] as Map);
-      final loadout = Map<String, dynamic>.from(results[1] as Map);
-      final wallet = Map<String, dynamic>.from(results[2] as Map);
+      final catalogRaw = await _client.rpc('get_game_shop_catalog');
+      final loadoutRaw = await _client.rpc('get_my_cosmetic_loadout');
+      final walletRaw = await _client.from('wallets').select('coins,gems')
+          .eq('user_id', _client.auth.currentUser!.id).single();
+      final catalog = Map<String, dynamic>.from(catalogRaw as Map);
+      final loadout = Map<String, dynamic>.from(loadoutRaw as Map);
+      final wallet = Map<String, dynamic>.from(walletRaw as Map);
       if (!mounted) return;
       setState(() {
         _loadout = loadout;
