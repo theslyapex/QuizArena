@@ -185,6 +185,14 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 12),
               _ModeTile(
+                icon: Icons.auto_awesome_rounded,
+                title: 'تمرین آزاد',
+                subtitle: 'تمرین با بانک سؤال و دریافت سکه بدون تأثیر بر رتبه لیگ',
+                color: const Color(0xFFFFC96B),
+                onTap: () => context.push('/free-practice'),
+              ),
+              const SizedBox(height: 12),
+              _ModeTile(
                 icon: Icons.emoji_events_rounded,
                 title: 'فصل و لیگ',
                 subtitle: 'جدول رتبه‌بندی، صعود و جوایز فصلی',
