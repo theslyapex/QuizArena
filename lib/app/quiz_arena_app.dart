@@ -13,6 +13,7 @@ import '../features/notifications/presentation/notifications_screen.dart';
 import '../features/matches/presentation/match_invitations_screen.dart';
 import '../features/matches/presentation/match_screen.dart';
 import '../features/matches/presentation/quick_matchmaking_screen.dart';
+import '../features/matches/presentation/battle_mode_screen.dart';
 import '../features/admin/presentation/question_admin_screen.dart';
 
 class QuizArenaApp extends StatelessWidget {
@@ -35,6 +36,10 @@ class QuizArenaApp extends StatelessWidget {
       GoRoute(
         path: '/social',
         builder: (context, state) => const SocialScreen(),
+      ),
+      GoRoute(
+        path: '/battle',
+        builder: (context, state) => const BattleModeScreen(),
       ),
       GoRoute(
         path: '/quick-matchmaking',
