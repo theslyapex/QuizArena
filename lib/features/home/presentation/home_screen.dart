@@ -196,8 +196,8 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 12),
               _ModeTile(
                 icon: Icons.bolt_rounded,
-                title: 'دوئل سریع',
-                subtitle: 'رقابت یک‌به‌یک، همین حالا',
+                title: 'دوئل سریع رتبه‌دار',
+                subtitle: 'رقابت یک‌به‌یک برای امتیاز لیگ و صعود فصلی',
                 color: AppTheme.primary,
                 onTap: () => context.push('/quick-matchmaking'),
               ),
