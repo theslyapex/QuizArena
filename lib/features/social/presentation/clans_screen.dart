@@ -17,6 +17,7 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
   Map<String, dynamic> _hub = {};
   List<Map<String, dynamic>> _results = [];
   List<Map<String, dynamic>> _teamMatches = [];
+  List<Map<String, dynamic>> _hallRankings = [];
   final _search = TextEditingController();
   bool _loading = true;
   bool _searching = false;
@@ -54,9 +55,12 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
     try {
       final value = await _db.rpc('get_clan_hub');
       final teamMatches = await _db.rpc('get_my_clan_team_matches');
+      dynamic hall;
+      try { hall = await _db.rpc('get_clan_hall_of_fame'); } catch (_) {}
       if (mounted) setState(() {
         _hub = value is Map ? Map<String, dynamic>.from(value) : {};
         _teamMatches = _rows(teamMatches);
+        _hallRankings = _rows(hall is Map ? hall['rankings'] : null);
       });
     } catch (_) {
       if (mounted) _toast('دریافت اطلاعات کلن‌ها ناموفق بود.');
@@ -289,7 +293,41 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
         const SizedBox(height:3),
         Text('نقش شما: ${_role(clan['role'])}',style:const TextStyle(color:AppTheme.textMuted,fontSize:11)),
         if ((clan['description']??'').toString().isNotEmpty) Text(clan['description'].toString(),maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(color:AppTheme.textMuted,fontSize:10)),
+        _honorBadges(clan),
       ])),
+    ]),
+  );
+
+  Map<String, dynamic>? _honorFor(Object? clanId) {
+    for (final item in _hallRankings) {
+      if (item['clan_id']?.toString() == clanId?.toString()) return item;
+    }
+    return null;
+  }
+
+  Widget _honorBadges(Map<String, dynamic> clan) {
+    final honor = _honorFor(clan['id']);
+    if (honor == null) return const SizedBox.shrink();
+    final wins = (honor['championships_won'] as num?)?.toInt() ?? 0;
+    final runners = (honor['runner_up_count'] as num?)?.toInt() ?? 0;
+    if (wins == 0 && runners == 0) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 7),
+      child: Wrap(spacing: 6, runSpacing: 5, children: [
+        if (wins > 0) _honorChip('قهرمان ' + _fa(wins) + ' دوره', const Color(0xFFFFD166), Icons.emoji_events_rounded),
+        if (runners > 0) _honorChip('نایب‌قهرمان ' + _fa(runners) + ' دوره', const Color(0xFFB8C2D3), Icons.military_tech_rounded),
+        _honorChip('رتبه ' + _fa(_hallRankings.indexOf(honor) + 1), AppTheme.accent, Icons.leaderboard_rounded),
+      ]),
+    );
+  }
+
+  Widget _honorChip(String label, Color color, IconData icon) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+    decoration: BoxDecoration(color: color.withValues(alpha: .10),
+      borderRadius: BorderRadius.circular(20), border: Border.all(color: color.withValues(alpha: .28))),
+    child: Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(icon, size: 12, color: color), const SizedBox(width: 4),
+      Text(label, style: TextStyle(color: color, fontSize: 9, fontWeight: FontWeight.w800)),
     ]),
   );
 
@@ -479,6 +517,7 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
         Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(c['name'].toString(),style:const TextStyle(fontWeight:FontWeight.w800,fontSize:14)),Text('${_fa(c['member_count'])} / ${_fa(c['member_limit'])} عضو  •  ${_fa(c['week_points'])} امتیاز هفتگی',style:const TextStyle(color:AppTheme.textMuted,fontSize:10))])),
         if(c['is_open']==true&&!inClan) FilledButton.tonal(onPressed:joined?null:()=>_act('join-${c['id']}',()async{await _db.rpc('request_clan_join',params:{'p_clan_id':c['id']});},success:'درخواست عضویت ارسال شد.'),child:Text(joined?'در انتظار':'درخواست عضویت',style:const TextStyle(fontSize:10))),
       ]),
+      _honorBadges(c),
       if(c['is_open']!=true&&!inClan) const Padding(padding:EdgeInsets.only(top:7),child:Text('عضویت فقط با دعوت رهبر یا افسر کلن امکان‌پذیر است.',style:TextStyle(color:AppTheme.textMuted,fontSize:10))),
       if((c['description']??'').toString().isNotEmpty) Padding(padding:const EdgeInsets.only(top:8),child:Text(c['description'].toString(),style:const TextStyle(color:AppTheme.textMuted,fontSize:11))),
       if(_canManage && c['id']?.toString()!=_myClan?['id']?.toString()) Align(alignment:AlignmentDirectional.centerEnd,child:TextButton.icon(onPressed:()=>_challenge(c),icon:const Icon(Icons.sports_kabaddi_rounded,size:17),label:const Text('دعوت به رقابت کلنی'))),
