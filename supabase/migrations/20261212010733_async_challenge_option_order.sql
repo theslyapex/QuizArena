@@ -1,0 +1,2 @@
+-- The canonical migration 20261212010715 already orders answer options by question_options.option_key.
+-- This historical follow-up is intentionally empty in the consolidated fresh-project migration path.
