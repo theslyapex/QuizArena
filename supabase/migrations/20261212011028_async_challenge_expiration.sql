@@ -65,7 +65,7 @@ begin
  if not found or v_c.status<>'accepted' then raise exception 'Challenge is not active' using errcode='55000'; end if;
  if v_c.expires_at<=v_now then
   update public.async_challenges set status='expired' where id=p_challenge_id;
-  raise exception 'Challenge has expired' using errcode='57014';
+  return jsonb_build_object('accepted',false,'expired',true);
  end if;
  if v_me not in(v_c.challenger_user_id,v_c.challenged_user_id) then raise exception 'Not a challenge participant' using errcode='42501'; end if;
  select * into v_a from public.async_challenge_attempts where challenge_id=p_challenge_id and user_id=v_me for update;
