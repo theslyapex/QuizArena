@@ -19,6 +19,7 @@ import '../features/league/presentation/season_league_screen.dart';
 import '../features/missions/presentation/missions_screen.dart';
 import '../features/progression/presentation/progression_screen.dart';
 import '../features/admin/presentation/question_admin_screen.dart';
+import '../features/admin/presentation/match_integrity_screen.dart';
 
 class QuizArenaApp extends StatelessWidget {
   const QuizArenaApp({super.key});
@@ -32,6 +33,10 @@ class QuizArenaApp extends StatelessWidget {
       GoRoute(
         path: '/admin/questions',
         builder: (context, state) => const QuestionAdminScreen(),
+      ),
+      GoRoute(
+        path: '/admin/match-integrity',
+        builder: (context, state) => const MatchIntegrityScreen(),
       ),
       GoRoute(
         path: '/profile',
