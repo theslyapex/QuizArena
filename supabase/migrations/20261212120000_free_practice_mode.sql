@@ -43,6 +43,10 @@ revoke all on private.free_practice_sessions, private.free_practice_session_ques
 
 create index if not exists free_practice_sessions_user_started_idx
   on private.free_practice_sessions(user_id, started_at desc);
+create index if not exists free_practice_sessions_category_idx
+  on private.free_practice_sessions(category_id) where category_id is not null;
+create index if not exists free_practice_answers_selected_option_idx
+  on private.free_practice_answers(selected_option_id);
 
 create table if not exists private.free_practice_question_rewards (
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -57,6 +61,10 @@ alter table private.free_practice_question_rewards enable row level security;
 revoke all on private.free_practice_question_rewards from public,anon,authenticated;
 create index if not exists free_practice_question_rewards_user_date_idx
   on private.free_practice_question_rewards(user_id,reward_date desc);
+create index if not exists free_practice_question_rewards_question_idx
+  on private.free_practice_question_rewards(question_id);
+create index if not exists free_practice_question_rewards_session_idx
+  on private.free_practice_question_rewards(session_id);
 
 alter table public.wallet_transactions
   drop constraint if exists wallet_transactions_reason_check;
