@@ -383,21 +383,32 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
     ]));
   }
 
+  List<Color> _clanBannerColors() {
+    final key = (_clanStore['loadout'] as Map?)?['banner_key']?.toString();
+    return switch (key) {
+      'banner_crimson_dynasty' => [const Color(0xFF8F2638), const Color(0xFF3D1D35), const Color(0xFF171D30)],
+      'banner_void_empire' => [const Color(0xFF522B86), const Color(0xFF211A45), const Color(0xFF111827)],
+      'banner_celestial_reign' => [const Color(0xFF78602C), const Color(0xFF343052), const Color(0xFF171D30)],
+      _ => [const Color(0xFF59438F), const Color(0xFF25233F), const Color(0xFF171D30)],
+    };
+  }
+
   Widget _clanHero(Map<String, dynamic> clan) => Container(
     padding: const EdgeInsets.all(18),
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(22),
-      gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF59438F), Color(0xFF25233F), Color(0xFF171D30)]),
+      gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: _clanBannerColors()),
       border: Border.all(color: AppTheme.accent.withValues(alpha: .28)),
     ),
     child: Row(children: [
-      Container(width: 58,height:58,alignment:Alignment.center,decoration:BoxDecoration(color:const Color(0xFFFFD166).withValues(alpha:.15),borderRadius:BorderRadius.circular(18),border:Border.all(color:const Color(0xFFFFD166).withValues(alpha:.4))),child:Text(clan['tag'].toString(),style:const TextStyle(color:Color(0xFFFFD166),fontWeight:FontWeight.w900,fontSize:16))),
+      Container(width: 58,height:58,alignment:Alignment.center,decoration:BoxDecoration(color:const Color(0xFFFFD166).withValues(alpha:.15),borderRadius:BorderRadius.circular(18),border:Border.all(color:const Color(0xFFFFD166).withValues(alpha:.4))),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[if (((_clanStore['loadout'] as Map?)?['flag_key'])!=null) const Icon(Icons.flag_rounded,color:Color(0xFFFFD166),size:15),Text(clan['tag'].toString(),style:const TextStyle(color:Color(0xFFFFD166),fontWeight:FontWeight.w900,fontSize:16))])),
       const SizedBox(width: 13),
       Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text(clan['name'].toString(),style:const TextStyle(fontWeight:FontWeight.w900,fontSize:19)),
         const SizedBox(height:3),
         Text('نقش شما: ${_role(clan['role'])}',style:const TextStyle(color:AppTheme.textMuted,fontSize:11)),
         if ((clan['description']??'').toString().isNotEmpty) Text(clan['description'].toString(),maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(color:AppTheme.textMuted,fontSize:10)),
+        if (((_clanStore['loadout'] as Map?)?['banner_key']) != null) const Padding(padding:EdgeInsets.only(top:4),child:Text('بنر اختصاصی کلن فعال است',style:TextStyle(color:Color(0xFFFFD166),fontSize:9,fontWeight:FontWeight.w800))),
         _reputationBadge(clan['id']),
         _reputationProgress(clan['id']),
         _honorBadges(clan),
