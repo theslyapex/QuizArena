@@ -175,6 +175,9 @@ class _BattleModeScreenState extends State<BattleModeScreen> {
             ),
             const SizedBox(height: 22),
             Card(
+              color: const Color(0xFF171F35),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22),
+                side: BorderSide(color: AppTheme.primary.withValues(alpha: .20))),
               child: Padding(
                 padding: const EdgeInsets.all(18),
                 child: Column(
@@ -201,6 +204,15 @@ class _BattleModeScreenState extends State<BattleModeScreen> {
                           ChoiceChip(
                             label: Text('$capacity نفر'),
                             selected: _capacity == capacity,
+                            selectedColor: const Color(0xFF245B58),
+                            backgroundColor: const Color(0xFF202A43),
+                            labelStyle: TextStyle(
+                              color: _capacity == capacity ? const Color(0xFF7CE3C9) : AppTheme.textMuted,
+                              fontWeight: FontWeight.w800,
+                            ),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13),
+                              side: BorderSide(color: _capacity == capacity
+                                ? const Color(0xFF39D6AE) : const Color(0xFF34405D))),
                             onSelected: busy
                                 ? null
                                 : (_) => setState(() => _capacity = capacity),
@@ -220,6 +232,8 @@ class _BattleModeScreenState extends State<BattleModeScreen> {
                       label: Text(_creating ? 'در حال ساخت اتاق...' : 'ساخت اتاق نبرد'),
                       style: FilledButton.styleFrom(
                         backgroundColor: const Color(0xFF168D76),
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         padding: const EdgeInsets.symmetric(vertical: 15),
                       ),
                     ),
@@ -229,6 +243,9 @@ class _BattleModeScreenState extends State<BattleModeScreen> {
             ),
             const SizedBox(height: 14),
             Card(
+              color: const Color(0xFF171F35),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22),
+                side: BorderSide(color: AppTheme.primary.withValues(alpha: .20))),
               child: Padding(
                 padding: const EdgeInsets.all(18),
                 child: Column(
@@ -255,10 +272,16 @@ class _BattleModeScreenState extends State<BattleModeScreen> {
                         letterSpacing: 7,
                         fontWeight: FontWeight.w900,
                       ),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         hintText: 'ABC234',
                         counterText: '',
-                        prefixIcon: Icon(Icons.key_rounded),
+                        filled: true,
+                        fillColor: const Color(0xFF10182B),
+                        prefixIcon: const Icon(Icons.key_rounded, color: Color(0xFF39D6AE)),
+                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15),
+                          borderSide: const BorderSide(color: Color(0xFF35415F))),
+                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15),
+                          borderSide: const BorderSide(color: Color(0xFF39D6AE), width: 1.5)),
                       ),
                       onChanged: (value) {
                         final normalized = value.toUpperCase().replaceAll(' ', '');
@@ -284,6 +307,9 @@ class _BattleModeScreenState extends State<BattleModeScreen> {
                           : const Icon(Icons.login_rounded),
                       label: Text(_joining ? 'در حال ورود...' : 'ورود به اتاق'),
                       style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF7CE3C9),
+                        side: const BorderSide(color: Color(0xFF39D6AE), width: 1.2),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
                     ),
