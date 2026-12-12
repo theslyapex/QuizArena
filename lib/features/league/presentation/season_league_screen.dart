@@ -355,6 +355,7 @@ class _SeasonLeagueScreenState extends State<SeasonLeagueScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('فصل و لیگ'),
         actions: [
+          IconButton(tooltip: 'رویدادهای ویژه', onPressed: () => context.push('/competitive-events'), icon: const Icon(Icons.bolt_rounded)),
           IconButton(tooltip: 'تالار قهرمانان', onPressed: () => context.push('/season-champions'), icon: const Icon(Icons.emoji_events_rounded)),
           IconButton(onPressed: _loading ? null : () => _load(seasonId: _selectedSeasonId), icon: const Icon(Icons.refresh_rounded)),
         ]),
