@@ -46,7 +46,7 @@ create index if not exists free_practice_sessions_user_started_idx
 
 create or replace function private.start_free_practice(
   p_category_id uuid default null,
-  p_question_count smallint default 10
+  p_question_count integer default 10
 )
 returns jsonb language plpgsql security definer set search_path=''
 as $function$
@@ -265,7 +265,7 @@ begin
 end;
 $function$;
 
-create or replace function public.start_free_practice(p_category_id uuid default null,p_question_count smallint default 10)
+create or replace function public.start_free_practice(p_category_id uuid default null,p_question_count integer default 10)
 returns jsonb language sql security invoker set search_path=''
 as $$ select private.start_free_practice(p_category_id,p_question_count); $$;
 
@@ -283,20 +283,20 @@ create or replace function public.get_free_practice_overview()
 returns jsonb language sql security invoker set search_path=''
 as $$ select private.get_free_practice_overview(); $$;
 
-revoke all on function private.start_free_practice(uuid,smallint) from public,anon,authenticated;
+revoke all on function private.start_free_practice(uuid,integer) from public,anon,authenticated;
 revoke all on function private.submit_free_practice_answer(uuid,uuid,uuid,integer) from public,anon,authenticated;
 revoke all on function private.complete_free_practice(uuid) from public,anon,authenticated;
 revoke all on function private.get_free_practice_overview() from public,anon,authenticated;
-grant execute on function private.start_free_practice(uuid,smallint) to authenticated;
+grant execute on function private.start_free_practice(uuid,integer) to authenticated;
 grant execute on function private.submit_free_practice_answer(uuid,uuid,uuid,integer) to authenticated;
 grant execute on function private.complete_free_practice(uuid) to authenticated;
 grant execute on function private.get_free_practice_overview() to authenticated;
 
-revoke all on function public.start_free_practice(uuid,smallint) from public,anon;
+revoke all on function public.start_free_practice(uuid,integer) from public,anon;
 revoke all on function public.submit_free_practice_answer(uuid,uuid,uuid,integer) from public,anon;
 revoke all on function public.complete_free_practice(uuid) from public,anon;
 revoke all on function public.get_free_practice_overview() from public,anon;
-grant execute on function public.start_free_practice(uuid,smallint) to authenticated;
+grant execute on function public.start_free_practice(uuid,integer) to authenticated;
 grant execute on function public.submit_free_practice_answer(uuid,uuid,uuid,integer) to authenticated;
 grant execute on function public.complete_free_practice(uuid) to authenticated;
 grant execute on function public.get_free_practice_overview() to authenticated;
