@@ -63,7 +63,7 @@ class _SeasonLeagueScreenState extends State<SeasonLeagueScreen> {
   String _date(Object? raw) {
     final date = DateTime.tryParse(raw?.toString() ?? '')?.toLocal();
     if (date == null) return 'نامشخص';
-    return '\${_digits(date.year)}/\${_digits(date.month.toString().padLeft(2, '0'))}/\${_digits(date.day.toString().padLeft(2, '0'))}';
+    return '${_digits(date.year)}/${_digits(date.month.toString().padLeft(2, '0'))}/${_digits(date.day.toString().padLeft(2, '0'))}';
   }
 
   Widget _avatar(Map<String, dynamic> player) {
@@ -125,10 +125,10 @@ class _SeasonLeagueScreenState extends State<SeasonLeagueScreen> {
         Row(children: [
           const Icon(Icons.calendar_today_rounded, size: 14, color: AppTheme.textMuted),
           const SizedBox(width: 7),
-          Text('\${_date(season['starts_at'])} تا \${_date(season['ends_at'])}',
+          Text('${_date(season['starts_at'])} تا ${_date(season['ends_at'])}',
             style: const TextStyle(color: AppTheme.textMuted, fontSize: 11)),
           const Spacer(),
-          if (!finished) Text(days == 0 ? 'روز پایانی' : '\${_digits(days)} روز باقی‌مانده',
+          if (!finished) Text(days == 0 ? 'روز پایانی' : '${_digits(days)} روز باقی‌مانده',
             style: const TextStyle(color: AppTheme.accent, fontWeight: FontWeight.bold, fontSize: 11)),
         ]),
       ]),
@@ -149,13 +149,13 @@ class _SeasonLeagueScreenState extends State<SeasonLeagueScreen> {
           return Card(
             color: isMe ? AppTheme.primary.withValues(alpha: .15) : null,
             child: ListTile(
-              onTap: isMe ? null : () => context.push('/player/\${p['user_id']}'),
+              onTap: isMe ? null : () => context.push('/player/${p['user_id']}'),
               leading: SizedBox(width: 57, child: Row(mainAxisSize: MainAxisSize.min, children: [
                 SizedBox(width: 24, child: Text(_digits(rank), textAlign: TextAlign.center,
                   style: TextStyle(fontWeight: FontWeight.bold, color: rank <= 3 ? AppTheme.accent : AppTheme.textMuted))),
                 const SizedBox(width: 5), _avatar(p),
               ])),
-              title: Text(isMe ? '\${p['display_name'] ?? 'بازیکن'} (تو)' : p['display_name']?.toString() ?? 'بازیکن',
+              title: Text(isMe ? '${p['display_name'] ?? 'بازیکن'} (تو)' : p['display_name']?.toString() ?? 'بازیکن',
                 maxLines: 1, overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
               subtitle: Row(children: [
@@ -163,7 +163,7 @@ class _SeasonLeagueScreenState extends State<SeasonLeagueScreen> {
                 const SizedBox(width: 4),
                 Text(_tierName(tier), style: const TextStyle(fontSize: 11, color: AppTheme.textMuted)),
                 const SizedBox(width: 9),
-                Text('\${_digits(p['wins'])} برد', style: const TextStyle(fontSize: 11, color: AppTheme.textMuted)),
+                Text('${_digits(p['wins'])} برد', style: const TextStyle(fontSize: 11, color: AppTheme.textMuted)),
               ]),
               trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
                 Text(_digits(p['points']), style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.accent, fontSize: 17)),
@@ -173,7 +173,7 @@ class _SeasonLeagueScreenState extends State<SeasonLeagueScreen> {
           );
         }),
       if (myRank != null && myRank > rows.length)
-        Padding(padding: const EdgeInsets.only(top: 8), child: Text('رتبه تو: \${_digits(myRank)}',
+        Padding(padding: const EdgeInsets.only(top: 8), child: Text('رتبه تو: ${_digits(myRank)}',
           style: const TextStyle(color: AppTheme.accent))),
     ]);
   }
