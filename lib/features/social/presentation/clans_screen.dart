@@ -1,6 +1,5 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -245,7 +244,7 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
   Widget _memberTile(Map<String, dynamic> m) => Card(
     margin: const EdgeInsets.only(bottom: 7),
     child: ListTile(
-      leading: CircleAvatar(backgroundColor: AppTheme.primary.withValues(alpha:.2),child: Text((m['display_name']??m['username']??'؟').toString().characters.first.toUpperCase())),
+      leading: CircleAvatar(backgroundColor: AppTheme.primary.withValues(alpha:.2),child: Text((m['display_name']??m['username']??'؟').toString().substring(0,1).toUpperCase())),
       title: Text((m['display_name']??m['username']??'بازیکن').toString(),style:const TextStyle(fontWeight:FontWeight.w700,fontSize:13)),
       subtitle: Text('@${m['username']??''}  •  سطح ${_fa(m['level'])}',style:const TextStyle(color:AppTheme.textMuted,fontSize:10)),
       trailing: Text(_role(m['role']),style:const TextStyle(color:AppTheme.accent,fontSize:10,fontWeight:FontWeight.bold)),
@@ -293,7 +292,7 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
         if(c['is_open']==true&&!inClan) FilledButton.tonal(onPressed:joined?null:()=>_act('join-${c['id']}',()async{await _db.rpc('request_clan_join',params:{'p_clan_id':c['id']});},success:'درخواست عضویت ارسال شد.'),child:Text(joined?'در انتظار':'درخواست عضویت',style:const TextStyle(fontSize:10))),
       ]),
       if((c['description']??'').toString().isNotEmpty) Padding(padding:const EdgeInsets.only(top:8),child:Text(c['description'].toString(),style:const TextStyle(color:AppTheme.textMuted,fontSize:11))),
-      if(_canManage&&!inClan) Align(alignment:AlignmentDirectional.centerEnd,child:TextButton.icon(onPressed:()=>_challenge(c),icon:const Icon(Icons.sports_kabaddi_rounded,size:17),label:const Text('دعوت به رقابت کلنی'))),
+      if(_canManage && c['id']?.toString()!=_myClan?['id']?.toString()) Align(alignment:AlignmentDirectional.centerEnd,child:TextButton.icon(onPressed:()=>_challenge(c),icon:const Icon(Icons.sports_kabaddi_rounded,size:17),label:const Text('دعوت به رقابت کلنی'))),
     ])));
   }
 
