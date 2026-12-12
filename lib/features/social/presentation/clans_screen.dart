@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -15,6 +16,7 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
   late final TabController _tabs;
   Map<String, dynamic> _hub = {};
   List<Map<String, dynamic>> _results = [];
+  List<Map<String, dynamic>> _teamMatches = [];
   final _search = TextEditingController();
   bool _loading = true;
   bool _searching = false;
@@ -51,7 +53,11 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
     if (mounted) setState(() => _loading = true);
     try {
       final value = await _db.rpc('get_clan_hub');
-      if (mounted) setState(() => _hub = value is Map ? Map<String, dynamic>.from(value) : {});
+      final teamMatches = await _db.rpc('get_my_clan_team_matches');
+      if (mounted) setState(() {
+        _hub = value is Map ? Map<String, dynamic>.from(value) : {};
+        _teamMatches = _rows(teamMatches);
+      });
     } catch (_) {
       if (mounted) _toast('دریافت اطلاعات کلن‌ها ناموفق بود.');
     } finally {
@@ -129,7 +135,50 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
     name.dispose(); tag.dispose(); description.dispose();
   }
 
-  Future<void> _invitePlayer() async {\n    final username = TextEditingController();\n    final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(\n      title: const Text('دعوت بازیکن به کلن'),\n      content: TextField(controller: username, decoration: const InputDecoration(labelText: 'نام کاربری بازیکن', prefixText: '@')),\n      actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('انصراف')), FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('ارسال دعوت'))],\n    ));\n    if (ok == true && username.text.trim().isNotEmpty) {\n      await _act('invite', () async { await _db.rpc('invite_clan_player', params: {'p_username': username.text.trim().replaceFirst(RegExp(r'^@'), '')}); }, success: 'دعوت برای بازیکن ارسال شد.');\n    }\n    username.dispose();\n  }\n\n  Future<void> _challenge(Map<String, dynamic> clan) async {
+  Future<void> _invitePlayer() async {
+    final username = TextEditingController();
+    final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('دعوت بازیکن به کلن'),
+      content: TextField(controller: username, decoration: const InputDecoration(labelText: 'نام کاربری بازیکن', prefixText: '@')),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('انصراف')), FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('ارسال دعوت'))],
+    ));
+    if (ok == true && username.text.trim().isNotEmpty) {
+      await _act('invite', () async { await _db.rpc('invite_clan_player', params: {'p_username': username.text.trim().replaceFirst(RegExp(r'^@'), '')}); }, success: 'دعوت برای بازیکن ارسال شد.');
+    }
+    username.dispose();
+  }
+
+  Future<void> _createTeamMatch(String challengeId) async {
+    await _act('team-match-create-$challengeId', () async {
+      final result = await _db.rpc('create_clan_team_match', params: {'p_challenge_id': challengeId});
+      if (result is Map && result['match_id'] != null && mounted) {
+        context.push('/match/${result['match_id']}');
+      }
+    }, success: 'اتاق مسابقه تیمی ساخته شد.');
+  }
+
+  Future<void> _joinTeamMatch(String matchId) async {
+    await _act('team-match-join-$matchId', () async {
+      await _db.rpc('join_clan_team_match', params: {'p_match_id': matchId});
+      if (mounted) context.push('/match/$matchId');
+    }, success: 'به ترکیب مسابقه پیوستی.');
+  }
+
+  Future<void> _createTeamMatch(String challengeId) async {
+    await _act('team-match-create-$challengeId', () async {
+      final result = await _db.rpc('create_clan_team_match', params: {'p_challenge_id': challengeId});
+      if (result is Map && result['match_id'] != null && mounted) context.push('/match/${result['match_id']}');
+    }, success: 'اتاق مسابقه تیمی ساخته شد.');
+  }
+
+  Future<void> _joinTeamMatch(String matchId) async {
+    await _act('team-match-join-$matchId', () async {
+      await _db.rpc('join_clan_team_match', params: {'p_match_id': matchId});
+      if (mounted) context.push('/match/$matchId');
+    }, success: 'به ترکیب مسابقه پیوستی.');
+  }
+
+  Future<void> _challenge(Map<String, dynamic> clan) async {
     await _act('challenge-${clan['id']}', () async {
       await _db.rpc('create_clan_challenge', params: {'p_opponent_clan_id': clan['id']});
     }, success: 'درخواست رقابت برای کلن ارسال شد.');
@@ -192,6 +241,10 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
       _sectionTitle('نبردهای بین کلنی', _fa(challenges.length)),
       if (challenges.isEmpty) const _EmptyHint('هنوز رقابت کلنی ثبت نشده است. از بخش کشف کلن‌ها یک رقیب انتخاب کن.'),
       ...challenges.map(_challengeTile),
+      const SizedBox(height: 18),
+      _sectionTitle('مسابقات رودررو ۴ در برابر ۴', _fa(_teamMatches.length)),
+      if (_teamMatches.isEmpty) const _EmptyHint('برای شروع مسابقه مستقیم، از یک رقابت فعال اتاق تیمی بسازید.'),
+      ..._teamMatches.map(_teamMatchTile),
       const SizedBox(height: 18),
       if (_myClan?['role'] == 'leader')
         OutlinedButton.icon(onPressed: _transferLeadership, icon: const Icon(Icons.swap_horiz_rounded), label: const Text('انتقال رهبری کلن')),
@@ -339,6 +392,14 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
                 ),
               ),
             ),
+          if (challenge['status'] == 'active' && _canManage) Padding(
+            padding: const EdgeInsets.only(top: 9),
+            child: SizedBox(width: double.infinity, child: OutlinedButton.icon(
+              onPressed: () => _createTeamMatch(challenge['id'].toString()),
+              icon: const Icon(Icons.sports_kabaddi_rounded),
+              label: const Text('ساخت مسابقه مستقیم کلن‌ها'),
+            )),
+          ),
           if (incoming) Row(children: [
             Expanded(child: OutlinedButton(
               onPressed: () => _act('decline-${challenge['id']}', () async {
@@ -358,6 +419,52 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
               child: const Text('پذیرش رقابت'),
             )),
           ]),
+        ]),
+      ),
+    );
+  }
+
+  Widget _teamMatchTile(Map<String, dynamic> match) {
+    final status = match['status']?.toString() ?? 'waiting';
+    final joined = match['my_joined'] == true;
+    final myClanId = match['my_clan_id']?.toString();
+    final myCount = (match['my_team_count'] as num?)?.toInt() ?? 0;
+    final opponentCount = (match['opponent_team_count'] as num?)?.toInt() ?? 0;
+    final isA = match['clan_a_id']?.toString() == myClanId;
+    final myName = isA ? match['clan_a_name'] : match['clan_b_name'];
+    final opponentName = isA ? match['clan_b_name'] : match['clan_a_name'];
+    final myScore = isA ? match['clan_a_score'] : match['clan_b_score'];
+    final opponentScore = isA ? match['clan_b_score'] : match['clan_a_score'];
+    final matchId = match['match_id'].toString();
+    return Card(
+      margin: const EdgeInsets.only(bottom: 9),
+      child: Padding(
+        padding: const EdgeInsets.all(13),
+        child: Column(children: [
+          Row(children: [
+            Expanded(child: Text(myName.toString(), textAlign: TextAlign.center,
+              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12))),
+            const Text('VS', style: TextStyle(color: AppTheme.accent, fontWeight: FontWeight.w900)),
+            Expanded(child: Text(opponentName.toString(), textAlign: TextAlign.center,
+              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12))),
+          ]),
+          const SizedBox(height: 8),
+          Text('ترکیب‌ها: ${_fa(myCount)} در برابر ${_fa(opponentCount)}  •  کد اتاق: ${match['room_code']}',
+            style: const TextStyle(color: AppTheme.textMuted, fontSize: 10)),
+          if (status == 'completed')
+            Padding(padding: const EdgeInsets.only(top: 7), child: Text(
+              '${_fa(myScore)} : ${_fa(opponentScore)}',
+              style: const TextStyle(color: Color(0xFFFFD166), fontWeight: FontWeight.w900, fontSize: 18))),
+          const SizedBox(height: 8),
+          SizedBox(width: double.infinity, child: FilledButton.icon(
+            onPressed: status == 'waiting'
+                ? (joined ? () => context.push('/match/$matchId') : () => _joinTeamMatch(matchId))
+                : (joined ? () => context.push('/match/$matchId') : null),
+            icon: Icon(joined ? Icons.login_rounded : Icons.group_add_rounded),
+            label: Text(status == 'waiting'
+                ? (joined ? 'ورود به لابی مسابقه' : 'پیوستن به ترکیب کلن')
+                : (joined ? 'مشاهده مسابقه' : 'ثبت‌نام بسته شده')),
+          )),
         ]),
       ),
     );
