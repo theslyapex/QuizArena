@@ -129,7 +129,7 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
     name.dispose(); tag.dispose(); description.dispose();
   }
 
-  Future<void> _challenge(Map<String, dynamic> clan) async {
+  Future<void> _invitePlayer() async {\n    final username = TextEditingController();\n    final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(\n      title: const Text('دعوت بازیکن به کلن'),\n      content: TextField(controller: username, decoration: const InputDecoration(labelText: 'نام کاربری بازیکن', prefixText: '@')),\n      actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('انصراف')), FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('ارسال دعوت'))],\n    ));\n    if (ok == true && username.text.trim().isNotEmpty) {\n      await _act('invite', () async { await _db.rpc('invite_clan_player', params: {'p_username': username.text.trim().replaceFirst(RegExp(r'^@'), '')}); }, success: 'دعوت برای بازیکن ارسال شد.');\n    }\n    username.dispose();\n  }\n\n  Future<void> _challenge(Map<String, dynamic> clan) async {
     await _act('challenge-${clan['id']}', () async {
       await _db.rpc('create_clan_challenge', params: {'p_opponent_clan_id': clan['id']});
     }, success: 'درخواست رقابت برای کلن ارسال شد.');
@@ -251,7 +251,7 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
     ),
   );
 
-  Widget _requestTile(Map<String, dynamic> r) => Card(
+  Widget _invitationTile(Map<String, dynamic> i) => Card(\n    margin: const EdgeInsets.only(bottom: 8),\n    child: ListTile(\n      title: Text('${i['clan_name']} [${i['clan_tag']}]', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),\n      subtitle: const Text('برای عضویت در این کلن دعوت شده‌ای.', style: TextStyle(color: AppTheme.textMuted, fontSize: 10)),\n      trailing: Wrap(spacing: 3, children: [\n        IconButton(onPressed: () => _act('invite-reject-${i['id']}', () async { await _db.rpc('respond_clan_invitation', params: {'p_invitation_id': i['id'], 'p_accept': false}); }), icon: const Icon(Icons.close_rounded, color: Color(0xFFE78383))),\n        IconButton(onPressed: () => _act('invite-accept-${i['id']}', () async { await _db.rpc('respond_clan_invitation', params: {'p_invitation_id': i['id'], 'p_accept': true}); }, success: 'به کلن دعوت‌کننده پیوستی.'), icon: const Icon(Icons.check_circle_rounded, color: Color(0xFF61D7A1))),\n      ]),\n    ),\n  );\n\n  Widget _requestTile(Map<String, dynamic> r) => Card(
     margin: const EdgeInsets.only(bottom: 7),
     child: ListTile(
       title: Text((r['display_name']??r['username']??'بازیکن').toString(),style:const TextStyle(fontSize:12,fontWeight:FontWeight.bold)),
@@ -291,7 +291,7 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
         Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(c['name'].toString(),style:const TextStyle(fontWeight:FontWeight.w800,fontSize:14)),Text('${_fa(c['member_count'])} / ${_fa(c['member_limit'])} عضو  •  ${_fa(c['week_points'])} امتیاز هفتگی',style:const TextStyle(color:AppTheme.textMuted,fontSize:10))])),
         if(c['is_open']==true&&!inClan) FilledButton.tonal(onPressed:joined?null:()=>_act('join-${c['id']}',()async{await _db.rpc('request_clan_join',params:{'p_clan_id':c['id']});},success:'درخواست عضویت ارسال شد.'),child:Text(joined?'در انتظار':'درخواست عضویت',style:const TextStyle(fontSize:10))),
       ]),
-      if((c['description']??'').toString().isNotEmpty) Padding(padding:const EdgeInsets.only(top:8),child:Text(c['description'].toString(),style:const TextStyle(color:AppTheme.textMuted,fontSize:11))),
+      if(c['is_open']!=true&&!inClan) const Padding(padding:EdgeInsets.only(top:7),child:Text('عضویت فقط با دعوت رهبر یا افسر کلن امکان‌پذیر است.',style:TextStyle(color:AppTheme.textMuted,fontSize:10))),\n      if((c['description']??'').toString().isNotEmpty) Padding(padding:const EdgeInsets.only(top:8),child:Text(c['description'].toString(),style:const TextStyle(color:AppTheme.textMuted,fontSize:11))),
       if(_canManage && c['id']?.toString()!=_myClan?['id']?.toString()) Align(alignment:AlignmentDirectional.centerEnd,child:TextButton.icon(onPressed:()=>_challenge(c),icon:const Icon(Icons.sports_kabaddi_rounded,size:17),label:const Text('دعوت به رقابت کلنی'))),
     ])));
   }
