@@ -545,15 +545,24 @@ class _FreePracticeScreenState extends State<FreePracticeScreen> {
                   const SizedBox(height: 10),
                   Text(_feedback!['explanation_fa'].toString(),
                     style: const TextStyle(height: 1.8, fontSize: 12)),
-                ] else ...[
-                  const SizedBox(height: 8),
-                  const Text('برای این سؤال هنوز توضیح تکمیلی ثبت نشده است.',
-                    style: TextStyle(color: AppTheme.textMuted, fontSize: 11)),
+                ],
+                if ((_feedback?['source_excerpt']?.toString() ?? '').trim().isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  const Text('بخشی از منبع', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+                  const SizedBox(height: 5),
+                  Text(_feedback!['source_excerpt'].toString(),
+                    style: const TextStyle(color: AppTheme.textMuted, fontSize: 11, height: 1.8)),
                 ],
                 if ((_feedback?['source_title']?.toString() ?? '').isNotEmpty) ...[
                   const Divider(height: 22),
                   Text('منبع: ' + _feedback!['source_title'].toString(),
                     style: const TextStyle(color: AppTheme.textMuted, fontSize: 11)),
+                  if ((_feedback?['source_url']?.toString() ?? '').isNotEmpty) ...[
+                    const SizedBox(height: 5),
+                    SelectableText(_feedback!['source_url'].toString(),
+                      textDirection: TextDirection.ltr,
+                      style: const TextStyle(color: AppTheme.accent, fontSize: 10)),
+                  ],
                 ],
               ],
             ),
