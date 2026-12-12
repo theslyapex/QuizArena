@@ -20,6 +20,8 @@ class _ChatScreenState extends State<ChatScreen> {
   RealtimeChannel? _channel;
   List<Map<String, dynamic>> _messages = [];
   Map<String, dynamic>? _otherProfile;
+  String? _myChatEffect;
+  String? _otherChatEffect;
   DateTime? _otherLastReadAt;
   bool _loading = true;
   bool _sending = false;
@@ -87,10 +89,24 @@ class _ChatScreenState extends State<ChatScreen> {
           .select('user_id, username, display_name, avatar_path')
           .eq('user_id', other.first['user_id'])
           .maybeSingle();
+      String? myEffect;
+      String? otherEffect;
+      try {
+        final effects = await Future.wait([
+          _client.rpc('get_public_player_cosmetics', params: {'p_user_id': _userId}),
+          _client.rpc('get_public_player_cosmetics', params: {'p_user_id': other.first['user_id']}),
+        ]);
+        myEffect = (effects[0] as Map)['chat_effect_key']?.toString();
+        otherEffect = (effects[1] as Map)['chat_effect_key']?.toString();
+      } catch (error) {
+        debugPrint('Chat cosmetics unavailable: $error');
+      }
 
       if (!mounted) return;
       setState(() {
         _otherProfile = profile;
+        _myChatEffect = myEffect;
+        _otherChatEffect = otherEffect;
         _otherLastReadAt = other.first['last_read_at'] == null
             ? null
             : DateTime.parse(other.first['last_read_at'].toString()).toUtc();
@@ -392,11 +408,21 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
+  Color? _chatEffectColor(String? effect) {
+    if (effect == null || effect.isEmpty) return null;
+    if (effect.contains('golden')) return const Color(0xFFFFC857);
+    if (effect.contains('plasma')) return const Color(0xFF6D8CFF);
+    if (effect.contains('nebula')) return const Color(0xFFBD83FF);
+    if (effect.contains('royal')) return const Color(0xFFE6B85C);
+    return null;
+  }
+
   Widget _messageBubble(Map<String, dynamic> message) {
     final mine = message['sender_id'] == _userId;
     final sticker = message['message_type'] == 'sticker';
     final image = message['message_type'] == 'image';
     final created = DateTime.parse(message['created_at'].toString()).toUtc();
+    final effectColor = _chatEffectColor(mine ? _myChatEffect : _otherChatEffect);
     final read = mine &&
         _otherLastReadAt != null &&
         !_otherLastReadAt!.isBefore(created);
@@ -420,10 +446,14 @@ class _ChatScreenState extends State<ChatScreen> {
             bottomRight: Radius.circular(mine ? 5 : 18),
           ),
           border: Border.all(
-            color: mine
+            color: effectColor ?? (mine
                 ? AppTheme.primary.withValues(alpha: .28)
-                : Colors.white.withValues(alpha: .05),
+                : Colors.white.withValues(alpha: .05)),
+            width: effectColor == null ? 1 : 1.6,
           ),
+          boxShadow: effectColor == null ? const [] : [
+            BoxShadow(color: effectColor.withValues(alpha: .20), blurRadius: 13, spreadRadius: 1),
+          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.end,
