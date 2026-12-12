@@ -231,6 +231,7 @@ class _MenuScreenState extends State<MenuScreen> {
             query: _searchQuery,
             alphabetical: _alphabetical,
             items: [
+              _MenuItem(Icons.auto_awesome_rounded, 'تمرین آزاد', 'تمرین با بانک سؤال و دریافت سکه', () => context.push('/free-practice')),
               _MenuItem(Icons.emoji_events_rounded, 'فصل و لیگ', 'جدول رتبه‌بندی و جوایز فصلی', () => context.push('/season-league')),
               _MenuItem(Icons.task_alt_rounded, 'مأموریت‌ها و دستاوردها', 'پاداش‌های روزانه و هفتگی', () => context.push('/missions')),
               _MenuItem(Icons.military_tech_rounded, 'سطح و پیشرفت', 'تجربه، ارتقای سطح و جوایز', () => context.push('/progression')),
