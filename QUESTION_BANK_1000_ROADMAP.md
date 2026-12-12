@@ -84,3 +84,13 @@ Primary reference pages used for batch 10:
 ## Next planned work
 
 Continue with the later Roman-Parthian wars, especially Mark Antony's eastern campaign, the Armenian question, and the diplomacy and military operations of the late first century BCE. Keep every question source-verified and in draft until human review. In parallel, start filling underrepresented categories, especially World War I, World War II, post-Islamic Iranian history, and world history.
+
+
+## Published question revision workflow
+
+Migration `20261212024720` / `allow_admin_question_revisions` adds administrator-only versioned editing for published questions.
+
+- Editing a published question creates a new published version after validating four non-empty options, exactly one correct answer, an explanation of at least 20 characters, and an active primary evidence source.
+- The previous published row is retired but remains immutable. Existing match and async-challenge references continue pointing to the exact original question version.
+- Private revision history stores before/after snapshots, the editor account, version number, and timestamp. It is not exposed to regular players.
+- The admin editor now offers a dedicated action for published questions and explains that a new version will be published while the old version is retained.
