@@ -25,14 +25,14 @@ The product target is **1,000 distinct, Persian-language, evidence-backed multip
 
 ## Current verified database snapshot
 
-- Total question records: 65
+- Total question records: 80
 - Published: 16 (the original space/science set)
-- Draft candidates: 49
-- Evidence rows: 70
+- Draft candidates: 64
+- Evidence rows: 85
 - Active top-level categories: 13
 - Option-set integrity check: 0 malformed sets; each question has four options and exactly one correct option.
 
-The 49 new candidates are not counted as reviewed or published. Their presence in the database confirms ingestion and structural checks, not final historical approval.
+The 64 new candidates are not counted as reviewed or published. Their presence in the database confirms ingestion and structural checks, not final historical approval.
 
 ## Research and review rules
 
@@ -78,3 +78,11 @@ The first batches contain draft questions with evidence excerpts. They require a
 - Topics include Susa, Proto-Elamite script, early Elamite dynasties, Puzur-Inshushinak, the fall of Ur, Ashurbanipal's campaign, first attestations of the Medes, Cyaxares and Nineveh, Astyages, Cambyses' conquest of Egypt, Neo-Elamite chronology, Susa as administrative capital and Imperial Aramaic.
 - Each question has a direct source URL and a short supporting excerpt.
 - Live database snapshot after this batch: 65 total records, 16 published, 49 drafts, 70 evidence rows, 13 active categories. Structural option check found zero malformed sets.
+
+
+### Fourth expansion — Achaemenid Empire
+
+- Added 15 draft questions using direct Encyclopaedia Iranica pages on Achaemenid satrapies, Susa in the Achaemenid period, Persepolis administrative archives, and the pre-Islamic chronology overview.
+- Topics: Darius' royal residence at Susa, construction of the Susa palace by Darius and completion under Xerxes, royal treasury, satrapal duties, Old Persian territorial-administrative terminology, inherited imperial administration, Persepolis clay archives, the Fortification and Treasury archives, languages of the Bisotun inscription, Cyrus' conquest of Lydia, Marathon, Xerxes' succession, Salamis and Plataea.
+- Live database snapshot: 80 total questions, 16 published, 64 drafts, 85 evidence rows, 45 ancient-Iran draft questions. Structural option check: zero malformed sets.
+- Source caveat: Iranica's Susa entry explicitly cautions that Cyrus' conquest of Susa is not certain as a direct military conquest; questions avoid asserting that as settled fact. Satrapy questions use the specialist Iranica entry rather than relying on Herodotus' disputed satrapy list.
