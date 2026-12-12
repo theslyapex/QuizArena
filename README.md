@@ -71,4 +71,4 @@ flutter run \
   --dart-define=SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
 ```
 
-The app initializes Supabase when both values are provided. Email/password sign-up, sign-in, session restoration, sign-out and password-recovery email requests are implemented. The database trigger creates each new user's profile and empty wallet; the client does not insert either record directly. Password-reset deep-link handling, matchmaking, authoritative game logic and payment verification are still pending.
+The app initializes Supabase when both values are provided. Email/password sign-up, sign-in, session restoration, sign-out and password-recovery email requests are implemented. The database trigger creates each new user's profile and empty wallet; the client does not insert either record directly. Password-reset deep-link handling and payment verification remain pending. Quick 1v1 matchmaking now uses a server-managed FIFO queue with heartbeat cleanup and creates matches through the existing authoritative duel engine.
