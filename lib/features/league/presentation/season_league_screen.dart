@@ -230,12 +230,18 @@ class _SeasonLeagueScreenState extends State<SeasonLeagueScreen> {
           onRefresh: () => _load(seasonId: _selectedSeasonId),
           child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.all(16), children: [
             _seasonCard(season, league),
+            const SizedBox(height: 10),
+            Card(child: Padding(padding: const EdgeInsets.all(14), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Icon(Icons.verified_rounded, color: AppTheme.accent, size: 21),
+              const SizedBox(width: 10),
+              const Expanded(child: Text('امتیاز لیگ فقط از دوئل سریع رتبه‌دار به دست می‌آید. مسابقات دعوتی دوستانه، اتاق‌های نبرد گروهی و چالش‌های غیرهم‌زمان برای تمرین، XP و مأموریت‌ها باقی می‌مانند و رتبه فصلی را تغییر نمی‌دهند.', style: TextStyle(color: AppTheme.textMuted, fontSize: 11, height: 1.7))),
+            ]))),
             const SizedBox(height: 14),
             Card(child: Padding(padding: const EdgeInsets.symmetric(vertical: 17, horizontal: 8), child: Row(children: [
               _metric('امتیاز فصل', _digits(entry['points'] ?? 0), Icons.stars_rounded),
               _metric('رتبه', d?['my_rank'] == null ? '—' : _digits(d?['my_rank']), Icons.leaderboard_rounded),
               _metric('برد', _digits(entry['wins'] ?? 0), Icons.emoji_events_outlined),
-              _metric('مسابقه', _digits(entry['matches_played'] ?? 0), Icons.sports_esports_rounded),
+              _metric('مسابقه رتبه‌دار', _digits(entry['matches_played'] ?? 0), Icons.sports_esports_rounded),
             ]))),
             if ((league['eligible_player_count'] as num? ?? 0) < 10)
               const Padding(padding: EdgeInsets.only(top: 8, bottom: 8), child: Text(
@@ -248,7 +254,7 @@ class _SeasonLeagueScreenState extends State<SeasonLeagueScreen> {
             _history(recent, currentId),
             const SizedBox(height: 22),
             const Text(
-              'امتیازدهی: برد دوئل ۳ امتیاز، مساوی ۱ امتیاز و باخت بدون امتیاز. در نبرد گروهی رتبه اول ۵، رتبه دوم ۳ و سایر شرکت‌کنندگان ۱ امتیاز می‌گیرند. جوایز پایان فصل: رتبه اول ۱۰۰۰، رتبه دوم ۵۰۰ و رتبه سوم ۲۵۰ سکه.',
+              'امتیازدهی دوئل سریع رتبه‌دار: برد ۳ امتیاز، مساوی ۱ امتیاز و باخت بدون امتیاز. برای محاسبه صعود یا سقوط، حداقل ۵ مسابقه رتبه‌دار لازم است. جوایز پایان فصل: رتبه اول ۱۰۰۰، رتبه دوم ۵۰۰ و رتبه سوم ۲۵۰ سکه.',
               style: TextStyle(color: AppTheme.textMuted, fontSize: 11, height: 1.8)),
           ]),
         ),
