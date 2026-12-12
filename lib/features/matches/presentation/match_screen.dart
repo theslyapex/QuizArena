@@ -28,11 +28,19 @@ class _LobbyStat extends StatelessWidget {
 }
 
 class _LobbyPlayerTile extends StatelessWidget {
-  const _LobbyPlayerTile({super.key, required this.player, required this.isMe, required this.index, this.entranceEffectKey});
+  const _LobbyPlayerTile({
+    super.key,
+    required this.player,
+    required this.isMe,
+    required this.index,
+    this.entranceEffectKey,
+  });
+
   final Map<String, dynamic> player;
   final bool isMe;
   final int index;
   final String? entranceEffectKey;
+
   @override
   Widget build(BuildContext context) {
     final ready = player['is_ready'] == true;
@@ -41,39 +49,92 @@ class _LobbyPlayerTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
       decoration: BoxDecoration(
-        color: isMe ? const Color(0xFF245B58).withValues(alpha: .25) : AppTheme.surface,
+        color: isMe
+            ? const Color(0xFF245B58).withValues(alpha: .25)
+            : AppTheme.surface,
         borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: isMe ? const Color(0xFF39D6AE).withValues(alpha: .45) : const Color(0xFF35415F)),
-      ),
-      child: Row(children: [
-        Container(width: 39, height: 39, alignment: Alignment.center,
-          decoration: BoxDecoration(shape: BoxShape.circle,
-            gradient: LinearGradient(colors: [AppTheme.primary.withValues(alpha: .75), const Color(0xFF245B58)])),
-          child: Text(name.isEmpty ? '؟' : name.substring(0, 1),
-            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
-        const SizedBox(width: 11),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(isMe ? '$name (شما)' : name, maxLines: 1, overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
-          const SizedBox(height: 3),
-          Text('بازیکن ${index + 1}', style: const TextStyle(color: AppTheme.textMuted, fontSize: 9)),
-        ])),
-        Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-          decoration: BoxDecoration(color: (ready ? const Color(0xFF39D6AE) : const Color(0xFFFFC857)).withValues(alpha: .12),
-            borderRadius: BorderRadius.circular(20)),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(ready ? Icons.check_circle_rounded : Icons.hourglass_bottom_rounded,
-              size: 13, color: ready ? const Color(0xFF39D6AE) : const Color(0xFFFFC857)),
-            const SizedBox(width: 4),
-            Text(ready ? 'آماده' : 'در انتظار', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800,
-              color: ready ? const Color(0xFF39CFA6) : const Color(0xFFFFD77D))),
-          ]),
+        border: Border.all(
+          color: isMe
+              ? const Color(0xFF39D6AE).withValues(alpha: .45)
+              : const Color(0xFF35415F),
         ),
-      ]),
-      if (entranceEffectKey != null && entranceEffectKey!.isNotEmpty) ...[
-        const SizedBox(height: 9),
-        _PlayerEntranceEffect(effectKey: entranceEffectKey!),
-      ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Container(
+              width: 39,
+              height: 39,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(colors: [
+                  AppTheme.primary.withValues(alpha: .75),
+                  const Color(0xFF245B58),
+                ]),
+              ),
+              child: Text(
+                name.isEmpty ? '؟' : name.substring(0, 1),
+                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+              ),
+            ),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isMe ? '$name (شما)' : name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    'بازیکن ${index + 1}',
+                    style: const TextStyle(color: AppTheme.textMuted, fontSize: 9),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+              decoration: BoxDecoration(
+                color: (ready
+                        ? const Color(0xFF39D6AE)
+                        : const Color(0xFFFFC857))
+                    .withValues(alpha: .12),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(
+                  ready ? Icons.check_circle_rounded : Icons.hourglass_bottom_rounded,
+                  size: 13,
+                  color: ready
+                      ? const Color(0xFF39D6AE)
+                      : const Color(0xFFFFC857),
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  ready ? 'آماده' : 'در انتظار',
+                  style: TextStyle(
+                    fontSize: 9,
+                    fontWeight: FontWeight.w800,
+                    color: ready
+                        ? const Color(0xFF39CFA6)
+                        : const Color(0xFFFFD77D),
+                  ),
+                ),
+              ]),
+            ),
+          ]),
+          if (entranceEffectKey != null && entranceEffectKey!.isNotEmpty) ...[
+            const SizedBox(height: 9),
+            _PlayerEntranceEffect(effectKey: entranceEffectKey!),
+          ],
+        ],
+      ),
     );
   }
 }
