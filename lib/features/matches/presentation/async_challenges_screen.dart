@@ -33,10 +33,11 @@ class _AsyncChallengesScreenState extends State<AsyncChallengesScreen> {
           .or('challenger_user_id.eq.' + _uid + ',challenged_user_id.eq.' + _uid)
           .order('created_at',ascending:false).limit(100),
       ]);
-      final ids = <String>{};
+      final friendIds = <String>{};
       for (final row in List<Map<String,dynamic>>.from(r[0])) {
-        ids.add(row['user_low']==_uid ? row['user_high'] as String : row['user_low'] as String);
+        friendIds.add(row['user_low']==_uid ? row['user_high'] as String : row['user_low'] as String);
       }
+      final ids = <String>{...friendIds};
       final challenges = List<Map<String,dynamic>>.from(r[1]);
       for (final row in challenges) {
         ids.add(row['challenger_user_id']==_uid ? row['challenged_user_id'] as String : row['challenger_user_id'] as String);
@@ -48,7 +49,7 @@ class _AsyncChallengesScreenState extends State<AsyncChallengesScreen> {
       }
       if (!mounted) return;
       setState(() {
-        _friends = ids.where((id) => !challenges.any((c) =>
+        _friends = friendIds.where((id) => !challenges.any((c) =>
           (['pending','accepted'].contains(c['status']) && ((c['challenger_user_id']==_uid && c['challenged_user_id']==id) ||
           (c['challenged_user_id']==_uid && c['challenger_user_id']==id)))))
           .map((id)=>profiles[id] ?? {'user_id':id}).toList();
@@ -233,7 +234,7 @@ class _AsyncChallengePlayScreenState extends State<AsyncChallengePlayScreen> {
     final mine=mineRows.isEmpty?null:mineRows.first;
     final rival=rivalRows.isEmpty?null:rivalRows.first;
     final tie=mine!=null&&rival!=null&&mine['score']==rival['score']&&mine['correct_answers']==rival['correct_answers']&&mine['total_time_ms']==rival['total_time_ms'];
-    final won=mine!=null&&rival!=null&&!tie&&(mine['score'] as int)>(rival['score'] as int);
+    final won=mine!=null&&rival!=null&&!tie&&results.isNotEmpty&&results.first['user_id']==_uid;
     return Scaffold(appBar:AppBar(title:const Text('مسابقه غیرهم‌زمان')),
       body:_loading?const Center(child:CircularProgressIndicator()):
       _error!=null?Center(child:Column(mainAxisSize:MainAxisSize.min,children:[
