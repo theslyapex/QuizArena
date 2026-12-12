@@ -17,6 +17,7 @@ import '../features/matches/presentation/battle_mode_screen.dart';
 import '../features/matches/presentation/async_challenges_screen.dart';
 import '../features/league/presentation/season_league_screen.dart';
 import '../features/missions/presentation/missions_screen.dart';
+import '../features/progression/presentation/progression_screen.dart';
 import '../features/admin/presentation/question_admin_screen.dart';
 
 class QuizArenaApp extends StatelessWidget {
@@ -47,6 +48,10 @@ class QuizArenaApp extends StatelessWidget {
       GoRoute(
         path: '/missions',
         builder: (context, state) => const MissionsScreen(),
+      ),
+      GoRoute(
+        path: '/progression',
+        builder: (context, state) => const ProgressionScreen(),
       ),
       GoRoute(
         path: '/async-challenges',
