@@ -210,11 +210,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 onTap: () => context.push('/battle'),
               ),
               const SizedBox(height: 12),
-              const _ModeTile(
+              _ModeTile(
                 icon: Icons.hourglass_bottom_rounded,
                 title: 'چالش غیرهم‌زمان',
-                subtitle: 'هر زمان فرصت داشتی پاسخ بده',
-                color: Color(0xFFE59B3D),
+                subtitle: 'با دوستانت رقابت کن، حتی بدون حضور هم‌زمان',
+                color: const Color(0xFFE59B3D),
+                onTap: () => context.push('/async-challenges'),
               ),
               const SizedBox(height: 28),
               Text(
