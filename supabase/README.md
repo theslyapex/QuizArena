@@ -49,6 +49,7 @@ Region: `eu-central-1` (Frankfurt)
 - `20261212012215_season_league_and_reward_notifications`
 - `20261212012248_season_league_persian_notification_labels`
 - `20261212012330_restrict_internal_season_rollover`
+- `20261212012410_season_league_fk_indexes_and_rls_tuning`
 
 The original SQL source for the first three migrations was not present in the repository. Their exact historical versions are retained as guarded placeholders so the local migration history matches the live project. The complete reconstructed pre-security-fix schema is in `snapshots/20261212_live_schema_baseline.sql`. This is a catalog-derived reconstruction, not the byte-identical original SQL.
 
