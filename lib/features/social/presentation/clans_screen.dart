@@ -18,6 +18,7 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
   List<Map<String, dynamic>> _results = [];
   List<Map<String, dynamic>> _teamMatches = [];
   List<Map<String, dynamic>> _hallRankings = [];
+  final Map<String, Map<String, dynamic>> _reputations = {};
   final _search = TextEditingController();
   bool _loading = true;
   bool _searching = false;
@@ -57,8 +58,14 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
       final teamMatches = await _db.rpc('get_my_clan_team_matches');
       dynamic hall;
       try { hall = await _db.rpc('get_clan_hall_of_fame'); } catch (_) {}
+      final hubMap = value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};
+      final clanIds = <String>{};
+      final myClanId = (hubMap['my_clan'] as Map?)?['id']?.toString();
+      if (myClanId != null) clanIds.add(myClanId);
+      for (final row in _rows(hubMap['leaderboard'])) { if (row['clan_id'] != null) clanIds.add(row['clan_id'].toString()); }
+      await _fetchReputations(clanIds.toList());
       if (mounted) setState(() {
-        _hub = value is Map ? Map<String, dynamic>.from(value) : {};
+        _hub = hubMap;
         _teamMatches = _rows(teamMatches);
         _hallRankings = _rows(hall is Map ? hall['rankings'] : null);
       });
@@ -73,12 +80,90 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
     if (mounted) setState(() => _searching = true);
     try {
       final value = await _db.rpc('search_clans', params: {'p_query': query.trim()});
-      if (mounted) setState(() => _results = _rows(value));
+      final rows = _rows(value);
+      await _fetchReputations(rows.map((e) => e['id']?.toString() ?? '').where((e) => e.isNotEmpty).toList());
+      if (mounted) setState(() => _results = rows);
     } catch (_) {
       if (mounted) _toast('جست‌وجوی کلن‌ها انجام نشد.');
     } finally {
       if (mounted) setState(() => _searching = false);
     }
+  }
+
+  Future<void> _fetchReputations(List<String> ids) async {
+    final unique = ids.toSet().toList();
+    if (unique.isEmpty) return;
+    try {
+      final result = await _db.rpc('get_clan_reputation', params: {'p_clan_ids': unique});
+      if (result is List) {
+        for (final row in result.whereType<Map>()) {
+          final item = Map<String, dynamic>.from(row);
+          final id = item['clan_id']?.toString();
+          if (id != null) _reputations[id] = item;
+        }
+      }
+    } catch (_) {}
+  }
+
+  Map<String, dynamic>? _reputationFor(Object? clanId) =>
+      clanId == null ? null : _reputations[clanId.toString()];
+
+  Color _reputationColor(String? tier) => switch (tier) {
+    'silver' => const Color(0xFFB8C5D6), 'gold' => const Color(0xFFFFC857),
+    'platinum' => const Color(0xFF71D2D1), 'diamond' => const Color(0xFF8C9EFF),
+    'legendary' => const Color(0xFFFF7AD9), _ => const Color(0xFFCD8A58),
+  };
+
+  IconData _reputationIcon(String? tier) => switch (tier) {
+    'silver' => Icons.military_tech_rounded, 'gold' => Icons.workspace_premium_rounded,
+    'platinum' => Icons.shield_rounded, 'diamond' => Icons.diamond_rounded,
+    'legendary' => Icons.auto_awesome_rounded, _ => Icons.shield_outlined,
+  };
+
+  Widget _reputationBadge(Object? clanId, {bool compact = false}) {
+    final reputation = _reputationFor(clanId);
+    if (reputation == null) return const SizedBox.shrink();
+    final tier = reputation['tier']?.toString() ?? 'bronze';
+    final color = _reputationColor(tier);
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: compact ? 7 : 9, vertical: compact ? 4 : 6),
+      decoration: BoxDecoration(color: color.withValues(alpha: .12),
+        borderRadius: BorderRadius.circular(20), border: Border.all(color: color.withValues(alpha: .42))),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(_reputationIcon(tier), size: compact ? 12 : 14, color: color),
+        const SizedBox(width: 4),
+        Text(reputation['tier_label']?.toString() ?? 'برنزی',
+          style: TextStyle(color: color, fontSize: compact ? 9 : 10, fontWeight: FontWeight.w900)),
+        const SizedBox(width: 5),
+        Text(_fa(reputation['reputation_points']) + ' امتیاز',
+          style: TextStyle(color: color.withValues(alpha: .9), fontSize: compact ? 8 : 9, fontWeight: FontWeight.w700)),
+      ]),
+    );
+  }
+
+  Widget _reputationProgress(Object? clanId) {
+    final r = _reputationFor(clanId);
+    if (r == null) return const SizedBox.shrink();
+    final points = (r['reputation_points'] as num?)?.toDouble() ?? 0;
+    final next = (r['next_threshold'] as num?)?.toDouble();
+    final progress = next == null ? 1.0 : (points / next).clamp(0.0, 1.0);
+    final color = _reputationColor(r['tier']?.toString());
+    return Padding(
+      padding: const EdgeInsets.only(top: 7),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Text(next == null ? 'بالاترین سطح اعتبار' : 'تا سطح بعدی: ' + _fa(r['points_to_next']) + ' امتیاز',
+            style: const TextStyle(color: AppTheme.textMuted, fontSize: 9)),
+          const Spacer(),
+          Text('رتبه ' + _fa(r['rank']), style: TextStyle(color: color, fontSize: 9, fontWeight: FontWeight.w800)),
+        ]),
+        const SizedBox(height: 4),
+        ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(
+          value: progress, minHeight: 6, backgroundColor: Colors.white.withValues(alpha: .08),
+          valueColor: AlwaysStoppedAnimation<Color>(color),
+        )),
+      ]),
+    );
   }
 
   void _toast(String value) {
@@ -293,6 +378,8 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
         const SizedBox(height:3),
         Text('نقش شما: ${_role(clan['role'])}',style:const TextStyle(color:AppTheme.textMuted,fontSize:11)),
         if ((clan['description']??'').toString().isNotEmpty) Text(clan['description'].toString(),maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(color:AppTheme.textMuted,fontSize:10)),
+        _reputationBadge(clan['id']),
+        _reputationProgress(clan['id']),
         _honorBadges(clan),
       ])),
     ]),
@@ -517,6 +604,7 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
         Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(c['name'].toString(),style:const TextStyle(fontWeight:FontWeight.w800,fontSize:14)),Text('${_fa(c['member_count'])} / ${_fa(c['member_limit'])} عضو  •  ${_fa(c['week_points'])} امتیاز هفتگی',style:const TextStyle(color:AppTheme.textMuted,fontSize:10))])),
         if(c['is_open']==true&&!inClan) FilledButton.tonal(onPressed:joined?null:()=>_act('join-${c['id']}',()async{await _db.rpc('request_clan_join',params:{'p_clan_id':c['id']});},success:'درخواست عضویت ارسال شد.'),child:Text(joined?'در انتظار':'درخواست عضویت',style:const TextStyle(fontSize:10))),
       ]),
+      _reputationBadge(c['id']),
       _honorBadges(c),
       if(c['is_open']!=true&&!inClan) const Padding(padding:EdgeInsets.only(top:7),child:Text('عضویت فقط با دعوت رهبر یا افسر کلن امکان‌پذیر است.',style:TextStyle(color:AppTheme.textMuted,fontSize:10))),
       if((c['description']??'').toString().isNotEmpty) Padding(padding:const EdgeInsets.only(top:8),child:Text(c['description'].toString(),style:const TextStyle(color:AppTheme.textMuted,fontSize:11))),
@@ -528,7 +616,7 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
     leading:Container(width:38,height:38,alignment:Alignment.center,decoration:BoxDecoration(color:rank==1?const Color(0xFFFFD166).withValues(alpha:.2):AppTheme.primary.withValues(alpha:.16),borderRadius:BorderRadius.circular(12)),child:Text(_fa(rank),style:TextStyle(color:rank==1?const Color(0xFFFFD166):AppTheme.accent,fontWeight:FontWeight.w900))),
     title:Text('${c['name']}  [${c['tag']}]',style:const TextStyle(fontWeight:FontWeight.bold,fontSize:13)),
     subtitle:Text('${_fa(c['members'])} عضو  •  ${_fa(c['wins'])} برد از ${_fa(c['matches'])} مسابقه',style:const TextStyle(color:AppTheme.textMuted,fontSize:10)),
-    trailing:Column(mainAxisAlignment:MainAxisAlignment.center,children:[Text(_fa(c['points']),style:const TextStyle(color:Color(0xFFFFD166),fontWeight:FontWeight.w900,fontSize:17)),const Text('امتیاز',style:TextStyle(color:AppTheme.textMuted,fontSize:9))]),
+    trailing:Column(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.end,children:[Text(_fa(c['points']),style:const TextStyle(color:Color(0xFFFFD166),fontWeight:FontWeight.w900,fontSize:17)),const Text('امتیاز هفتگی',style:TextStyle(color:AppTheme.textMuted,fontSize:9)),const SizedBox(height:4),_reputationBadge(c['clan_id'],compact:true)]),
   ));
 
   Widget _hero(String title,String subtitle,IconData icon)=>Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(borderRadius:BorderRadius.circular(21),gradient:const LinearGradient(colors:[Color(0xFF49366F),Color(0xFF22243D)])),child:Row(children:[Icon(icon,color:const Color(0xFFFFD166),size:34),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(fontWeight:FontWeight.w900,fontSize:15)),const SizedBox(height:5),Text(subtitle,style:const TextStyle(color:AppTheme.textMuted,fontSize:11,height:1.5))]))]));
