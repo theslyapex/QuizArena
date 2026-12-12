@@ -15,6 +15,7 @@ class _AuthScreenState extends State<AuthScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
   final _usernameController = TextEditingController();
   final _displayNameController = TextEditingController();
 
@@ -29,6 +30,7 @@ class _AuthScreenState extends State<AuthScreen> {
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
+    _confirmPasswordController.dispose();
     _usernameController.dispose();
     _displayNameController.dispose();
     super.dispose();
@@ -243,8 +245,10 @@ class _AuthScreenState extends State<AuthScreen> {
                     TextFormField(
                       controller: _passwordController,
                       obscureText: _obscurePassword,
-                      textInputAction: TextInputAction.done,
-                      onFieldSubmitted: (_) => _submit(),
+                      textInputAction: _isSignUp ? TextInputAction.next : TextInputAction.done,
+                      onFieldSubmitted: (_) {
+                        if (!_isSignUp) _submit();
+                      },
                       decoration: _decoration('رمز عبور', Icons.lock_outline_rounded).copyWith(
                         suffixIcon: IconButton(
                           onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
@@ -259,6 +263,28 @@ class _AuthScreenState extends State<AuthScreen> {
                         return null;
                       },
                     ),
+                    if (_isSignUp) ...[
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _confirmPasswordController,
+                        obscureText: _obscurePassword,
+                        textInputAction: TextInputAction.done,
+                        onFieldSubmitted: (_) => _submit(),
+                        decoration: _decoration(
+                          'تکرار رمز عبور',
+                          Icons.lock_reset_rounded,
+                        ),
+                        validator: (value) {
+                          if ((value ?? '').isEmpty) {
+                            return 'رمز عبور را دوباره وارد کن.';
+                          }
+                          if (value != _passwordController.text) {
+                            return 'رمزهای عبور با هم مطابقت ندارند.';
+                          }
+                          return null;
+                        },
+                      ),
+                    ],
                     if (!_isSignUp)
                       Align(
                         alignment: AlignmentDirectional.centerStart,
