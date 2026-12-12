@@ -168,7 +168,7 @@ class _QuickMatchmakingScreenState extends State<QuickMatchmakingScreen> {
     final isError = _status == 'error';
     return Scaffold(
       appBar: AppBar(
-        title: const Text('دوئل سریع'),
+        title: const Text('دوئل سریع رتبه‌دار'),
         leading: IconButton(
           tooltip: 'بازگشت و لغو جست‌وجو',
           onPressed: _cancel,
@@ -203,7 +203,7 @@ class _QuickMatchmakingScreenState extends State<QuickMatchmakingScreen> {
                   ),
                   const SizedBox(height: 28),
                   Text(
-                    isError ? 'مشکلی پیش آمده' : 'در جست‌وجوی حریف',
+                    isError ? 'مشکلی پیش آمده' : 'در جست‌وجوی حریف رتبه‌دار',
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                           fontWeight: FontWeight.w900,
                         ),
@@ -212,7 +212,7 @@ class _QuickMatchmakingScreenState extends State<QuickMatchmakingScreen> {
                   Text(
                     isError
                         ? (_error ?? 'اتصال به مسابقه ناموفق بود.')
-                        : 'در صف رقابت قرار داری. به‌محض پیدا شدن بازیکن دیگر، اتاق مسابقه ساخته می‌شود.',
+                        : 'این مسابقه در جدول فصل و لیگ محاسبه می‌شود. با حریفان هم‌سطح رقابت کن و برای صعود امتیاز بگیر.',
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       color: AppTheme.textMuted,
