@@ -350,6 +350,8 @@ class _BattleModeScreenState extends State<BattleModeScreen> {
     );
   }
 
+}
+
 class _BattleInfoPill extends StatelessWidget {
   const _BattleInfoPill({required this.icon, required this.text});
   final IconData icon;
@@ -366,6 +368,4 @@ class _BattleInfoPill extends StatelessWidget {
         style: const TextStyle(fontSize: 9, color: Color(0xFFE0E5F0), fontWeight: FontWeight.w700))),
     ]),
   ));
-}
-
 }
