@@ -11,11 +11,11 @@
 
 ## Category targets and current database counts
 
-Counts below were read from Supabase after batch 09, on 2026-12-12.
+Counts below were read from Supabase after batch 10, on 2026-12-12.
 
 | Category | Target | Current | Remaining |
 |---|---:|---:|---:|
-| Ancient Iranian history | 250 | 106 | 144 |
+| Ancient Iranian history | 250 | 119 | 131 |
 | Iranian history after Islam and modern era | 120 | 0 | 120 |
 | World history | 80 | 0 | 80 |
 | World War I | 100 | 4 | 96 |
@@ -28,16 +28,16 @@ Counts below were read from Supabase after batch 09, on 2026-12-12.
 | Politics and government | 20 | 0 | 20 |
 | Arts and literature | 25 | 0 | 25 |
 | Sports | 25 | 0 | 25 |
-| **Total** | **1,000** | **141** | **859** |
+| **Total** | **1,000** | **154** | **846** |
 
 ## Current database status
 
-- Total questions: **141**
+- Total questions: **154**
 - Published: **16**
-- Draft: **125**
-- Source evidence records: **146**
+- Draft: **138**
+- Source evidence records: **159**
 - Malformed option sets (not exactly four options or not exactly one correct answer): **0**
-- Completion: **14.1%**
+- Completion: **15.4%**
 
 ## Batch history
 
@@ -51,7 +51,7 @@ Counts below were read from Supabase after batch 09, on 2026-12-12.
 | 06 | Alexander and the Achaemenid conquest | 12 | `20261212023637` / `add_alexander_achaemenid_conquest_batch_06` |
 | 07 | Iranian resistance and early Seleucids | 12 | `20261212023818` / `add_iranian_resistance_and_early_seleucids_batch_07` |
 | 08 | Arsacid origins and Parthian expansion | 12 | `20261212024005` / `add_arsacid_origins_and_parthian_expansion_batch_08` |
-| 09 | Parthian imperial peak, Mithridates I and II | 13 | `20261212024229` / `add_parthian_imperial_peak_mithridates_ii_batch_09` |
+| 09 | Parthian imperial peak, Mithridates I and II | 13 | `20261212024229` / `add_parthian_imperial_peak_mithridates_ii_batch_09` |\n| 10 | Parthian military system, Surena and the Battle of Carrhae | 13 | `20261212024503` / `add_parthian_military_and_carrhae_batch_10` |
 
 *Batch 01 and batch 02 are historical import labels; use the live Supabase migration history as the source of truth for exact applied versions.*
 
