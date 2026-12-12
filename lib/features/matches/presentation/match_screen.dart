@@ -686,14 +686,14 @@ class _MatchScreenState extends State<MatchScreen> {
           Expanded(child: Column(children: [
             Text('${team['clan_a_name']} [${team['clan_a_tag']}]',
               textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11)),
-            Text('${aPlayers.length} بازیکن', style: const TextStyle(color: AppTheme.textMuted, fontSize: 9)),
+            Text('${_fa(aPlayers.length)} بازیکن', style: const TextStyle(color: AppTheme.textMuted, fontSize: 9)),
           ])),
-          Text('${aScore.toString()} : ${bScore.toString()}',
+          Text('${_fa(aScore)} : ${_fa(bScore)}',
             style: const TextStyle(color: Color(0xFFFFD166), fontWeight: FontWeight.w900, fontSize: 20)),
           Expanded(child: Column(children: [
             Text('${team['clan_b_name']} [${team['clan_b_tag']}]',
               textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11)),
-            Text('${bPlayers.length} بازیکن', style: const TextStyle(color: AppTheme.textMuted, fontSize: 9)),
+            Text('${_fa(bPlayers.length)} بازیکن', style: const TextStyle(color: AppTheme.textMuted, fontSize: 9)),
           ])),
         ]),
         if (_data?['status'] == 'completed') ...[
