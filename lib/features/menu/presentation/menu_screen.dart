@@ -16,6 +16,10 @@ class _MenuScreenState extends State<MenuScreen> {
   bool _isQuestionAdmin = false;
   bool _isMatchModerator = false;
   bool _checkingAccess = true;
+  int _unreadMessages = 0;
+  int _unreadNotifications = 0;
+  bool _loadingCounts = true;
+  RealtimeChannel? _countsChannel;
 
   SupabaseClient get _client => Supabase.instance.client;
 
@@ -23,6 +27,93 @@ class _MenuScreenState extends State<MenuScreen> {
   void initState() {
     super.initState();
     _checkAccess();
+    _loadUnreadCounts();
+    _countsChannel = _client
+        .channel('menu-unread-counts')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'notifications',
+          callback: (_) => _loadUnreadCounts(),
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'messages',
+          callback: (_) => _loadUnreadCounts(),
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.update,
+          schema: 'public',
+          table: 'conversation_members',
+          callback: (_) => _loadUnreadCounts(),
+        )
+        .subscribe();
+  }
+
+  @override
+  void dispose() {
+    final channel = _countsChannel;
+    if (channel != null) _client.removeChannel(channel);
+    super.dispose();
+  }
+
+  Future<void> _loadUnreadCounts() async {
+    final user = _client.auth.currentUser;
+    if (user == null) return;
+    try {
+      final notificationRows = await _client
+          .from('notifications')
+          .select('id')
+          .eq('user_id', user.id)
+          .eq('is_read', false)
+          .limit(1000);
+      final conversations = await _client
+          .from('conversations')
+          .select('id')
+          .eq('kind', 'direct')
+          .order('created_at', ascending: false)
+          .limit(100);
+      final ids = List<Map<String, dynamic>>.from(conversations)
+          .map((row) => row['id'] as String)
+          .toList();
+      var unreadMessages = 0;
+      if (ids.isNotEmpty) {
+        final members = await _client
+            .from('conversation_members')
+            .select('conversation_id, last_read_at')
+            .eq('user_id', user.id)
+            .inFilter('conversation_id', ids);
+        final readAtByConversation = <String, DateTime>{};
+        for (final row in List<Map<String, dynamic>>.from(members)) {
+          final raw = row['last_read_at'];
+          readAtByConversation[row['conversation_id'] as String] = raw == null
+              ? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true)
+              : DateTime.parse(raw.toString()).toUtc();
+        }
+        final messageRows = await _client
+            .from('messages')
+            .select('conversation_id, sender_id, created_at')
+            .inFilter('conversation_id', ids)
+            .order('created_at', ascending: false)
+            .limit(1000);
+        for (final row in List<Map<String, dynamic>>.from(messageRows)) {
+          if (row['sender_id'] == user.id) continue;
+          final readAt = readAtByConversation[row['conversation_id'] as String];
+          final createdAt = DateTime.parse(row['created_at'].toString()).toUtc();
+          if (readAt == null || createdAt.isAfter(readAt)) unreadMessages++;
+        }
+      }
+      if (!mounted) return;
+      setState(() {
+        _unreadNotifications = List<Map<String, dynamic>>.from(notificationRows).length;
+        _unreadMessages = unreadMessages;
+        _loadingCounts = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loadingCounts = false);
+    }
   }
 
   Future<void> _checkAccess() async {
@@ -98,9 +189,9 @@ class _MenuScreenState extends State<MenuScreen> {
             items: [
               _MenuItem(Icons.account_circle_outlined, 'پروفایل بازیکن', 'اطلاعات و آمار حساب', () => context.push('/profile')),
               _MenuItem(Icons.people_alt_outlined, 'جامعه بازیکنان', 'جست‌وجو و مدیریت دوستان', () => context.push('/social')),
-              _MenuItem(Icons.chat_bubble_outline_rounded, 'گفتگوها', 'پیام‌های خصوصی و گفتگوها', () => context.push('/chats')),
+              _MenuItem(Icons.chat_bubble_outline_rounded, 'گفتگوها', 'پیام‌های خصوصی و گفتگوها', () => context.push('/chats'), badge: _loadingCounts ? null : _unreadMessages),
               _MenuItem(Icons.sports_esports_rounded, 'دعوت‌های مسابقه', 'درخواست‌های دوئل دوستان', () => context.push('/match-invitations')),
-              _MenuItem(Icons.notifications_none_rounded, 'اعلان‌ها', 'رویدادها و پیام‌های جدید', () => context.push('/notifications')),
+              _MenuItem(Icons.notifications_none_rounded, 'اعلان‌ها', 'رویدادها و پیام‌های جدید', () => context.push('/notifications'), badge: _loadingCounts ? null : _unreadNotifications),
             ],
           ),
           const SizedBox(height: 18),
@@ -179,11 +270,12 @@ class _MenuSection extends StatelessWidget {
 }
 
 class _MenuItem extends StatelessWidget {
-  const _MenuItem(this.icon, this.title, this.subtitle, this.onTap);
+  const _MenuItem(this.icon, this.title, this.subtitle, this.onTap, {this.badge});
   final IconData icon;
   final String title;
   final String subtitle;
   final VoidCallback? onTap;
+  final int? badge;
 
   @override
   Widget build(BuildContext context) => ListTile(
@@ -200,6 +292,33 @@ class _MenuItem extends StatelessWidget {
     ),
     title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
     subtitle: Text(subtitle, style: const TextStyle(color: AppTheme.textMuted, fontSize: 11)),
-    trailing: const Icon(Icons.chevron_left_rounded, size: 20, color: AppTheme.textMuted),
+    trailing: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (badge != null && badge! > 0) ...[
+          Container(
+            constraints: const BoxConstraints(minWidth: 22),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+            decoration: BoxDecoration(color: AppTheme.primary, borderRadius: BorderRadius.circular(20)),
+            child: Text(
+              badge! > 99 ? '۹۹+' : _persianDigits(badge!),
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+            ),
+          ),
+          const SizedBox(width: 8),
+        ],
+        const Icon(Icons.chevron_left_rounded, size: 20, color: AppTheme.textMuted),
+      ],
+    ),
   );
+}
+
+String _persianDigits(int value) {
+  const latin = '0123456789';
+  const persian = '۰۱۲۳۴۵۶۷۸۹';
+  return value.toString().split('').map((char) {
+    final index = latin.indexOf(char);
+    return index < 0 ? char : persian[index];
+  }).join();
 }
