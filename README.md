@@ -77,3 +77,10 @@ The app initializes Supabase when both values are provided. Email/password sign-
 ### Ranked match integrity
 
 Quiz Arena records server-side integrity signals for repeated ranked opponents, suspiciously consistent results, unusually fast correct answers, unanswered-question patterns, and long presence gaps. Players can report match participants after a completed game. Moderators review signals and reports in the in-app Match Integrity panel and may apply or revoke temporary ranked-only restrictions. Detection signals are not treated as automatic proof of cheating, and no automatic ban is issued.
+
+
+### Appeals and disciplinary history
+
+Players can open the **Discipline history and appeal** screen from their profile to review current and past ranked-match restrictions, their reason and expiry, and the status or decision notes for an appeal. One appeal can be submitted per restriction while it is active. The appeal includes a required explanation and optional supporting evidence.
+
+Moderators review pending appeals in the Match Integrity panel. They can move an appeal into review, accept it, or reject it, with a recorded decision note. Accepting an appeal immediately revokes the linked ranked-only restriction. Final decisions cannot be overwritten through the appeal RPC. Casual friend matches and private group battles remain unaffected by ranked restrictions.
