@@ -1,0 +1,338 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../core/theme/app_theme.dart';
+
+class ClansScreen extends StatefulWidget {
+  const ClansScreen({super.key});
+  @override
+  State<ClansScreen> createState() => _ClansScreenState();
+}
+
+class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStateMixin {
+  final _db = Supabase.instance.client;
+  late final TabController _tabs;
+  Map<String, dynamic> _hub = {};
+  List<Map<String, dynamic>> _results = [];
+  final _search = TextEditingController();
+  bool _loading = true;
+  bool _searching = false;
+  final Set<String> _busy = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _tabs = TabController(length: 3, vsync: this);
+    _load();
+    _searchClans('');
+  }
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    _search.dispose();
+    super.dispose();
+  }
+
+  String _fa(Object? value) {
+    const en = '0123456789';
+    const fa = '۰۱۲۳۴۵۶۷۸۹';
+    return (value?.toString() ?? '۰').split('').map((c) {
+      final i = en.indexOf(c);
+      return i < 0 ? c : fa[i];
+    }).join();
+  }
+
+  List<Map<String, dynamic>> _rows(Object? value) =>
+      value is List ? value.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList() : [];
+
+  Future<void> _load() async {
+    if (mounted) setState(() => _loading = true);
+    try {
+      final value = await _db.rpc('get_clan_hub');
+      if (mounted) setState(() => _hub = value is Map ? Map<String, dynamic>.from(value) : {});
+    } catch (_) {
+      if (mounted) _toast('دریافت اطلاعات کلن‌ها ناموفق بود.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _searchClans(String query) async {
+    if (mounted) setState(() => _searching = true);
+    try {
+      final value = await _db.rpc('search_clans', params: {'p_query': query.trim()});
+      if (mounted) setState(() => _results = _rows(value));
+    } catch (_) {
+      if (mounted) _toast('جست‌وجوی کلن‌ها انجام نشد.');
+    } finally {
+      if (mounted) setState(() => _searching = false);
+    }
+  }
+
+  void _toast(String value) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
+  }
+
+  Future<void> _act(String key, Future<void> Function() action, {String? success}) async {
+    if (_busy.contains(key)) return;
+    setState(() => _busy.add(key));
+    try {
+      await action();
+      if (success != null) _toast(success);
+      await _load();
+      await _searchClans(_search.text);
+    } catch (e) {
+      final raw = e.toString().toLowerCase();
+      final message = raw.contains('already belong') || raw.contains('current clan')
+          ? 'ابتدا باید از کلن فعلی خارج شوی.'
+          : raw.contains('full') ? 'ظرفیت کلن تکمیل است.'
+          : raw.contains('invite-only') ? 'این کلن فقط با دعوت عضو می‌پذیرد.'
+          : raw.contains('insufficient') ? 'موجودی کافی نیست.'
+          : 'عملیات انجام نشد. شرایط و دسترسی خود را بررسی کن.';
+      _toast(message);
+    } finally {
+      if (mounted) setState(() => _busy.remove(key));
+    }
+  }
+
+  Future<void> _createClan() async {
+    final name = TextEditingController();
+    final tag = TextEditingController();
+    final description = TextEditingController();
+    var open = true;
+    final ok = await showDialog<bool>(context: context, builder: (dialogContext) => StatefulBuilder(
+      builder: (context, setDialog) => AlertDialog(
+        title: const Text('ساخت کلن جدید'),
+        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: name, maxLength: 24, decoration: const InputDecoration(labelText: 'نام کلن')),
+          TextField(controller: tag, maxLength: 5, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: 'تگ کلن، ۳ تا ۵ حرف یا عدد')),
+          TextField(controller: description, maxLength: 240, maxLines: 3, decoration: const InputDecoration(labelText: 'معرفی کلن')),
+          SwitchListTile(value: open, onChanged: (v) => setDialog(() => open = v), title: const Text('پذیرش درخواست عضویت'), contentPadding: EdgeInsets.zero),
+        ])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('انصراف')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('ساخت کلن')),
+        ],
+      ),
+    ));
+    if (ok == true) {
+      await _act('create', () async {
+        await _db.rpc('create_clan', params: {
+          'p_name': name.text.trim(), 'p_tag': tag.text.trim().toUpperCase(),
+          'p_description': description.text.trim(), 'p_is_open': open,
+        });
+      }, success: 'کلن با موفقیت ساخته شد.');
+    }
+    name.dispose(); tag.dispose(); description.dispose();
+  }
+
+  Future<void> _challenge(Map<String, dynamic> clan) async {
+    await _act('challenge-${clan['id']}', () async {
+      await _db.rpc('create_clan_challenge', params: {'p_opponent_clan_id': clan['id']});
+    }, success: 'درخواست رقابت برای کلن ارسال شد.');
+  }
+
+  Map<String, dynamic>? get _myClan => _hub['my_clan'] is Map ? Map<String, dynamic>.from(_hub['my_clan']) : null;
+  bool get _canManage => ['leader', 'officer'].contains(_myClan?['role']);
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('کلن‌ها و رقابت تیمی'),
+        actions: [IconButton(onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh_rounded))],
+        bottom: TabBar(controller: _tabs, tabs: const [
+          Tab(icon: Icon(Icons.shield_rounded), text: 'کلن من'),
+          Tab(icon: Icon(Icons.explore_rounded), text: 'کشف کلن‌ها'),
+          Tab(icon: Icon(Icons.leaderboard_rounded), text: 'رتبه‌بندی'),
+        ]),
+      ),
+      body: _loading && _hub.isEmpty
+          ? const Center(child: CircularProgressIndicator())
+          : TabBarView(controller: _tabs, children: [_myClanTab(), _discoverTab(), _leaderboardTab()]),
+    );
+  }
+
+  Widget _myClanTab() {
+    final clan = _myClan;
+    if (clan == null) {
+      return ListView(padding: const EdgeInsets.all(18), children: [
+        _hero('تنها بازی نکن؛ با قدرت یک تیم بجنگ.', 'کلن بساز، دوستانت را جمع کن و امتیازهای رقابتی کسب کن.', Icons.groups_rounded),
+        const SizedBox(height: 18),
+        _actionCard('ساخت کلن', 'نام و تگ اختصاصی خودت را انتخاب کن.', Icons.add_moderator_rounded, _createClan),
+        const SizedBox(height: 10),
+        _actionCard('پیوستن به کلن', 'از بخش کشف کلن‌ها درخواست عضویت بفرست.', Icons.travel_explore_rounded, () => _tabs.animateTo(1)),
+      ]);
+    }
+    final members = _rows(_hub['members']);
+    final requests = _rows(_hub['join_requests']);
+    final challenges = _rows(_hub['challenges']);
+    return RefreshIndicator(onRefresh: _load, child: ListView(padding: const EdgeInsets.all(16), children: [
+      _clanHero(clan),
+      const SizedBox(height: 14),
+      Row(children: [
+        Expanded(child: _metric('امتیاز این هفته', _fa(clan['week_points']), Icons.bolt_rounded)),
+        const SizedBox(width: 8),
+        Expanded(child: _metric('بردهای اعضا', _fa(clan['week_wins']), Icons.emoji_events_rounded)),
+        const SizedBox(width: 8),
+        Expanded(child: _metric('مسابقه‌ها', _fa(clan['week_matches']), Icons.sports_esports_rounded)),
+      ]),
+      const SizedBox(height: 18),
+      _sectionTitle('اعضای کلن', '${_fa(members.length)} / ${_fa(clan['member_limit'])}'),
+      ...members.map(_memberTile),
+      if (_canManage && requests.isNotEmpty) ...[
+        const SizedBox(height: 18),
+        _sectionTitle('درخواست‌های عضویت', _fa(requests.length)),
+        ...requests.map(_requestTile),
+      ],
+      const SizedBox(height: 18),
+      _sectionTitle('نبردهای بین کلنی', _fa(challenges.length)),
+      if (challenges.isEmpty) const _EmptyHint('هنوز رقابت کلنی ثبت نشده است. از بخش کشف کلن‌ها یک رقیب انتخاب کن.'),
+      ...challenges.map(_challengeTile),
+      const SizedBox(height: 18),
+      if (_myClan?['role'] == 'leader')
+        OutlinedButton.icon(onPressed: _transferLeadership, icon: const Icon(Icons.swap_horiz_rounded), label: const Text('انتقال رهبری کلن')),
+      OutlinedButton.icon(onPressed: _leaveClan, icon: const Icon(Icons.logout_rounded), label: const Text('خروج از کلن')),
+    ]));
+  }
+
+  Widget _discoverTab() => Column(children: [
+    Padding(padding: const EdgeInsets.fromLTRB(16, 14, 16, 8), child: TextField(
+      controller: _search, onChanged: (v) => _searchClans(v),
+      decoration: InputDecoration(hintText: 'جست‌وجوی نام یا تگ کلن', prefixIcon: const Icon(Icons.search_rounded), suffixIcon: _searching ? const Padding(padding: EdgeInsets.all(12), child: SizedBox(width: 18,height:18,child:CircularProgressIndicator(strokeWidth:2))) : null),
+    )),
+    Expanded(child: RefreshIndicator(onRefresh: () => _searchClans(_search.text), child: ListView(padding: const EdgeInsets.fromLTRB(16, 6, 16, 18), children: [
+      _actionCard('ساخت کلن جدید', 'یک جامعه رقابتی برای بازیکنانت بساز.', Icons.add_circle_outline_rounded, _createClan),
+      const SizedBox(height: 10),
+      if (_results.isEmpty) const _EmptyHint('کلنی با این مشخصات پیدا نشد.'),
+      ..._results.map(_discoverCard),
+    ]))),
+  ]);
+
+  Widget _leaderboardTab() {
+    final rows = _rows(_hub['leaderboard']);
+    return RefreshIndicator(onRefresh: _load, child: ListView(padding: const EdgeInsets.all(16), children: [
+      _hero('قدرت واقعی در اتحاد است.', 'امتیاز هفتگی کلن‌ها از عملکرد اعضا در دوئل‌های رتبه‌دار محاسبه می‌شود.', Icons.military_tech_rounded),
+      const SizedBox(height: 14),
+      if (rows.isEmpty) const _EmptyHint('هنوز امتیازی برای جدول ثبت نشده است.'),
+      ...rows.asMap().entries.map((entry) => _leaderRow(entry.key + 1, entry.value)),
+    ]));
+  }
+
+  Widget _clanHero(Map<String, dynamic> clan) => Container(
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(22),
+      gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF59438F), Color(0xFF25233F), Color(0xFF171D30)]),
+      border: Border.all(color: AppTheme.accent.withValues(alpha: .28)),
+    ),
+    child: Row(children: [
+      Container(width: 58,height:58,alignment:Alignment.center,decoration:BoxDecoration(color:const Color(0xFFFFD166).withValues(alpha:.15),borderRadius:BorderRadius.circular(18),border:Border.all(color:const Color(0xFFFFD166).withValues(alpha:.4))),child:Text(clan['tag'].toString(),style:const TextStyle(color:Color(0xFFFFD166),fontWeight:FontWeight.w900,fontSize:16))),
+      const SizedBox(width: 13),
+      Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text(clan['name'].toString(),style:const TextStyle(fontWeight:FontWeight.w900,fontSize:19)),
+        const SizedBox(height:3),
+        Text('نقش شما: ${_role(clan['role'])}',style:const TextStyle(color:AppTheme.textMuted,fontSize:11)),
+        if ((clan['description']??'').toString().isNotEmpty) Text(clan['description'].toString(),maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(color:AppTheme.textMuted,fontSize:10)),
+      ])),
+    ]),
+  );
+
+  Widget _memberTile(Map<String, dynamic> m) => Card(
+    margin: const EdgeInsets.only(bottom: 7),
+    child: ListTile(
+      leading: CircleAvatar(backgroundColor: AppTheme.primary.withValues(alpha:.2),child: Text((m['display_name']??m['username']??'؟').toString().characters.first.toUpperCase())),
+      title: Text((m['display_name']??m['username']??'بازیکن').toString(),style:const TextStyle(fontWeight:FontWeight.w700,fontSize:13)),
+      subtitle: Text('@${m['username']??''}  •  سطح ${_fa(m['level'])}',style:const TextStyle(color:AppTheme.textMuted,fontSize:10)),
+      trailing: Text(_role(m['role']),style:const TextStyle(color:AppTheme.accent,fontSize:10,fontWeight:FontWeight.bold)),
+    ),
+  );
+
+  Widget _requestTile(Map<String, dynamic> r) => Card(
+    margin: const EdgeInsets.only(bottom: 7),
+    child: ListTile(
+      title: Text((r['display_name']??r['username']??'بازیکن').toString(),style:const TextStyle(fontSize:12,fontWeight:FontWeight.bold)),
+      subtitle: Text('@${r['username']??''}',style:const TextStyle(color:AppTheme.textMuted,fontSize:10)),
+      trailing: Wrap(spacing:4,children:[
+        IconButton(onPressed:()=>_act('approve-${r['id']}',()async{await _db.rpc('review_clan_join_request',params:{'p_request_id':r['id'],'p_approve':true});},success:'عضویت پذیرفته شد.'),icon:const Icon(Icons.check_circle,color:Color(0xFF61D7A1))),
+        IconButton(onPressed:()=>_act('reject-${r['id']}',()async{await _db.rpc('review_clan_join_request',params:{'p_request_id':r['id'],'p_approve':false});},success:'درخواست رد شد.'),icon:const Icon(Icons.cancel_outlined,color:Color(0xFFE78383))),
+      ]),
+    ),
+  );
+
+  Widget _challengeTile(Map<String, dynamic> c) {
+    final myId = _myClan?['id']?.toString();
+    final incoming = c['opponent_clan_id']?.toString()==myId && c['status']=='pending';
+    final myScore = (c['my_score'] as num?)?.toInt()??0;
+    final otherScore = (c['opponent_score'] as num?)?.toInt()??0;
+    return Card(margin:const EdgeInsets.only(bottom:9),child:Padding(padding:const EdgeInsets.all(13),child:Column(children:[
+      Row(children:[Expanded(child:Text('${c['challenger_name']} [${c['challenger_tag']}]',textAlign:TextAlign.center,style:const TextStyle(fontSize:11,fontWeight:FontWeight.bold))),const Text('VS',style:TextStyle(color:AppTheme.accent,fontWeight:FontWeight.w900)),Expanded(child:Text('${c['opponent_name']} [${c['opponent_tag']}]',textAlign:TextAlign.center,style:const TextStyle(fontSize:11,fontWeight:FontWeight.bold)))]),
+      const SizedBox(height:8),
+      Text(incoming?'درخواست رقابت دریافت شده':c['status']=='active'?'رقابت هفتگی فعال':'وضعیت: ${c['status']}',style:const TextStyle(color:AppTheme.textMuted,fontSize:10)),
+      if(c['status']=='active'||c['status']=='finished') Padding(padding:const EdgeInsets.only(top:8),child:Text('${_fa(myScore)}  :  ${_fa(otherScore)} امتیاز',style:const TextStyle(color:Color(0xFFFFD166),fontWeight:FontWeight.w900,fontSize:18))),
+      if(incoming) Row(children:[
+        Expanded(child:OutlinedButton(onPressed:()=>_act('decline-${c['id']}',()async{await _db.rpc('respond_clan_challenge',params:{'p_challenge_id':c['id'],'p_accept':false});}),child:const Text('رد'))),
+        const SizedBox(width:8),
+        Expanded(child:FilledButton(onPressed:()=>_act('accept-${c['id']}',()async{await _db.rpc('respond_clan_challenge',params:{'p_challenge_id':c['id'],'p_accept':true});},success:'رقابت ۷ روزه آغاز شد.'),child:const Text('پذیرش رقابت'))),
+      ]),
+    ])));
+  }
+
+  Widget _discoverCard(Map<String, dynamic> c) {
+    final joined = c['requested']==true;
+    final inClan = _myClan!=null;
+    return Card(margin:const EdgeInsets.only(bottom:9),child:Padding(padding:const EdgeInsets.all(13),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Row(children:[
+        Container(width:43,height:43,alignment:Alignment.center,decoration:BoxDecoration(color:AppTheme.primary.withValues(alpha:.2),borderRadius:BorderRadius.circular(13)),child:Text(c['tag'].toString(),style:const TextStyle(color:AppTheme.accent,fontWeight:FontWeight.w900,fontSize:11))),
+        const SizedBox(width:10),
+        Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(c['name'].toString(),style:const TextStyle(fontWeight:FontWeight.w800,fontSize:14)),Text('${_fa(c['member_count'])} / ${_fa(c['member_limit'])} عضو  •  ${_fa(c['week_points'])} امتیاز هفتگی',style:const TextStyle(color:AppTheme.textMuted,fontSize:10))])),
+        if(c['is_open']==true&&!inClan) FilledButton.tonal(onPressed:joined?null:()=>_act('join-${c['id']}',()async{await _db.rpc('request_clan_join',params:{'p_clan_id':c['id']});},success:'درخواست عضویت ارسال شد.'),child:Text(joined?'در انتظار':'درخواست عضویت',style:const TextStyle(fontSize:10))),
+      ]),
+      if((c['description']??'').toString().isNotEmpty) Padding(padding:const EdgeInsets.only(top:8),child:Text(c['description'].toString(),style:const TextStyle(color:AppTheme.textMuted,fontSize:11))),
+      if(_canManage&&!inClan) Align(alignment:AlignmentDirectional.centerEnd,child:TextButton.icon(onPressed:()=>_challenge(c),icon:const Icon(Icons.sports_kabaddi_rounded,size:17),label:const Text('دعوت به رقابت کلنی'))),
+    ])));
+  }
+
+  Widget _leaderRow(int rank,Map<String,dynamic> c) => Card(margin:const EdgeInsets.only(bottom:8),child:ListTile(
+    leading:Container(width:38,height:38,alignment:Alignment.center,decoration:BoxDecoration(color:rank==1?const Color(0xFFFFD166).withValues(alpha:.2):AppTheme.primary.withValues(alpha:.16),borderRadius:BorderRadius.circular(12)),child:Text(_fa(rank),style:TextStyle(color:rank==1?const Color(0xFFFFD166):AppTheme.accent,fontWeight:FontWeight.w900))),
+    title:Text('${c['name']}  [${c['tag']}]',style:const TextStyle(fontWeight:FontWeight.bold,fontSize:13)),
+    subtitle:Text('${_fa(c['members'])} عضو  •  ${_fa(c['wins'])} برد از ${_fa(c['matches'])} مسابقه',style:const TextStyle(color:AppTheme.textMuted,fontSize:10)),
+    trailing:Column(mainAxisAlignment:MainAxisAlignment.center,children:[Text(_fa(c['points']),style:const TextStyle(color:Color(0xFFFFD166),fontWeight:FontWeight.w900,fontSize:17)),const Text('امتیاز',style:TextStyle(color:AppTheme.textMuted,fontSize:9))]),
+  ));
+
+  Widget _hero(String title,String subtitle,IconData icon)=>Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(borderRadius:BorderRadius.circular(21),gradient:const LinearGradient(colors:[Color(0xFF49366F),Color(0xFF22243D)])),child:Row(children:[Icon(icon,color:const Color(0xFFFFD166),size:34),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(fontWeight:FontWeight.w900,fontSize:15)),const SizedBox(height:5),Text(subtitle,style:const TextStyle(color:AppTheme.textMuted,fontSize:11,height:1.5))]))]));
+  Widget _metric(String label,String value,IconData icon)=>Container(padding:const EdgeInsets.symmetric(vertical:12,horizontal:8),decoration:BoxDecoration(color:AppTheme.surface,borderRadius:BorderRadius.circular(15),border:Border.all(color:AppTheme.primary.withValues(alpha:.25))),child:Column(children:[Icon(icon,color:AppTheme.accent,size:19),const SizedBox(height:5),Text(value,style:const TextStyle(fontWeight:FontWeight.w900,fontSize:17)),Text(label,textAlign:TextAlign.center,style:const TextStyle(color:AppTheme.textMuted,fontSize:9))]));
+  Widget _sectionTitle(String title,String trailing)=>Padding(padding:const EdgeInsets.only(bottom:9),child:Row(children:[Text(title,style:const TextStyle(fontWeight:FontWeight.w900,fontSize:15)),const Spacer(),Text(trailing,style:const TextStyle(color:AppTheme.accent,fontSize:11))]));
+  Widget _actionCard(String title,String subtitle,IconData icon,VoidCallback action)=>Card(child:ListTile(onTap:action,leading:Icon(icon,color:AppTheme.accent,size:27),title:Text(title,style:const TextStyle(fontWeight:FontWeight.bold)),subtitle:Text(subtitle,style:const TextStyle(color:AppTheme.textMuted,fontSize:11)),trailing:const Icon(Icons.chevron_left_rounded)));
+  String _role(Object? role)=>switch(role){'leader'=>'رهبر کلن','officer'=>'افسر','member'=>'عضو',_=>'بازیکن'};
+
+  Future<void> _leaveClan() async {
+    if (_myClan?['role']=='leader' && _rows(_hub['members']).length>1) {
+      _toast('ابتدا رهبری را به یکی از اعضا منتقل کن.');
+      return;
+    }
+    await _act('leave',()async{await _db.rpc('leave_clan');},success:'از کلن خارج شدی.');
+  }
+
+  Future<void> _transferLeadership() async {
+    final members=_rows(_hub['members']).where((m)=>m['role']!='leader').toList();
+    if(members.isEmpty){_toast('عضو دیگری برای انتقال رهبری وجود ندارد.');return;}
+    String? selected=members.first['user_id']?.toString();
+    final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setDialog)=>AlertDialog(
+      title:const Text('انتقال رهبری'),
+      content:DropdownButtonFormField<String>(value:selected,items:members.map((m)=>DropdownMenuItem(value:m['user_id'].toString(),child:Text((m['display_name']??m['username']).toString()))).toList(),onChanged:(v)=>setDialog(()=>selected=v)),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('انصراف')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('انتقال'))],
+    )));
+    if(ok==true&&selected!=null){await _act('transfer',()async{await _db.rpc('transfer_clan_leadership',params:{'p_user_id':selected});},success:'رهبری کلن منتقل شد.');}
+  }
+}
+
+class _EmptyHint extends StatelessWidget {
+ const _EmptyHint(this.text);
+ final String text;
+ @override Widget build(BuildContext context)=>Container(padding:const EdgeInsets.all(22),decoration:BoxDecoration(color:AppTheme.surface,borderRadius:BorderRadius.circular(16)),child:Text(text,textAlign:TextAlign.center,style:const TextStyle(color:AppTheme.textMuted,fontSize:11)));
+}
