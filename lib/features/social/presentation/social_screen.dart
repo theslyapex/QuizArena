@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../store/presentation/premium_profile_frame.dart';
 
 class SocialScreen extends StatefulWidget {
   const SocialScreen({super.key});
@@ -25,6 +26,7 @@ class _SocialScreenState extends State<SocialScreen>
   List<Map<String, dynamic>> _outgoing = [];
   List<Map<String, dynamic>> _searchResults = [];
   Set<String> _onlineUsers = {};
+  final Map<String, String?> _profileFrames = {};
   bool _loading = true;
   bool _searching = false;
   bool _busy = false;
@@ -131,6 +133,19 @@ class _SocialScreenState extends State<SocialScreen>
         for (final profile in profiles) profile['user_id'] as String: profile
       };
 
+      final frameResults = await Future.wait(ids.map((id) async {
+        try {
+          final cosmetics = await _client.rpc('get_public_player_cosmetics',
+              params: {'p_user_id': id});
+          return MapEntry(id, (cosmetics as Map)['profile_frame_key']?.toString());
+        } catch (_) {
+          return MapEntry<String, String?>(id, null);
+        }
+      }));
+      _profileFrames
+        ..clear()
+        ..addEntries(frameResults);
+
       List<Map<String, dynamic>> attachProfiles(
         List<Map<String, dynamic>> source,
       ) {
@@ -182,9 +197,21 @@ class _SocialScreenState extends State<SocialScreen>
           .order('username')
           .limit(20);
 
+      final searchPlayers = List<Map<String, dynamic>>.from(rows);
+      final searchFrames = await Future.wait(searchPlayers.map((player) async {
+        final id = player['user_id']?.toString() ?? '';
+        try {
+          final cosmetics = await _client.rpc('get_public_player_cosmetics',
+              params: {'p_user_id': id});
+          return MapEntry(id, (cosmetics as Map)['profile_frame_key']?.toString());
+        } catch (_) {
+          return MapEntry<String, String?>(id, null);
+        }
+      }));
       if (!mounted) return;
       setState(() {
-        _searchResults = List<Map<String, dynamic>>.from(rows);
+        _profileFrames.addEntries(searchFrames);
+        _searchResults = searchPlayers;
         _searching = false;
       });
     } catch (_) {
@@ -368,13 +395,17 @@ class _SocialScreenState extends State<SocialScreen>
         : path.startsWith('http')
             ? path
             : _client.storage.from('avatars').getPublicUrl(path);
-    return CircleAvatar(
+    return PremiumProfileFrame(
+      frameKey: _profileFrames[player?['user_id']?.toString()],
+      size: size,
+      child: CircleAvatar(
       radius: size / 2,
       backgroundColor: AppTheme.primary.withValues(alpha: .2),
       backgroundImage: url == null ? null : NetworkImage(url),
       child: url == null
           ? const Icon(Icons.person_rounded, color: AppTheme.textPrimary)
           : null,
+      ),
     );
   }
 
