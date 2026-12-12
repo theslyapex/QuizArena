@@ -10,6 +10,7 @@ import '../features/profile/presentation/discipline_screen.dart';
 import '../features/profile/presentation/public_player_profile_screen.dart';
 import '../features/social/presentation/social_screen.dart';
 import '../features/social/presentation/clans_screen.dart';
+import '../features/social/presentation/clan_championship_screen.dart';
 import '../features/chat/presentation/chat_list_screen.dart';
 import '../features/chat/presentation/chat_screen.dart';
 import '../features/notifications/presentation/notifications_screen.dart';
@@ -78,6 +79,10 @@ class QuizArenaApp extends StatelessWidget {
       GoRoute(
         path: '/clans',
         builder: (context, state) => const ClansScreen(),
+      ),
+      GoRoute(
+        path: '/clan-championship',
+        builder: (context, state) => const ClanChampionshipScreen(),
       ),
       GoRoute(
         path: '/free-practice',
