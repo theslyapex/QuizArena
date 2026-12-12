@@ -121,41 +121,57 @@ class _BattleModeScreenState extends State<BattleModeScreen> {
           padding: const EdgeInsets.all(18),
           children: [
             Container(
-              padding: const EdgeInsets.all(22),
+              padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(24),
-                gradient: LinearGradient(
-                  begin: Alignment.topRight,
-                  end: Alignment.bottomLeft,
-                  colors: [
-                    const Color(0xFF16A78A).withValues(alpha: .28),
-                    AppTheme.primary.withValues(alpha: .12),
-                  ],
-                ),
-                border: Border.all(
-                  color: const Color(0xFF16A78A).withValues(alpha: .35),
-                ),
+                borderRadius: BorderRadius.circular(26),
+                gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+                  colors: [Color(0xFF174E55), Color(0xFF292653), Color(0xFF171E35)]),
+                border: Border.all(color: const Color(0xFF39D6AE).withValues(alpha: .35)),
+                boxShadow: [BoxShadow(color: const Color(0xFF16A78A).withValues(alpha: .12),
+                  blurRadius: 25, offset: const Offset(0, 9))],
               ),
-              child: const Column(
-                children: [
-                  Icon(Icons.groups_rounded,
-                      color: Color(0xFF39D6AE), size: 54),
-                  SizedBox(height: 12),
-                  Text(
-                    'همه در یک میدان',
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
-                  ),
-                  SizedBox(height: 8),
-                  Text(
-                    'اتاق بساز، دوستانت را دعوت کن و در یک رقابت هم‌زمان برای رتبه اول بجنگ.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: AppTheme.textMuted,
-                      height: 1.8,
-                    ),
-                  ),
-                ],
-              ),
+              child: Stack(children: [
+                Positioned(left: -12, top: -12,
+                  child: Icon(Icons.groups_rounded, size: 150,
+                    color: Colors.white.withValues(alpha: .045))),
+                Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Row(children: [
+                    Container(width: 54, height: 54,
+                      decoration: BoxDecoration(color: const Color(0xFF39D6AE).withValues(alpha: .15),
+                        borderRadius: BorderRadius.circular(17),
+                        border: Border.all(color: const Color(0xFF39D6AE).withValues(alpha: .4))),
+                      child: const Icon(Icons.groups_rounded, color: Color(0xFF39D6AE), size: 31)),
+                    const SizedBox(width: 12),
+                    const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('میدان نبرد گروهی', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                      SizedBox(height: 3),
+                      Text('رقابت زنده با دوستان', style: TextStyle(color: Color(0xFFB7C8D1), fontSize: 11)),
+                    ])),
+                    Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(color: const Color(0xFF39D6AE).withValues(alpha: .13),
+                        borderRadius: BorderRadius.circular(20)),
+                      child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(Icons.circle, color: Color(0xFF39D6AE), size: 7),
+                        SizedBox(width: 5),
+                        Text('آنلاین', style: TextStyle(color: Color(0xFF39D6AE), fontSize: 10, fontWeight: FontWeight.w800)),
+                      ])),
+                  ]),
+                  const SizedBox(height: 20),
+                  const Text('دوستانت را به چالش بکش!',
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, height: 1.5)),
+                  const SizedBox(height: 5),
+                  const Text('اتاق اختصاصی بساز، کد را به اشتراک بگذار و برای صدر جدول بجنگ.',
+                    style: TextStyle(color: Color(0xFFD0D2E5), fontSize: 12, height: 1.8)),
+                  const SizedBox(height: 17),
+                  Row(children: [
+                    _BattleInfoPill(icon: Icons.people_alt_rounded, text: '۳ تا ۸ بازیکن'),
+                    const SizedBox(width: 8),
+                    _BattleInfoPill(icon: Icons.quiz_rounded, text: '۱۰ سؤال'),
+                    const SizedBox(width: 8),
+                    _BattleInfoPill(icon: Icons.timer_rounded, text: '۱۵ ثانیه'),
+                  ]),
+                ]),
+              ]),
             ),
             const SizedBox(height: 22),
             Card(
@@ -307,4 +323,23 @@ class _BattleModeScreenState extends State<BattleModeScreen> {
       ),
     );
   }
+
+class _BattleInfoPill extends StatelessWidget {
+  const _BattleInfoPill({required this.icon, required this.text});
+  final IconData icon;
+  final String text;
+  @override
+  Widget build(BuildContext context) => Expanded(child: Container(
+    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 9),
+    decoration: BoxDecoration(color: Colors.white.withValues(alpha: .07),
+      borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white.withValues(alpha: .08))),
+    child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+      Icon(icon, size: 14, color: const Color(0xFF7CE3C9)),
+      const SizedBox(width: 5),
+      Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 9, color: Color(0xFFE0E5F0), fontWeight: FontWeight.w700))),
+    ]),
+  ));
+}
+
 }
