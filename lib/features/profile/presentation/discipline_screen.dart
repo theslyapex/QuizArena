@@ -146,7 +146,6 @@ class _DisciplineScreenState extends State<DisciplineScreen> {
     final active = _active(item);
     final appealId = item['appeal_id'];
     final appealStatus = item['appeal_status']?.toString();
-    final finalDecision = appealStatus == 'accepted' || appealStatus == 'rejected';
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
