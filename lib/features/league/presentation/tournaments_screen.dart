@@ -51,10 +51,11 @@ class _TournamentsScreenState extends State<TournamentsScreen>{
   ]));
  }
  Widget card(Map<String,dynamic> t){
-  final id=t['id'].toString();final cap=(t['capacity'] as num?)?.toInt()??8;final count=(t['participant_count'] as num?)?.toInt()??0;final status=t['status']?.toString()??'';final joined=t['joined']==true;final progress=(count/cap).clamp(0.0,1.0);
+  final id=t['id'].toString();final cap=(t['capacity'] as num?)?.toInt()??8;final count=(t['participant_count'] as num?)?.toInt()??0;final status=t['status']?.toString()??'';final joined=t['joined']==true;final fee=(t['entry_fee_coins'] as num?)?.toInt()??500;final progress=(count/cap).clamp(0.0,1.0);
   return Container(margin:const EdgeInsets.only(bottom:16),padding:const EdgeInsets.all(16),decoration:BoxDecoration(borderRadius:BorderRadius.circular(22),gradient:const LinearGradient(begin:Alignment.topRight,end:Alignment.bottomLeft,colors:[Color(0xFF49366F),Color(0xFF24243F),Color(0xFF191E31)]),border:Border.all(color:AppTheme.accent.withValues(alpha:.25))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
    Row(children:[const Icon(Icons.emoji_events_rounded,color:Color(0xFFFFD166),size:30),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(t['title_fa']?.toString()??'تورنمنت آرنا',style:const TextStyle(fontWeight:FontWeight.w900,fontSize:15)),Text(status=='registration'?'ثبت‌نام آزاد':status=='in_progress'?'در حال برگزاری':'پایان‌یافته',style:const TextStyle(color:AppTheme.accent,fontSize:10))])),Text(fa(cap)+' نفر',style:const TextStyle(color:AppTheme.textMuted,fontSize:10))]),
    const SizedBox(height:10),Text(t['description_fa']?.toString()??'',style:const TextStyle(color:AppTheme.textMuted,fontSize:11,height:1.5)),
+   const SizedBox(height:11),Container(width:double.infinity,padding:const EdgeInsets.symmetric(horizontal:11,vertical:9),decoration:BoxDecoration(color:const Color(0xFFFFD166).withValues(alpha:.10),borderRadius:BorderRadius.circular(12),border:Border.all(color:const Color(0xFFFFD166).withValues(alpha:.22))),child:Row(children:[const Icon(Icons.confirmation_number_rounded,color:Color(0xFFFFD166),size:17),const SizedBox(width:7),const Expanded(child:Text('هزینه ورود به تورنمنت',style:TextStyle(color:AppTheme.textMuted,fontSize:10))),Text(fa(fee)+' سکه',style:const TextStyle(color:Color(0xFFFFD166),fontWeight:FontWeight.w900,fontSize:12))])),
    const SizedBox(height:13),Row(children:[
     prize(fa(t['prize_coins'])+' سکه','قهرمان',Icons.monetization_on, const Color(0xFFFFD166)),
     const SizedBox(width:7),prize(fa(t['prize_gems'])+' الماس','قهرمان',Icons.diamond,const Color(0xFF79C8FF)),
@@ -62,7 +63,7 @@ class _TournamentsScreenState extends State<TournamentsScreen>{
    ]),
    const SizedBox(height:13),Row(children:[const Text('ظرفیت ثبت‌نام',style:TextStyle(color:AppTheme.textMuted,fontSize:10)),const Spacer(),Text(fa(count)+' از '+fa(cap),style:const TextStyle(color:AppTheme.accent,fontSize:10))]),
    const SizedBox(height:6),ClipRRect(borderRadius:BorderRadius.circular(20),child:LinearProgressIndicator(value:progress,minHeight:7,backgroundColor:Colors.white12,color:AppTheme.accent)),
-   if(status=='registration'&&!joined)Padding(padding:const EdgeInsets.only(top:12),child:SizedBox(width:double.infinity,child:FilledButton(onPressed:busy.contains(id)?null:()=>join(t),child:busy.contains(id)?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Text('ثبت‌نام در تورنمنت')))),
+   if(status=='registration'&&!joined)Padding(padding:const EdgeInsets.only(top:12),child:SizedBox(width:double.infinity,child:FilledButton(onPressed:busy.contains(id)?null:()=>join(t),child:busy.contains(id)?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):Text('ورود به تورنمنت، '+fa(fee)+' سکه')))),
    if(joined&&status=='registration')const Padding(padding:EdgeInsets.only(top:10),child:Text('ثبت‌نام انجام شده؛ منتظر تکمیل ظرفیت باش.',style:TextStyle(color:Color(0xFF64D7A2),fontSize:10))),
    if(status=='in_progress')const Padding(padding:EdgeInsets.only(top:10),child:Text('برای مسابقه‌های خودت از جدول پایین وارد بازی شو.',style:TextStyle(color:AppTheme.textMuted,fontSize:10))),
    bracket(t)
