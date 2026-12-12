@@ -25,14 +25,14 @@ The product target is **1,000 distinct, Persian-language, evidence-backed multip
 
 ## Current verified database snapshot
 
-- Total question records: 51
+- Total question records: 65
 - Published: 16 (the original space/science set)
-- Draft candidates: 35
-- Evidence rows: 56
+- Draft candidates: 49
+- Evidence rows: 70
 - Active top-level categories: 13
 - Option-set integrity check: 0 malformed sets; each question has four options and exactly one correct option.
 
-The 35 new candidates are not counted as reviewed or published. Their presence in the database confirms ingestion and structural checks, not final historical approval.
+The 49 new candidates are not counted as reviewed or published. Their presence in the database confirms ingestion and structural checks, not final historical approval.
 
 ## Research and review rules
 
@@ -70,3 +70,11 @@ The 35 new candidates are not counted as reviewed or published. Their presence i
 ## Current caution
 
 The first batches contain draft questions with evidence excerpts. They require a separate editorial review before publication. In particular, keep the 7 May 1945 Reims signing distinct from the 8 May 1945 Berlin instrument when asking about Germany's surrender, and distinguish an invention's patent date from its first practical use.
+
+
+### Third expansion — Elam and Median history
+
+- Added 14 more draft questions from the Encyclopaedia Iranica entries on Elam, pre-Islamic Iranian history and Achaemenid administration.
+- Topics include Susa, Proto-Elamite script, early Elamite dynasties, Puzur-Inshushinak, the fall of Ur, Ashurbanipal's campaign, first attestations of the Medes, Cyaxares and Nineveh, Astyages, Cambyses' conquest of Egypt, Neo-Elamite chronology, Susa as administrative capital and Imperial Aramaic.
+- Each question has a direct source URL and a short supporting excerpt.
+- Live database snapshot after this batch: 65 total records, 16 published, 49 drafts, 70 evidence rows, 13 active categories. Structural option check found zero malformed sets.
