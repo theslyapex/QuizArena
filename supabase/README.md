@@ -212,3 +212,8 @@ The progression engine is server-authoritative. Total XP is cumulative; the thre
 Completed duel and battle matches grant XP based on participation, correct answers, placement and battle-mode participation. Completed asynchronous friend challenges grant both participants XP. Claimed mission XP uses the same award routine, so all sources update the same XP ledger and level calculation.
 
 Milestone level rewards are automatically credited once at levels 5, 10, 20, 30, 50, 75 and 100. Reward amounts are 100, 250, 500, 800, 1,500, 2,500 and 5,000 coins respectively. Each XP award has a unique idempotency key and a private ledger record. The authenticated `get_progression_overview` RPC returns the player's total XP, current-level progress, next-level threshold, milestone rewards and the latest 20 XP ledger entries.
+
+
+## Ranked and casual match separation
+
+Seasonal league points are earned only through explicit ranked quick matchmaking. The `matches.is_ranked` flag defaults to false and is set to true only by the server-side quick matchmaking queue. Friend-invitation duels and private battle rooms remain casual and cannot be used to farm seasonal league points. Asynchronous friend challenges continue to grant their existing XP and mission progress, but no longer award seasonal league points or receive a season-bound expiry. Ranked duel scoring is 3 points for a win, 1 for a draw and 0 for a loss. The league screen and quick-match entry clearly explain this distinction.
