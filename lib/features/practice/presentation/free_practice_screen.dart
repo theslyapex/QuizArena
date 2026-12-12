@@ -17,12 +17,14 @@ class _FreePracticeScreenState extends State<FreePracticeScreen> {
   String? _selectedCategoryId;
   String? _sessionId;
   List<Map<String, dynamic>> _questions = [];
+  final List<Map<String, dynamic>> _answerReviews = [];
   Map<String, dynamic>? _feedback;
   String? _selectedOptionId;
   int _questionCount = 10;
   int _index = 0;
   bool _loading = true;
   bool _busy = false;
+  bool _showReview = false;
   String? _error;
   DateTime? _questionStartedAt;
 
@@ -71,6 +73,8 @@ class _FreePracticeScreenState extends State<FreePracticeScreen> {
       setState(() {
         _sessionId = data['session_id'].toString();
         _questions = questions;
+        _answerReviews.clear();
+        _showReview = false;
         _index = 0;
         _feedback = null;
         _selectedOptionId = null;
@@ -106,8 +110,14 @@ class _FreePracticeScreenState extends State<FreePracticeScreen> {
         'p_response_time_ms': elapsed.clamp(0, 300000).toInt(),
       });
       if (!mounted) return;
+      final feedback = Map<String, dynamic>.from(raw as Map);
       setState(() {
-        _feedback = Map<String, dynamic>.from(raw as Map);
+        _feedback = feedback;
+        _answerReviews.add({
+          'question': Map<String, dynamic>.from(question),
+          'selected_option_id': optionId,
+          'feedback': feedback,
+        });
         _busy = false;
       });
     } catch (_) {
@@ -163,6 +173,8 @@ class _FreePracticeScreenState extends State<FreePracticeScreen> {
     setState(() {
       _sessionId = null;
       _questions = [];
+      _answerReviews.clear();
+      _showReview = false;
       _feedback = null;
       _selectedOptionId = null;
       _result = null;
@@ -206,11 +218,13 @@ class _FreePracticeScreenState extends State<FreePracticeScreen> {
       body: SafeArea(
         child: _loading && _overview == null
             ? const Center(child: CircularProgressIndicator())
-            : _result != null
-                ? _buildResult()
-                : inSession
-                    ? _buildQuestion()
-                    : _buildLobby(),
+            : _showReview
+                ? _buildAnswerReview()
+                : _result != null
+                    ? _buildResult()
+                    : inSession
+                        ? _buildQuestion()
+                        : _buildLobby(),
       ),
     );
   }
@@ -931,7 +945,24 @@ class _FreePracticeScreenState extends State<FreePracticeScreen> {
                 ),
               ),
             ],
-            const SizedBox(height: 22),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: _answerReviews.isEmpty
+                    ? null
+                    : () => setState(() => _showReview = true),
+                icon: const Icon(Icons.fact_check_rounded),
+                label: Text('مرور پاسخ‌ها (' + _digits(_answerReviews.length) + ')'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppTheme.accent,
+                  side: BorderSide(color: AppTheme.accent.withValues(alpha: .55)),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
@@ -943,6 +974,215 @@ class _FreePracticeScreenState extends State<FreePracticeScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildAnswerReview() {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
+          child: Row(
+            children: [
+              IconButton(
+                onPressed: () => setState(() => _showReview = false),
+                icon: const Icon(Icons.arrow_forward_rounded),
+                tooltip: 'بازگشت به نتیجه',
+              ),
+              const SizedBox(width: 6),
+              const Expanded(
+                child: Text('مرور پاسخ‌ها', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+              ),
+              Text(
+                _digits(_answerReviews.length) + ' پاسخ',
+                style: const TextStyle(color: AppTheme.textMuted, fontSize: 11),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: _answerReviews.isEmpty
+              ? const Center(
+                  child: Text('پاسخی برای مرور ثبت نشده است.', style: TextStyle(color: AppTheme.textMuted)),
+                )
+              : ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(18, 8, 18, 26),
+                  itemCount: _answerReviews.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 13),
+                  itemBuilder: (context, index) {
+                    final item = _answerReviews[index];
+                    final question = Map<String, dynamic>.from(item['question'] as Map);
+                    final feedback = Map<String, dynamic>.from(item['feedback'] as Map);
+                    final options = (question['options'] as List? ?? const [])
+                        .map((option) => Map<String, dynamic>.from(option as Map))
+                        .toList();
+                    final selectedId = item['selected_option_id']?.toString();
+                    final correctOption = Map<String, dynamic>.from(
+                      (feedback['correct_option'] as Map?) ?? const {},
+                    );
+                    final correctId = correctOption['id']?.toString();
+                    final isCorrect = feedback['is_correct'] == true;
+                    final explanation = feedback['explanation_fa']?.toString() ?? '';
+                    final sourceTitle = feedback['source_title']?.toString() ?? '';
+                    final sourceExcerpt = feedback['source_excerpt']?.toString() ?? '';
+                    final sourceUrl = feedback['source_url']?.toString() ?? '';
+
+                    return Container(
+                      padding: const EdgeInsets.all(15),
+                      decoration: BoxDecoration(
+                        color: AppTheme.surface,
+                        borderRadius: BorderRadius.circular(19),
+                        border: Border.all(
+                          color: (isCorrect ? const Color(0xFF43C98A) : const Color(0xFFE77979))
+                              .withValues(alpha: .38),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.primary.withValues(alpha: .18),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  'سؤال ' + _digits(index + 1),
+                                  style: const TextStyle(
+                                    color: AppTheme.accent,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ),
+                              const Spacer(),
+                              Icon(
+                                isCorrect ? Icons.check_circle_rounded : Icons.cancel_rounded,
+                                color: isCorrect ? const Color(0xFF43C98A) : const Color(0xFFE77979),
+                                size: 18,
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                isCorrect ? 'درست' : 'نادرست',
+                                style: TextStyle(
+                                  color: isCorrect ? const Color(0xFF43C98A) : const Color(0xFFE77979),
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            question['prompt_fa']?.toString() ?? '',
+                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, height: 1.8),
+                          ),
+                          const SizedBox(height: 12),
+                          ...options.map((option) {
+                            final id = option['id']?.toString();
+                            final selected = id == selectedId;
+                            final correct = id == correctId;
+                            final color = correct
+                                ? const Color(0xFF43C98A)
+                                : selected
+                                    ? const Color(0xFFE77979)
+                                    : Colors.white24;
+                            return Container(
+                              width: double.infinity,
+                              margin: const EdgeInsets.only(bottom: 7),
+                              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
+                              decoration: BoxDecoration(
+                                color: color.withValues(alpha: correct || selected ? .10 : .035),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: color.withValues(alpha: correct || selected ? .45 : .12)),
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      option['text_fa']?.toString() ?? '',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        height: 1.6,
+                                        fontWeight: correct || selected ? FontWeight.w800 : FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                  if (correct)
+                                    const Icon(Icons.check_circle_rounded, color: Color(0xFF43C98A), size: 17)
+                                  else if (selected)
+                                    const Icon(Icons.cancel_rounded, color: Color(0xFFE77979), size: 17),
+                                ],
+                              ),
+                            );
+                          }),
+                          if (explanation.trim().isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            const Text(
+                              'توضیح پاسخ',
+                              style: TextStyle(color: AppTheme.accent, fontSize: 11, fontWeight: FontWeight.w900),
+                            ),
+                            const SizedBox(height: 5),
+                            Text(explanation, style: const TextStyle(fontSize: 11, height: 1.8)),
+                          ],
+                          if (sourceExcerpt.trim().isNotEmpty) ...[
+                            const SizedBox(height: 10),
+                            Text(
+                              sourceExcerpt,
+                              style: const TextStyle(color: AppTheme.textMuted, fontSize: 10, height: 1.8),
+                            ),
+                          ],
+                          if (sourceTitle.trim().isNotEmpty) ...[
+                            const Divider(height: 20),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Icon(Icons.menu_book_rounded, color: AppTheme.accent, size: 16),
+                                const SizedBox(width: 7),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      const Text('منبع', style: TextStyle(fontSize: 10, color: AppTheme.textMuted)),
+                                      const SizedBox(height: 3),
+                                      Text(sourceTitle, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                                      if (sourceUrl.trim().isNotEmpty) ...[
+                                        const SizedBox(height: 5),
+                                        SelectableText(
+                                          sourceUrl,
+                                          textDirection: TextDirection.ltr,
+                                          style: const TextStyle(color: AppTheme.accent, fontSize: 9),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
+                    );
+                  },
+                ),
+        ),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 6, 18, 12),
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: () => setState(() => _showReview = false),
+                icon: const Icon(Icons.assessment_rounded),
+                label: const Text('بازگشت به نتیجه تمرین'),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
