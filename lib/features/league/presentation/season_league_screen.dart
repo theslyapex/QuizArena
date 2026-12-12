@@ -92,44 +92,54 @@ class _SeasonLeagueScreenState extends State<SeasonLeagueScreen> {
     final end = DateTime.tryParse(season['ends_at']?.toString() ?? '')?.toLocal();
     final days = end == null ? 0 : end.difference(DateTime.now()).inDays.clamp(0, 9999);
     final finished = season['status'] == 'finished';
+    final color = _tierColor(tier);
     return Container(
       padding: const EdgeInsets.all(19),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: LinearGradient(
-          begin: Alignment.topRight, end: Alignment.bottomLeft,
-          colors: [AppTheme.primary.withValues(alpha: .38), AppTheme.surface],
-        ),
-        border: Border.all(color: AppTheme.primary.withValues(alpha: .4)),
+        borderRadius: BorderRadius.circular(26),
+        gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+          colors: [Color(0xFF5543A7), Color(0xFF29264F), Color(0xFF171E35)]),
+        border: Border.all(color: color.withValues(alpha: .48)),
+        boxShadow: [BoxShadow(color: color.withValues(alpha: .13), blurRadius: 26, offset: const Offset(0, 9))],
       ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          const Icon(Icons.emoji_events_rounded, color: AppTheme.accent, size: 28),
-          const SizedBox(width: 9),
-          Expanded(child: Text(season['title_fa']?.toString() ?? 'فصل رقابتی',
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold))),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-            decoration: BoxDecoration(color: _tierColor(tier).withValues(alpha: .16), borderRadius: BorderRadius.circular(30)),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(_tierIcon(tier), color: _tierColor(tier), size: 17),
-              const SizedBox(width: 5),
-              Text(_tierName(tier), style: TextStyle(color: _tierColor(tier), fontWeight: FontWeight.bold)),
-            ]),
-          ),
-        ]),
-        const SizedBox(height: 12),
-        Text(finished ? 'این فصل به پایان رسیده است.' : 'برای صعود به لیگ بالاتر، در مسابقات رتبه‌دار شرکت کن.',
-          style: const TextStyle(color: AppTheme.textMuted, height: 1.7)),
-        const SizedBox(height: 12),
-        Row(children: [
-          const Icon(Icons.calendar_today_rounded, size: 14, color: AppTheme.textMuted),
-          const SizedBox(width: 7),
-          Text('${_date(season['starts_at'])} تا ${_date(season['ends_at'])}',
-            style: const TextStyle(color: AppTheme.textMuted, fontSize: 11)),
-          const Spacer(),
-          if (!finished) Text(days == 0 ? 'روز پایانی' : '${_digits(days)} روز باقی‌مانده',
-            style: const TextStyle(color: AppTheme.accent, fontWeight: FontWeight.bold, fontSize: 11)),
+      child: Stack(children: [
+        Positioned(left: -12, top: 8, child: Icon(_tierIcon(tier), size: 130, color: color.withValues(alpha: .09))),
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Container(width: 48, height: 48, decoration: BoxDecoration(
+              color: color.withValues(alpha: .17), borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: color.withValues(alpha: .45))),
+              child: Icon(_tierIcon(tier), color: color, size: 29)),
+            const SizedBox(width: 12),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(season['title_fa']?.toString() ?? 'فصل رقابتی',
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 3),
+              const Text('فصل رقابت‌های رتبه‌دار', style: TextStyle(color: Color(0xFFCAC6E9), fontSize: 10)),
+            ])),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+              decoration: BoxDecoration(color: color.withValues(alpha: .16), borderRadius: BorderRadius.circular(30),
+                border: Border.all(color: color.withValues(alpha: .5))),
+              child: Text(_tierName(tier), style: TextStyle(color: color, fontWeight: FontWeight.w900, fontSize: 12))),
+          ]),
+          const SizedBox(height: 22),
+          Text(finished ? 'فصل به پایان رسیده' : 'برای صعود به لیگ بالاتر بجنگ!',
+            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 5),
+          const Text('هر دوئل رتبه‌دار، یک قدم نزدیک‌تر به قهرمانی',
+            style: TextStyle(color: Color(0xFFD0CDE8), fontSize: 11)),
+          const SizedBox(height: 19),
+          Row(children: [
+            const Icon(Icons.calendar_month_rounded, size: 15, color: Color(0xFFBFC2D8)),
+            const SizedBox(width: 7),
+            Text('${_date(season['starts_at'])} تا ${_date(season['ends_at'])}',
+              style: const TextStyle(color: Color(0xFFBFC2D8), fontSize: 10)),
+            const Spacer(),
+            if (!finished) Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(color: AppTheme.accent.withValues(alpha: .14), borderRadius: BorderRadius.circular(20)),
+              child: Text(days == 0 ? 'روز پایانی' : '${_digits(days)} روز باقی‌مانده',
+                style: const TextStyle(color: AppTheme.accent, fontWeight: FontWeight.bold, fontSize: 10))),
+          ]),
         ]),
       ]),
     );
