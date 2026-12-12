@@ -164,20 +164,6 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
     }, success: 'به ترکیب مسابقه پیوستی.');
   }
 
-  Future<void> _createTeamMatch(String challengeId) async {
-    await _act('team-match-create-$challengeId', () async {
-      final result = await _db.rpc('create_clan_team_match', params: {'p_challenge_id': challengeId});
-      if (result is Map && result['match_id'] != null && mounted) context.push('/match/${result['match_id']}');
-    }, success: 'اتاق مسابقه تیمی ساخته شد.');
-  }
-
-  Future<void> _joinTeamMatch(String matchId) async {
-    await _act('team-match-join-$matchId', () async {
-      await _db.rpc('join_clan_team_match', params: {'p_match_id': matchId});
-      if (mounted) context.push('/match/$matchId');
-    }, success: 'به ترکیب مسابقه پیوستی.');
-  }
-
   Future<void> _challenge(Map<String, dynamic> clan) async {
     await _act('challenge-${clan['id']}', () async {
       await _db.rpc('create_clan_challenge', params: {'p_opponent_clan_id': clan['id']});
@@ -208,10 +194,16 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
   Widget _myClanTab() {
     final clan = _myClan;
     if (clan == null) {
+      final invitations = _rows(_hub['invitations']);
       return ListView(padding: const EdgeInsets.all(18), children: [
         _hero('تنها بازی نکن؛ با قدرت یک تیم بجنگ.', 'کلن بساز، دوستانت را جمع کن و امتیازهای رقابتی کسب کن.', Icons.groups_rounded),
         const SizedBox(height: 18),
         _actionCard('ساخت کلن', 'نام و تگ اختصاصی خودت را انتخاب کن.', Icons.add_moderator_rounded, _createClan),
+        if (invitations.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          _sectionTitle('دعوت‌نامه‌های دریافتی', _fa(invitations.length)),
+          ...invitations.map(_invitationTile),
+        ],
         const SizedBox(height: 10),
         _actionCard('پیوستن به کلن', 'از بخش کشف کلن‌ها درخواست عضویت بفرست.', Icons.travel_explore_rounded, () => _tabs.animateTo(1)),
       ]);
@@ -221,6 +213,7 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
     final challenges = _rows(_hub['challenges']);
     return RefreshIndicator(onRefresh: _load, child: ListView(padding: const EdgeInsets.all(16), children: [
       _clanHero(clan),
+      if (_canManage) Padding(padding: const EdgeInsets.only(top: 10), child: OutlinedButton.icon(onPressed: _invitePlayer, icon: const Icon(Icons.person_add_alt_1_rounded), label: const Text('دعوت بازیکن به کلن'))),
       const SizedBox(height: 14),
       Row(children: [
         Expanded(child: _metric('امتیاز این هفته', _fa(clan['week_points']), Icons.bolt_rounded)),
