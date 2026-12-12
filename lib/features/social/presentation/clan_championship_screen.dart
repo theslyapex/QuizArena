@@ -117,7 +117,10 @@ class _ClanChampionshipScreenState extends State<ClanChampionshipScreen> {
     final manager = myRole == 'leader' || myRole == 'officer';
     return Scaffold(
       appBar: AppBar(title: const Text('جام قهرمانی کلن‌ها'),
-        actions: [IconButton(onPressed: loading ? null : load, icon: const Icon(Icons.refresh_rounded))]),
+        actions: [
+          IconButton(tooltip: 'تالار افتخارات', onPressed: () => context.push('/clan-hall-of-fame'), icon: const Icon(Icons.military_tech_rounded)),
+          IconButton(onPressed: loading ? null : load, icon: const Icon(Icons.refresh_rounded)),
+        ]),
       body: loading && data.isEmpty
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(onRefresh: load, child: ListView(
