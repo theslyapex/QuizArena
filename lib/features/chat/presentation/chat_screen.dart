@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -13,11 +15,12 @@ class ChatScreen extends StatefulWidget {
   State<ChatScreen> createState() => _ChatScreenState();
 }
 
-class _ChatScreenState extends State<ChatScreen> {
+class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateMixin {
   final SupabaseClient _client = Supabase.instance.client;
   final TextEditingController _composer = TextEditingController();
   final ScrollController _scroll = ScrollController();
   RealtimeChannel? _channel;
+  late final AnimationController _chatEffectController;
   List<Map<String, dynamic>> _messages = [];
   Map<String, dynamic>? _otherProfile;
   String? _myChatEffect;
@@ -34,6 +37,10 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   void initState() {
     super.initState();
+    _chatEffectController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2600),
+    )..repeat();
     _loadConversation();
     _channel = _client
         .channel('messages:${widget.conversationId}')
@@ -68,6 +75,7 @@ class _ChatScreenState extends State<ChatScreen> {
     if (channel != null) _client.removeChannel(channel);
     _composer.dispose();
     _scroll.dispose();
+    _chatEffectController.dispose();
     super.dispose();
   }
 
@@ -427,34 +435,20 @@ class _ChatScreenState extends State<ChatScreen> {
         _otherLastReadAt != null &&
         !_otherLastReadAt!.isBefore(created);
 
+    final baseColor = mine
+        ? AppTheme.primary.withValues(alpha: .25)
+        : AppTheme.surface;
+    final radius = BorderRadius.only(
+      topLeft: const Radius.circular(18),
+      topRight: const Radius.circular(18),
+      bottomLeft: Radius.circular(mine ? 18 : 5),
+      bottomRight: Radius.circular(mine ? 5 : 18),
+    );
+
     return Align(
       alignment: mine ? Alignment.centerLeft : Alignment.centerRight,
-      child: Container(
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.sizeOf(context).width * .78,
-        ),
-        margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 10),
-        padding: sticker
-            ? const EdgeInsets.symmetric(horizontal: 10, vertical: 6)
-            : const EdgeInsets.fromLTRB(13, 9, 13, 7),
-        decoration: BoxDecoration(
-          color: mine ? AppTheme.primary.withValues(alpha: .25) : AppTheme.surface,
-          borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(18),
-            topRight: const Radius.circular(18),
-            bottomLeft: Radius.circular(mine ? 18 : 5),
-            bottomRight: Radius.circular(mine ? 5 : 18),
-          ),
-          border: Border.all(
-            color: effectColor ?? (mine
-                ? AppTheme.primary.withValues(alpha: .28)
-                : Colors.white.withValues(alpha: .05)),
-            width: effectColor == null ? 1 : 1.6,
-          ),
-          boxShadow: effectColor == null ? const [] : [
-            BoxShadow(color: effectColor.withValues(alpha: .20), blurRadius: 13, spreadRadius: 1),
-          ],
-        ),
+      child: AnimatedBuilder(
+        animation: _chatEffectController,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
@@ -491,6 +485,53 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
           ],
         ),
+        builder: (context, child) {
+          final phase = _chatEffectController.value;
+          final shimmerShift = -1.6 + (phase * 3.2);
+          final glow = .12 + ((1 + math.sin(phase * math.pi * 2)) * .07);
+          return Container(
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.sizeOf(context).width * .78,
+            ),
+            margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 10),
+            padding: sticker
+                ? const EdgeInsets.symmetric(horizontal: 10, vertical: 6)
+                : const EdgeInsets.fromLTRB(13, 9, 13, 7),
+            decoration: BoxDecoration(
+              color: effectColor == null ? baseColor : null,
+              gradient: effectColor == null
+                  ? null
+                  : LinearGradient(
+                      begin: Alignment(shimmerShift, -1),
+                      end: Alignment(shimmerShift + 1.8, 1),
+                      colors: [
+                        baseColor,
+                        effectColor.withValues(alpha: .18),
+                        effectColor.withValues(alpha: .34),
+                        baseColor,
+                      ],
+                      stops: const [0, .38, .58, 1],
+                    ),
+              borderRadius: radius,
+              border: Border.all(
+                color: effectColor ?? (mine
+                    ? AppTheme.primary.withValues(alpha: .28)
+                    : Colors.white.withValues(alpha: .05)),
+                width: effectColor == null ? 1 : 1.6,
+              ),
+              boxShadow: effectColor == null
+                  ? const []
+                  : [
+                      BoxShadow(
+                        color: effectColor.withValues(alpha: glow),
+                        blurRadius: 12 + glow * 18,
+                        spreadRadius: .5 + glow * 3,
+                      ),
+                    ],
+            ),
+            child: child,
+          );
+        },
       ),
     );
   }
