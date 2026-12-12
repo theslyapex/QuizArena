@@ -209,6 +209,10 @@ class _MissionsScreenState extends State<MissionsScreen> {
       return Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: Card(
+          color: const Color(0xFF1B223A),
+          elevation: 0,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20),
+            side: BorderSide(color: completed ? AppTheme.accent.withValues(alpha: .38) : const Color(0xFF35415F))),
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -218,11 +222,11 @@ class _MissionsScreenState extends State<MissionsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Container(
-                      width: 42,
-                      height: 42,
+                      width: 48,
+                      height: 48,
                       decoration: BoxDecoration(
                         color: AppTheme.primary.withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(13),
+                        borderRadius: BorderRadius.circular(15),
                       ),
                       child: Icon(
                         mission['type'] == 'achievement' ? Icons.workspace_premium_rounded : Icons.flag_rounded,
@@ -254,8 +258,8 @@ class _MissionsScreenState extends State<MissionsScreen> {
                         borderRadius: BorderRadius.circular(20),
                         child: LinearProgressIndicator(
                           value: ratio,
-                          minHeight: 7,
-                          backgroundColor: AppTheme.surface,
+                          minHeight: 9,
+                          backgroundColor: const Color(0xFF10182B),
                           valueColor: const AlwaysStoppedAnimation(AppTheme.accent),
                         ),
                       ),
