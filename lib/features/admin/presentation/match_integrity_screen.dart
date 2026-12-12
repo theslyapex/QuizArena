@@ -188,6 +188,11 @@ class _MatchIntegrityScreenState extends State<MatchIntegrityScreen> {
                           const SizedBox(height: 7),
                           Text('بازیکن: ' + _short(event['subject_user_id']) + '  •  مسابقه: ' + _short(event['match_id']),
                             style: const TextStyle(color: AppTheme.textMuted, fontSize: 11)),
+                          if (event['evidence'] != null) ...[
+                            const SizedBox(height: 7),
+                            Text('شواهد: ' + event['evidence'].toString(),
+                              style: const TextStyle(color: AppTheme.textMuted, fontSize: 10, height: 1.5)),
+                          ],
                           const SizedBox(height: 10),
                           Wrap(spacing: 8, runSpacing: 8, children: [
                             OutlinedButton(onPressed: () => _reviewEvent(event, 'reviewing'), child: const Text('در حال بررسی')),
@@ -207,7 +212,7 @@ class _MatchIntegrityScreenState extends State<MatchIntegrityScreen> {
                           Text(_reasonLabel(report['reason']?.toString()),
                             style: const TextStyle(fontWeight: FontWeight.bold)),
                           const SizedBox(height: 6),
-                          Text('گزارش‌شده: ' + _short(report['reported_user_id']) + '  •  مسابقه: ' + _short(report['match_id']),
+                          Text('گزارش‌دهنده: ' + _short(report['reporter_id']) + '  •  گزارش‌شده: ' + _short(report['reported_user_id']) + '  •  مسابقه: ' + _short(report['match_id']),
                             style: const TextStyle(color: AppTheme.textMuted, fontSize: 11)),
                           if ((report['details']?.toString() ?? '').isNotEmpty) ...[
                             const SizedBox(height: 8), Text(report['details'].toString()),
