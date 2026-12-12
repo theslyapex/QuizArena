@@ -16,8 +16,6 @@ class _HomeScreenState extends State<HomeScreen> {
   Map<String, dynamic>? _profile;
   Map<String, dynamic>? _wallet;
   bool _isLoading = true;
-  bool _isQuestionAdmin = false;
-  bool _isMatchModerator = false;
   String? _error;
 
   SupabaseClient get _client => Supabase.instance.client;
@@ -26,26 +24,6 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _loadAccount();
-    _checkQuestionAdmin();
-    _checkMatchModerator();
-  }
-
-  Future<void> _checkQuestionAdmin() async {
-    try {
-      await _client.rpc('get_question_admin_data');
-      if (mounted) setState(() => _isQuestionAdmin = true);
-    } catch (_) {
-      if (mounted) setState(() => _isQuestionAdmin = false);
-    }
-  }
-
-  Future<void> _checkMatchModerator() async {
-    try {
-      await _client.rpc('get_match_integrity_overview');
-      if (mounted) setState(() => _isMatchModerator = true);
-    } catch (_) {
-      if (mounted) setState(() => _isMatchModerator = false);
-    }
   }
 
   Future<void> _loadAccount() async {
@@ -120,48 +98,9 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         actions: [
           IconButton(
-            tooltip: 'جامعه بازیکنان',
-            onPressed: () => context.push('/social'),
-            icon: const Icon(Icons.people_alt_outlined),
-          ),
-          IconButton(
-            tooltip: 'پروفایل بازیکن',
-            onPressed: () => context.push('/profile'),
-            icon: const Icon(Icons.account_circle_outlined),
-          ),
-          IconButton(
-            tooltip: 'دعوت‌های مسابقه',
-            onPressed: () => context.push('/match-invitations'),
-            icon: const Icon(Icons.sports_esports_rounded),
-          ),
-          IconButton(
-            tooltip: 'پیام‌ها',
-            onPressed: () => context.push('/chats'),
-            icon: const Icon(Icons.chat_bubble_outline_rounded),
-          ),
-          IconButton(
-            tooltip: 'اعلان‌ها',
-            onPressed: () => context.push('/notifications'),
-            icon: const Icon(Icons.notifications_none_rounded),
-          ),
-          if (_isMatchModerator)
-            IconButton(
-              tooltip: 'مدیریت سلامت رقابت',
-              onPressed: () => context.push('/admin/match-integrity'),
-              icon: const Icon(Icons.shield_outlined),
-            ),
-          if (_isQuestionAdmin)
-            IconButton(
-              tooltip: 'مدیریت بانک سؤال',
-              onPressed: () => context.push('/admin/questions'),
-              icon: const Icon(Icons.quiz_outlined),
-            ),
-          IconButton(
-            tooltip: 'خروج از حساب',
-            onPressed: () async {
-              await _client.auth.signOut();
-            },
-            icon: const Icon(Icons.logout_rounded),
+            tooltip: 'منوی اصلی',
+            onPressed: () => context.push('/menu'),
+            icon: const Icon(Icons.menu_rounded, size: 28),
           ),
           const SizedBox(width: 8),
         ],
