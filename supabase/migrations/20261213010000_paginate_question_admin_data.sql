@@ -38,7 +38,7 @@ begin
         'status',q.status,'content_version',q.content_version,'created_at',q.created_at,
         'review_notes',q.review_notes,'reviewed_at',q.reviewed_at,'reviewed_by',q.reviewed_by,
         'options',coalesce((select jsonb_agg(jsonb_build_object('id',o.id,'option_key',o.option_key,'text_fa',o.text_fa,'is_correct',o.is_correct) order by o.option_key) from public.question_options o where o.question_id=q.id),'[]'::jsonb),
-        'sources',coalesce((select jsonb_agg(jsonb_build_object('id',qs.id,'knowledge_source_id',qs.knowledge_source_id,'publisher',ks.publisher,'source_url',qs.source_url,'supporting_excerpt',qs.supporting_excerpt,'supports_answer',qs.supports_answer,'checked_at',qs.checked_at) order by ks.publisher from public.question_sources qs join public.knowledge_sources ks on ks.id=qs.knowledge_source_id where qs.question_id=q.id),'[]'::jsonb)
+        'sources',coalesce((select jsonb_agg(jsonb_build_object('id',qs.id,'knowledge_source_id',qs.knowledge_source_id,'publisher',ks.publisher,'source_url',qs.source_url,'supporting_excerpt',qs.supporting_excerpt,'supports_answer',qs.supports_answer,'checked_at',qs.checked_at) order by ks.publisher) from public.question_sources qs join public.knowledge_sources ks on ks.id=qs.knowledge_source_id where qs.question_id=q.id),'[]'::jsonb)
       ) order by q.created_at desc)
       from (select * from public.questions where v_status is null or status=v_status order by created_at desc limit v_limit offset v_offset) q
       join public.question_categories c on c.id=q.category_id
