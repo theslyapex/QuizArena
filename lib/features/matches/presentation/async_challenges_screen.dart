@@ -222,12 +222,18 @@ class _AsyncChallengePlayScreenState extends State<AsyncChallengePlayScreen> {
   @override
   Widget build(BuildContext context) {
     final s=_state;
-    final q=s?['question'] is Map?Map<String,dynamic>.from(s!['question'] as Map):null;
-    final a=s?['my_attempt'] is Map?Map<String,dynamic>.from(s!['my_attempt'] as Map):null;
+    final q = s != null && s['question'] is Map
+        ? Map<String, dynamic>.from(s['question'] as Map)
+        : null;
+    final a = s != null && s['my_attempt'] is Map
+        ? Map<String, dynamic>.from(s['my_attempt'] as Map)
+        : null;
     final done=a?['completed_at']!=null;
     final completed=s?['status']=='completed';
     final seconds = q?['remaining_seconds'] as int? ?? 0;
-    final results=s?['results'] is List?List<Map<String,dynamic>>.from(s!['results'] as List):<Map<String,dynamic>>[];
+    final results = s != null && s['results'] is List
+        ? List<Map<String, dynamic>>.from(s['results'] as List)
+        : <Map<String, dynamic>>[];
     final other=s==null?null:(s['challenger_user_id']==_uid?s['challenged_user_id']:s['challenger_user_id']);
     final mineRows=results.where((r)=>r['user_id']==_uid).toList();
     final rivalRows=results.where((r)=>r['user_id']==other).toList();
