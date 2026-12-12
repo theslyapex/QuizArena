@@ -141,6 +141,9 @@ class _QuickMatchmakingScreenState extends State<QuickMatchmakingScreen> {
     if (message.contains('not enough verified')) {
       return 'فعلاً سؤال معتبر کافی برای شروع مسابقه وجود ندارد.';
     }
+    if (message.contains('temporarily restricted')) {
+      return 'دسترسی این حساب به مسابقات رتبه‌دار موقتاً محدود شده است. جزئیات را از پشتیبانی پیگیری کن.';
+    }
     if (message.contains('authentication')) {
       return 'نشست کاربری معتبر نیست. دوباره وارد حساب شو.';
     }
