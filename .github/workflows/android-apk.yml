@@ -7,6 +7,11 @@ on:
         description: Android build number
         required: false
         default: "1"
+      build_release:
+        description: Build a signed release APK (enable only during final release preparation)
+        required: true
+        type: boolean
+        default: false
   push:
     branches: [main]
 
@@ -80,7 +85,7 @@ jobs:
           retention-days: 14
 
       - name: Prepare release signing
-        if: ${{ env.HAS_ANDROID_SIGNING == 'true' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_release && env.HAS_ANDROID_SIGNING == 'true' }}
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -109,7 +114,7 @@ jobs:
           PY
 
       - name: Build signed release APK
-        if: ${{ env.HAS_ANDROID_SIGNING == 'true' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_release && env.HAS_ANDROID_SIGNING == 'true' }}
         env:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
@@ -121,7 +126,7 @@ jobs:
           --dart-define=SUPABASE_PUBLISHABLE_KEY=${{ secrets.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_IThu8lcxQQIP7qjd7RzrfA_dCtUSR1-' }}
 
       - name: Upload signed release APK
-        if: ${{ env.HAS_ANDROID_SIGNING == 'true' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_release && env.HAS_ANDROID_SIGNING == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: quiz-arena-release-apk
