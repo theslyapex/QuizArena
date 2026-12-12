@@ -212,24 +212,33 @@ class _MatchScreenState extends State<MatchScreen> {
     final title = key == 'entry_thunder_arrival' ? 'ورود صاعقه‌ای'
       : key == 'entry_rift_portal' ? 'دروازه بُعد'
       : key == 'entry_celestial_descent' ? 'فرود آسمانی' : 'ورود امپراتور';
-    return Container(
-      margin: const EdgeInsets.only(top: 14),
-      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(colors: [color.withValues(alpha: .24), const Color(0xFF171E35)]),
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: color.withValues(alpha: .65)),
-        boxShadow: [BoxShadow(color: color.withValues(alpha: .16), blurRadius: 16)],
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: .72, end: 1),
+      duration: const Duration(milliseconds: 850),
+      curve: Curves.easeOutBack,
+      builder: (context, scale, child) => Opacity(
+        opacity: scale.clamp(0, 1),
+        child: Transform.scale(scale: scale, child: child),
       ),
-      child: Row(children: [
-        Icon(Icons.auto_awesome_rounded, color: color, size: 22),
-        const SizedBox(width: 9),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('افکت ورود اختصاصی تو', style: TextStyle(color: Color(0xFFB7C8D1), fontSize: 9)),
-          Text(title, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w900)),
-        ])),
-        Icon(Icons.bolt_rounded, color: color),
-      ]),
+      child: Container(
+        margin: const EdgeInsets.only(top: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(colors: [color.withValues(alpha: .24), const Color(0xFF171E35)]),
+          borderRadius: BorderRadius.circular(15),
+          border: Border.all(color: color.withValues(alpha: .65)),
+          boxShadow: [BoxShadow(color: color.withValues(alpha: .22), blurRadius: 19, spreadRadius: 1)],
+        ),
+        child: Row(children: [
+          Icon(Icons.auto_awesome_rounded, color: color, size: 22),
+          const SizedBox(width: 9),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('افکت ورود اختصاصی تو', style: TextStyle(color: Color(0xFFB7C8D1), fontSize: 9)),
+            Text(title, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w900)),
+          ])),
+          Icon(Icons.bolt_rounded, color: color),
+        ]),
+      ),
     );
   }
 
