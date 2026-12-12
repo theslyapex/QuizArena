@@ -146,22 +146,57 @@ class _ProductCard extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context)=>Material(
-    color:AppTheme.surface,
-    borderRadius:BorderRadius.circular(20),
-    child:InkWell(
-      onTap:onTap,borderRadius:BorderRadius.circular(20),
-      child:Container(
-        padding:const EdgeInsets.all(14),
-        decoration:BoxDecoration(borderRadius:BorderRadius.circular(20),border:Border.all(color:const Color(0xFF27314D))),
-        child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Hero(tag:'store-product-icon-$title',child:Container(width:48,height:48,decoration:BoxDecoration(color:AppTheme.primary.withValues(alpha:.17),borderRadius:BorderRadius.circular(15)),child:Icon(icon,color:AppTheme.accent,size:27))),
-          const Spacer(),
-          Text(title,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.bold,fontSize:14)),
-          if(reward.isNotEmpty)...[const SizedBox(height:5),Text(reward,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:AppTheme.accent,fontSize:10))],
-          if(description.isNotEmpty)...[const SizedBox(height:4),Text(description,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(color:AppTheme.textMuted,fontSize:10,height:1.4))],
-          const Spacer(),
-          Row(children:[Expanded(child:Text(price,style:const TextStyle(fontWeight:FontWeight.w800,fontSize:12))),const Icon(Icons.arrow_back_ios_new_rounded,size:13,color:AppTheme.textMuted)]),
-        ]),
+    color: Colors.transparent,
+    borderRadius: BorderRadius.circular(22),
+    child: InkWell(
+      onTap:onTap,borderRadius:BorderRadius.circular(22),
+      child: Ink(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          gradient: const LinearGradient(begin: Alignment.topRight,end: Alignment.bottomLeft,
+            colors:[Color(0xFF252A50),AppTheme.surface,Color(0xFF141B2E)]),
+          border: Border.all(color:AppTheme.primary.withValues(alpha:.28)),
+          boxShadow:[BoxShadow(color:AppTheme.primary.withValues(alpha:.07),blurRadius:18,offset:const Offset(0,7))],
+        ),
+        child: Padding(
+          padding:const EdgeInsets.all(14),
+          child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Row(children:[
+              Hero(tag:'store-product-icon-$title',child:Container(width:50,height:50,
+                decoration:BoxDecoration(
+                  gradient:LinearGradient(colors:[AppTheme.primary.withValues(alpha:.28),AppTheme.accent.withValues(alpha:.10)]),
+                  borderRadius:BorderRadius.circular(16),border:Border.all(color:AppTheme.accent.withValues(alpha:.24))),
+                child:Icon(icon,color:AppTheme.accent,size:28))),
+              const Spacer(),
+              const Icon(Icons.arrow_outward_rounded,color:AppTheme.textMuted,size:17),
+            ]),
+            const Spacer(),
+            Text(title,maxLines:2,overflow:TextOverflow.ellipsis,
+              style:const TextStyle(fontWeight:FontWeight.w900,fontSize:14)),
+            if(reward.isNotEmpty)...[
+              const SizedBox(height:6),
+              Text(reward,maxLines:1,overflow:TextOverflow.ellipsis,
+                style:const TextStyle(color:AppTheme.accent,fontSize:10,fontWeight:FontWeight.w800)),
+            ],
+            if(description.isNotEmpty)...[
+              const SizedBox(height:4),
+              Text(description,maxLines:2,overflow:TextOverflow.ellipsis,
+                style:const TextStyle(color:AppTheme.textMuted,fontSize:10,height:1.4)),
+            ],
+            const Spacer(),
+            Container(
+              width:double.infinity,
+              padding:const EdgeInsets.symmetric(horizontal:10,vertical:9),
+              decoration:BoxDecoration(color:AppTheme.accent.withValues(alpha:.10),borderRadius:BorderRadius.circular(12),
+                border:Border.all(color:AppTheme.accent.withValues(alpha:.18))),
+              child:Row(children:[
+                const Icon(Icons.payments_rounded,color:AppTheme.accent,size:16),
+                const SizedBox(width:6),
+                Expanded(child:Text(price,style:const TextStyle(color:AppTheme.accent,fontWeight:FontWeight.w900,fontSize:12))),
+              ]),
+            ),
+          ]),
+        ),
       ),
     ),
   );
