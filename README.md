@@ -72,3 +72,8 @@ flutter run \
 ```
 
 The app initializes Supabase when both values are provided. Email/password sign-up, sign-in, session restoration, sign-out and password-recovery email requests are implemented. The database trigger creates each new user's profile and empty wallet; the client does not insert either record directly. Password-reset deep-link handling and payment verification remain pending. Quick 1v1 matchmaking uses a server-managed FIFO queue. Battle Mode now supports private 3–8 player rooms, six-character join codes, ready checks, shared server-timed questions and server-calculated final rankings. Seasonal leagues award points for completed ranked matches, maintain five competitive tiers, publish server-generated leaderboards and distribute end-of-season coin rewards. The mission center tracks daily and weekly match goals, permanent achievements, async challenge completions and server-claimed daily login streak rewards. Player progression uses a server-authoritative cumulative XP curve, level-up coin milestones and a private XP history ledger.
+
+
+### Ranked match integrity
+
+Quiz Arena records server-side integrity signals for repeated ranked opponents, suspiciously consistent results, unusually fast correct answers, unanswered-question patterns, and long presence gaps. Players can report match participants after a completed game. Moderators review signals and reports in the in-app Match Integrity panel and may apply or revoke temporary ranked-only restrictions. Detection signals are not treated as automatic proof of cheating, and no automatic ban is issued.
