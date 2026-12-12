@@ -2,6 +2,11 @@ name: Android APK
 
 on:
   workflow_dispatch:
+    inputs:
+      build_number:
+        description: Android build number
+        required: false
+        default: "1"
   push:
     branches: [main]
 
@@ -30,19 +35,95 @@ jobs:
       - name: Generate Android platform
         run: flutter create --platforms=android --org=ir.alishams --project-name=quiz_arena .
 
+      - name: Configure app identity and authentication deep links
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          gradle = Path("android/app/build.gradle.kts")
+          text = gradle.read_text()
+          text = text.replace('namespace = "ir.alishams.quiz_arena"', 'namespace = "ir.alishams.quizarena"')
+          text = text.replace('applicationId = "ir.alishams.quiz_arena"', 'applicationId = "ir.alishams.quizarena"')
+          gradle.write_text(text)
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          text = manifest.read_text()
+          marker = '            <intent-filter>\n                <action android:name="android.intent.action.MAIN"/>'
+          deep_link = '''            <intent-filter>
+                  <action android:name="android.intent.action.VIEW" />
+                  <category android:name="android.intent.category.DEFAULT" />
+                  <category android:name="android.intent.category.BROWSABLE" />
+                  <data android:scheme="quizarena" android:host="auth-callback" />
+              </intent-filter>
+          '''
+          if 'android:scheme="quizarena"' not in text:
+              text = text.replace(marker, deep_link + marker)
+          manifest.write_text(text)
+          PY
+
       - name: Install dependencies
         run: flutter pub get
 
       - name: Build installable debug APK
         run: >
           flutter build apk --debug
+          --build-number=${{ github.event.inputs.build_number || '1' }}
           --dart-define=SUPABASE_URL=https://oohecycozozlhgfgcaea.supabase.co
-          --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_IThu8lcxQQIP7qjd7RzrfA_dCtUSR1-
+          --dart-define=SUPABASE_PUBLISHABLE_KEY=${{ secrets.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_IThu8lcxQQIP7qjd7RzrfA_dCtUSR1-' }}
 
-      - name: Upload APK
+      - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: quiz-arena-debug-apk
           path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Prepare release signing
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' && secrets.ANDROID_STORE_PASSWORD != '' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/quiz-arena-release.jks
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/build.gradle.kts")
+          text = path.read_text()
+          signing = '''
+          signingConfigs {
+              create("release") {
+                  storeFile = file("quiz-arena-release.jks")
+                  storePassword = System.getenv("ANDROID_STORE_PASSWORD")
+                  keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                  keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+              }
+          }
+          '''
+          if 'create("release")' not in text:
+              text = text.replace('    buildTypes {', signing + '\n    buildTypes {')
+          text = text.replace('signingConfig = signingConfigs.getByName("debug")', 'signingConfig = signingConfigs.getByName("release")')
+          path.write_text(text)
+          PY
+
+      - name: Build signed release APK
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' && secrets.ANDROID_STORE_PASSWORD != '' }}
+        env:
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+        run: >
+          flutter build apk --release
+          --build-number=${{ github.event.inputs.build_number || '1' }}
+          --dart-define=SUPABASE_URL=https://oohecycozozlhgfgcaea.supabase.co
+          --dart-define=SUPABASE_PUBLISHABLE_KEY=${{ secrets.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_IThu8lcxQQIP7qjd7RzrfA_dCtUSR1-' }}
+
+      - name: Upload signed release APK
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' && secrets.ANDROID_STORE_PASSWORD != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: quiz-arena-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
