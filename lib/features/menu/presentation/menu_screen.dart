@@ -19,6 +19,8 @@ class _MenuScreenState extends State<MenuScreen> {
   int _unreadMessages = 0;
   int _unreadNotifications = 0;
   bool _loadingCounts = true;
+  String _searchQuery = '';
+  bool _alphabetical = false;
   RealtimeChannel? _countsChannel;
 
   SupabaseClient get _client => Supabase.instance.client;
@@ -183,9 +185,38 @@ class _MenuScreenState extends State<MenuScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
+          TextField(
+            textDirection: TextDirection.rtl,
+            onChanged: (value) => setState(() => _searchQuery = value.trim()),
+            decoration: InputDecoration(
+              hintText: 'جست‌وجو در منو...',
+              prefixIcon: const Icon(Icons.search_rounded),
+              suffixIcon: _searchQuery.isEmpty ? null : IconButton(
+                tooltip: 'پاک کردن جست‌وجو',
+                onPressed: () => setState(() => _searchQuery = ''),
+                icon: const Icon(Icons.close_rounded),
+              ),
+              filled: true,
+              fillColor: AppTheme.surface,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: FilterChip(
+              selected: _alphabetical,
+              avatar: Icon(_alphabetical ? Icons.sort_by_alpha_rounded : Icons.view_agenda_rounded, size: 18),
+              label: Text(_alphabetical ? 'مرتب‌سازی الفبایی فعال' : 'مرتب‌سازی الفبایی'),
+              onSelected: (value) => setState(() => _alphabetical = value),
+            ),
+          ),
+          const SizedBox(height: 12),
           _MenuSection(
             title: 'ارتباطات و حساب',
+            query: _searchQuery,
+            alphabetical: _alphabetical,
             items: [
               _MenuItem(Icons.account_circle_outlined, 'پروفایل بازیکن', 'اطلاعات و آمار حساب', () => context.push('/profile')),
               _MenuItem(Icons.people_alt_outlined, 'جامعه بازیکنان', 'جست‌وجو و مدیریت دوستان', () => context.push('/social')),
@@ -197,6 +228,8 @@ class _MenuScreenState extends State<MenuScreen> {
           const SizedBox(height: 18),
           _MenuSection(
             title: 'رقابت و پیشرفت',
+            query: _searchQuery,
+            alphabetical: _alphabetical,
             items: [
               _MenuItem(Icons.emoji_events_rounded, 'فصل و لیگ', 'جدول رتبه‌بندی و جوایز فصلی', () => context.push('/season-league')),
               _MenuItem(Icons.task_alt_rounded, 'مأموریت‌ها و دستاوردها', 'پاداش‌های روزانه و هفتگی', () => context.push('/missions')),
@@ -208,6 +241,8 @@ class _MenuScreenState extends State<MenuScreen> {
             const SizedBox(height: 18),
             _MenuSection(
               title: 'مدیریت',
+              query: _searchQuery,
+              alphabetical: _alphabetical,
               items: [
                 if (_isQuestionAdmin)
                   _MenuItem(Icons.quiz_outlined, 'مدیریت بانک سؤال', 'بازبینی و انتشار پرسش‌ها', () => context.push('/admin/questions')),
@@ -242,12 +277,28 @@ class _MenuScreenState extends State<MenuScreen> {
 }
 
 class _MenuSection extends StatelessWidget {
-  const _MenuSection({required this.title, required this.items});
+  const _MenuSection({
+    required this.title,
+    required this.items,
+    required this.query,
+    required this.alphabetical,
+  });
   final String title;
   final List<_MenuItem> items;
+  final String query;
+  final bool alphabetical;
 
   @override
-  Widget build(BuildContext context) => Column(
+  Widget build(BuildContext context) {
+    final normalizedQuery = query.toLowerCase();
+    final visibleItems = items.where((item) =>
+      normalizedQuery.isEmpty ||
+      item.title.toLowerCase().contains(normalizedQuery) ||
+      item.subtitle.toLowerCase().contains(normalizedQuery)
+    ).toList();
+    if (alphabetical) visibleItems.sort((a, b) => a.title.compareTo(b.title));
+    if (visibleItems.isEmpty) return const SizedBox.shrink();
+    return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Padding(
@@ -258,15 +309,16 @@ class _MenuSection extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: Column(
           children: [
-            for (var i = 0; i < items.length; i++) ...[
+            for (var i = 0; i < visibleItems.length; i++) ...[
               if (i > 0) const Divider(height: 1, indent: 58),
-              items[i],
+              visibleItems[i],
             ],
           ],
         ),
       ),
     ],
   );
+  }
 }
 
 class _MenuItem extends StatelessWidget {
