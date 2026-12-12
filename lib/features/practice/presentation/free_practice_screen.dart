@@ -27,6 +27,9 @@ class _FreePracticeScreenState extends State<FreePracticeScreen> {
   bool _busy = false;
   bool _showReview = false;
   bool _showHistory = false;
+  bool _showAnalytics = false;
+  bool _analyticsLoading = false;
+  Map<String, dynamic>? _analytics;
   bool _historyLoading = false;
   String? _error;
   DateTime? _questionStartedAt;
@@ -224,7 +227,9 @@ class _FreePracticeScreenState extends State<FreePracticeScreen> {
             ? const Center(child: CircularProgressIndicator())
             : _showReview
                 ? _buildAnswerReview()
-                : _showHistory
+                : _showAnalytics
+                    ? _buildAnalytics()
+                    : _showHistory
                     ? _buildHistory()
                     : _result != null
                     ? _buildResult()
@@ -258,6 +263,20 @@ class _FreePracticeScreenState extends State<FreePracticeScreen> {
             ],
           ),
           const SizedBox(height: 14),
+          OutlinedButton.icon(
+            onPressed: _analyticsLoading ? null : _openAnalytics,
+            icon: _analyticsLoading
+                ? const SizedBox(width: 17, height: 17, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.insights_rounded),
+            label: const Text('آمار و تحلیل پیشرفت'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppTheme.accent,
+              side: BorderSide(color: AppTheme.primary.withValues(alpha: .65)),
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+            ),
+          ),
+          const SizedBox(height: 9),
           OutlinedButton.icon(
             onPressed: _historyLoading ? null : _openHistory,
             icon: _historyLoading
@@ -994,6 +1013,288 @@ class _FreePracticeScreenState extends State<FreePracticeScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Future<void> _openAnalytics() async {
+    setState(() {
+      _analyticsLoading = true;
+      _error = null;
+    });
+    try {
+      final raw = await _client.rpc('get_free_practice_analytics');
+      if (!mounted) return;
+      setState(() {
+        _analytics = Map<String, dynamic>.from(raw as Map);
+        _showAnalytics = true;
+        _analyticsLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _analyticsLoading = false;
+        _error = 'دریافت آمار تمرین‌ها انجام نشد. دوباره تلاش کن.';
+      });
+    }
+  }
+
+  Widget _buildAnalytics() {
+    final totals = Map<String, dynamic>.from(_analytics?['totals'] as Map? ?? {});
+    final daily = (_analytics?['daily'] as List? ?? [])
+        .map((item) => Map<String, dynamic>.from(item as Map))
+        .toList();
+    final categories = (_analytics?['categories'] as List? ?? [])
+        .map((item) => Map<String, dynamic>.from(item as Map))
+        .toList();
+    final best = Map<String, dynamic>.from(_analytics?['best_session'] as Map? ?? {});
+    final maxCorrect = daily.fold<int>(
+      1,
+      (maximum, item) => maximum > ((item['correct'] as num?)?.toInt() ?? 0)
+          ? maximum
+          : ((item['correct'] as num?)?.toInt() ?? 0),
+    );
+    final accuracy = (totals['accuracy'] as num?)?.toInt() ?? 0;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
+      children: [
+        Row(
+          children: [
+            IconButton(
+              onPressed: () => setState(() => _showAnalytics = false),
+              icon: const Icon(Icons.arrow_forward_rounded),
+              tooltip: 'بازگشت',
+            ),
+            const Expanded(
+              child: Text('تحلیل عملکرد', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+            ),
+            IconButton(
+              onPressed: _analyticsLoading ? null : _openAnalytics,
+              icon: const Icon(Icons.refresh_rounded),
+              tooltip: 'به‌روزرسانی',
+            ),
+          ],
+        ),
+        if (_error != null) _errorCard(_error!),
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF33205F), Color(0xFF171B37)],
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+            ),
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: AppTheme.accent.withValues(alpha: .35)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('عملکرد کلی تو', style: TextStyle(color: Colors.white70, fontSize: 12)),
+              const SizedBox(height: 8),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    _digits(accuracy) + '٪',
+                    style: const TextStyle(fontSize: 39, height: 1, color: AppTheme.accent, fontWeight: FontWeight.w900),
+                  ),
+                  const SizedBox(width: 9),
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 4),
+                    child: Text('درصد پاسخ‌های صحیح', style: TextStyle(color: Colors.white70, fontSize: 11)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 17),
+              Row(
+                children: [
+                  Expanded(child: _analyticsMetric('جلسه', totals['sessions'], Icons.sports_esports_rounded)),
+                  Expanded(child: _analyticsMetric('پاسخ', totals['answered'], Icons.quiz_rounded)),
+                  Expanded(child: _analyticsMetric('صحیح', totals['correct'], Icons.check_circle_rounded)),
+                  Expanded(child: _analyticsMetric('سکه', totals['coins'], Icons.monetization_on_rounded)),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        _analyticsSectionTitle('روند ۱۴ روز اخیر', 'تعداد پاسخ‌های صحیح در هر روز'),
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
+          decoration: BoxDecoration(
+            color: AppTheme.surface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: Colors.white10),
+          ),
+          child: SizedBox(
+            height: 150,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: daily.map((item) {
+                final correct = (item['correct'] as num?)?.toInt() ?? 0;
+                final sessions = (item['sessions'] as num?)?.toInt() ?? 0;
+                final date = DateTime.tryParse(item['day']?.toString() ?? '');
+                final label = date == null ? '' : _digits(date.day);
+                final barHeight = correct == 0 ? 3.0 : (correct / maxCorrect * 92).clamp(7.0, 92.0);
+                return Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Text(correct == 0 ? '' : _digits(correct), style: const TextStyle(fontSize: 8, color: AppTheme.textMuted)),
+                        const SizedBox(height: 4),
+                        Container(
+                          height: barHeight,
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [AppTheme.primary, AppTheme.accent],
+                              begin: Alignment.bottomCenter,
+                              end: Alignment.topCenter,
+                            ),
+                            borderRadius: BorderRadius.circular(5),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(label, style: const TextStyle(fontSize: 8, color: AppTheme.textMuted)),
+                        if (sessions > 0)
+                          Container(
+                            margin: const EdgeInsets.only(top: 3),
+                            width: 4,
+                            height: 4,
+                            decoration: const BoxDecoration(color: AppTheme.accent, shape: BoxShape.circle),
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
+        _analyticsSectionTitle('عملکرد در دسته‌بندی‌ها', 'مقایسه دقت پاسخ‌ها در هر موضوع'),
+        const SizedBox(height: 10),
+        if (categories.isEmpty)
+          _analyticsEmpty('با تکمیل چند تمرین، تحلیل دسته‌بندی‌ها نمایش داده می‌شود.')
+        else
+          ...categories.map((item) {
+            final percent = (item['accuracy'] as num?)?.toInt() ?? 0;
+            final answered = (item['answered'] as num?)?.toInt() ?? 0;
+            return Container(
+              margin: const EdgeInsets.only(bottom: 9),
+              padding: const EdgeInsets.all(13),
+              decoration: BoxDecoration(
+                color: AppTheme.surface,
+                borderRadius: BorderRadius.circular(15),
+                border: Border.all(color: Colors.white10),
+              ),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(item['category_title']?.toString() ?? 'بدون دسته‌بندی',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                      ),
+                      Text(_digits(percent) + '٪',
+                        style: const TextStyle(color: AppTheme.accent, fontSize: 13, fontWeight: FontWeight.w900)),
+                    ],
+                  ),
+                  const SizedBox(height: 9),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: LinearProgressIndicator(
+                      value: (percent / 100).clamp(0.0, 1.0),
+                      minHeight: 7,
+                      backgroundColor: Colors.white10,
+                      valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.accent),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      _digits(item['sessions']) + ' جلسه، ' + _digits(answered) + ' پاسخ',
+                      style: const TextStyle(color: AppTheme.textMuted, fontSize: 9),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+        const SizedBox(height: 9),
+        _analyticsSectionTitle('بهترین رکورد شخصی', 'بالاترین دقت ثبت‌شده در یک جلسه'),
+        const SizedBox(height: 10),
+        best.isEmpty
+            ? _analyticsEmpty('هنوز رکوردی ثبت نشده است.')
+            : Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AppTheme.surface,
+                  borderRadius: BorderRadius.circular(17),
+                  border: Border.all(color: AppTheme.accent.withValues(alpha: .35)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.emoji_events_rounded, color: AppTheme.accent, size: 34),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(_digits(best['accuracy']) + '٪ دقت',
+                            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: AppTheme.accent)),
+                          const SizedBox(height: 3),
+                          Text(
+                            _digits(best['correct']) + ' پاسخ صحیح از ' + _digits(best['answered']),
+                            style: const TextStyle(fontSize: 10, color: AppTheme.textMuted),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.workspace_premium_rounded, color: AppTheme.accent),
+                  ],
+                ),
+              ),
+      ],
+    );
+  }
+
+  Widget _analyticsMetric(String title, Object? value, IconData icon) {
+    return Column(
+      children: [
+        Icon(icon, size: 16, color: AppTheme.accent),
+        const SizedBox(height: 5),
+        Text(_digits(value), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white)),
+        const SizedBox(height: 3),
+        Text(title, style: const TextStyle(fontSize: 9, color: Colors.white70)),
+      ],
+    );
+  }
+
+  Widget _analyticsSectionTitle(String title, String subtitle) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 3),
+        Text(subtitle, style: const TextStyle(fontSize: 10, color: AppTheme.textMuted)),
+      ],
+    );
+  }
+
+  Widget _analyticsEmpty(String message) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.white10),
+      ),
+      child: Text(message, style: const TextStyle(color: AppTheme.textMuted, fontSize: 11, height: 1.7)),
     );
   }
 
