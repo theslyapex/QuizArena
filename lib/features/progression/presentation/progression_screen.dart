@@ -69,26 +69,58 @@ class _ProgressionScreenState extends State<ProgressionScreen> {
             padding:const EdgeInsets.fromLTRB(18,12,18,28),
             children:[
               Container(
-                padding:const EdgeInsets.all(22),
-                decoration:BoxDecoration(
-                  borderRadius:BorderRadius.circular(24),
-                  gradient:const LinearGradient(begin:Alignment.topRight,end:Alignment.bottomLeft,colors:[Color(0xFF3B2A72),Color(0xFF171A32)]),
-                  border:Border.all(color:AppTheme.accent.withValues(alpha:.3)),
+                padding: const EdgeInsets.all(22),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(26),
+                  gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+                    colors: [Color(0xFF5941A0), Color(0xFF29264F), Color(0xFF171E35)]),
+                  border: Border.all(color: AppTheme.accent.withValues(alpha: .42)),
+                  boxShadow: [BoxShadow(color: AppTheme.primary.withValues(alpha: .16), blurRadius: 25, offset: const Offset(0, 9))],
                 ),
-                child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                  Row(children:[
-                    Container(width:58,height:58,decoration:BoxDecoration(color:AppTheme.accent.withValues(alpha:.16),borderRadius:BorderRadius.circular(18)),child:const Icon(Icons.military_tech_rounded,color:AppTheme.accent,size:34)),
-                    const SizedBox(width:14),
-                    Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                      const Text('سطح فعلی',style:TextStyle(color:Colors.white70,fontSize:12)),
-                      Text(_digits(level),style:const TextStyle(fontSize:34,fontWeight:FontWeight.w900,color:Colors.white)),
-                    ])),
-                    Column(crossAxisAlignment:CrossAxisAlignment.end,children:[
-                      const Text('مجموع XP',style:TextStyle(color:Colors.white70,fontSize:11)),
-                      Text(_digits(total),style:const TextStyle(color:Color(0xFFFFD27A),fontSize:19,fontWeight:FontWeight.bold)),
+                child: Stack(children: [
+                  Positioned(left: -12, top: -10, child: Icon(Icons.military_tech_rounded,
+                    size: 150, color: Colors.white.withValues(alpha: .045))),
+                  Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Container(width: 62, height: 62, decoration: BoxDecoration(
+                        gradient: LinearGradient(colors: [AppTheme.accent.withValues(alpha: .28), AppTheme.accent.withValues(alpha: .08)]),
+                        borderRadius: BorderRadius.circular(19), border: Border.all(color: AppTheme.accent.withValues(alpha: .5))),
+                        child: const Icon(Icons.military_tech_rounded, color: AppTheme.accent, size: 38)),
+                      const SizedBox(width: 13),
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const Text('سطح فعلی بازیکن', style: TextStyle(color: Color(0xFFD4CFF0), fontSize: 11)),
+                        const SizedBox(height: 2),
+                        Text(_digits(level), style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w900, color: Colors.white)),
+                      ])),
+                      Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                        const Text('مجموع تجربه', style: TextStyle(color: Color(0xFFD4CFF0), fontSize: 10)),
+                        Text(_digits(total) + ' XP', style: const TextStyle(color: Color(0xFFFFD27A), fontSize: 18, fontWeight: FontWeight.w900)),
+                      ]),
+                    ]),
+                    const SizedBox(height: 23),
+                    Row(children: [
+                      const Expanded(child: Text('مسیر رسیدن به سطح بعدی',
+                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12))),
+                      Text(_digits(into) + ' / ' + _digits(needed),
+                        style: const TextStyle(color: Color(0xFFFFD27A), fontWeight: FontWeight.w900, fontSize: 12)),
+                    ]),
+                    const SizedBox(height: 10),
+                    ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(
+                      value: progress, minHeight: 12, backgroundColor: Colors.white12,
+                      valueColor: const AlwaysStoppedAnimation(Color(0xFFFFC96B)))),
+                    const SizedBox(height: 10),
+                    Row(children: [
+                      const Icon(Icons.bolt_rounded, color: Color(0xFFFFC96B), size: 17),
+                      const SizedBox(width: 5),
+                      Expanded(child: Text('برای ارتقا، ' + _digits(remaining) + ' XP دیگر کسب کن.',
+                        style: const TextStyle(color: Color(0xFFE0DCF3), fontSize: 11))),
+                      Text(_digits((progress * 100).round()) + '٪',
+                        style: const TextStyle(color: Color(0xFFFFD27A), fontWeight: FontWeight.w900, fontSize: 13)),
                     ]),
                   ]),
-                  const SizedBox(height:24),
+                ]),
+              ),
+              const SizedBox(height:24),
                   Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
                     const Text('پیشرفت تا سطح بعدی',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w600)),
                     Text(_digits(into)+' / '+_digits(needed)+' XP',style:const TextStyle(color:Colors.white70,fontSize:11)),
