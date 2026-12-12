@@ -108,6 +108,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       context.push('/season-league');
     } else if (notificationType == 'mission_reward' || notificationType == 'daily_login_reward') {
       context.push('/missions');
+    } else if (notificationType == 'level_up') {
+      context.push('/progression');
     } else {
       await _load();
     }
@@ -182,7 +184,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                 child: Icon(
                                   item['notification_type'] == 'direct_message'
                                       ? Icons.chat_bubble_rounded
-                                      : (item['notification_type'] == 'mission_reward' || item['notification_type'] == 'daily_login_reward')
+                                      : (item['notification_type'] == 'mission_reward' || item['notification_type'] == 'daily_login_reward' || item['notification_type'] == 'level_up')
                                           ? Icons.workspace_premium_rounded
                                           : Icons.notifications_rounded,
                                   color: AppTheme.accent,
