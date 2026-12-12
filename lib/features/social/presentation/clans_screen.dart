@@ -199,6 +199,8 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
         _hero('تنها بازی نکن؛ با قدرت یک تیم بجنگ.', 'کلن بساز، دوستانت را جمع کن و امتیازهای رقابتی کسب کن.', Icons.groups_rounded),
         const SizedBox(height: 18),
         _actionCard('ساخت کلن', 'نام و تگ اختصاصی خودت را انتخاب کن.', Icons.add_moderator_rounded, _createClan),
+        const SizedBox(height: 10),
+        _actionCard('تالار افتخارات کلن‌ها', 'قهرمانان و پرافتخارترین کلن‌های آرنا را ببین.', Icons.military_tech_rounded, () => context.push('/clan-hall-of-fame')),
         if (invitations.isNotEmpty) ...[
           const SizedBox(height: 18),
           _sectionTitle('دعوت‌نامه‌های دریافتی', _fa(invitations.length)),
@@ -214,6 +216,8 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
     return RefreshIndicator(onRefresh: _load, child: ListView(padding: const EdgeInsets.all(16), children: [
       _clanHero(clan),
       const SizedBox(height: 12),
+      _actionCard('تالار افتخارات کلن‌ها', 'رتبه و سابقه قهرمانی کلن‌ها را دنبال کن.', Icons.military_tech_rounded, () => context.push('/clan-hall-of-fame')),
+      const SizedBox(height: 10),
       _actionCard('جام قهرمانی کلن‌ها', 'در جام حذفی ۸ کلنی شرکت کن و برای عنوان قهرمانی بجنگ.', Icons.emoji_events_rounded, () => context.push('/clan-championship')),
       if (_canManage) Padding(padding: const EdgeInsets.only(top: 10), child: OutlinedButton.icon(onPressed: _invitePlayer, icon: const Icon(Icons.person_add_alt_1_rounded), label: const Text('دعوت بازیکن به کلن'))),
       const SizedBox(height: 14),
