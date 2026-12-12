@@ -324,91 +324,58 @@ class _GameModeCard extends StatelessWidget {
 
 class _PlayerCard extends StatelessWidget {
   const _PlayerCard({
-    required this.displayName,
-    required this.username,
-    required this.avatarUrl,
-    required this.level,
-    required this.xp,
+    required this.displayName, required this.username, required this.avatarUrl,
+    required this.level, required this.xp,
   });
-
-  final String displayName;
-  final String username;
+  final String displayName, username, level, xp;
   final String? avatarUrl;
-  final String level;
-  final String xp;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: [
-            AppTheme.primary.withValues(alpha: 0.28),
-            AppTheme.surface,
-          ],
-        ),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppTheme.primary.withValues(alpha: 0.35)),
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(23),
+      gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+        colors: [Color(0xFF39346F), Color(0xFF202744), Color(0xFF171E35)]),
+      border: Border.all(color: const Color(0xFF8A78FF).withValues(alpha: .38)),
+      boxShadow: [BoxShadow(color: AppTheme.primary.withValues(alpha: .12), blurRadius: 22, offset: const Offset(0, 8))],
+    ),
+    child: Row(children: [
+      Container(
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: AppTheme.accent, width: 2)),
+        child: ClipOval(child: SizedBox(width: 58, height: 58, child: avatarUrl == null
+          ? const ColoredBox(color: Color(0xFF35365F), child: Icon(Icons.person_rounded, color: Colors.white, size: 32))
+          : Image.network(avatarUrl!, fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF35365F), child: Icon(Icons.person_rounded, color: Colors.white, size: 32))))),
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 54,
-            height: 54,
-            decoration: BoxDecoration(
-              color: AppTheme.primary.withValues(alpha: 0.24),
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(18),
-              child: avatarUrl == null
-                  ? const Icon(Icons.person_rounded,
-                      color: AppTheme.textPrimary, size: 32)
-                  : Image.network(
-                      avatarUrl!,
-                      fit: BoxFit.cover,
-                      width: 54,
-                      height: 54,
-                      errorBuilder: (_, __, ___) => const Icon(
-                        Icons.person_rounded,
-                        color: AppTheme.textPrimary,
-                        size: 32,
-                      ),
-                    ),
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(displayName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 17, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 3),
-                Text('@$username',
-                    style: const TextStyle(
-                        color: AppTheme.textMuted, fontSize: 12)),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    _PlayerMetric(label: 'سطح', value: level),
-                    const SizedBox(width: 18),
-                    _PlayerMetric(label: 'امتیاز تجربه', value: xp),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+      const SizedBox(width: 13),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text(displayName, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900))),
+          Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+            decoration: BoxDecoration(color: AppTheme.accent.withValues(alpha: .14), borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppTheme.accent.withValues(alpha: .35))),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.military_tech_rounded, color: AppTheme.accent, size: 14),
+              const SizedBox(width: 4),
+              Text('سطح $level', style: const TextStyle(color: AppTheme.accent, fontSize: 10, fontWeight: FontWeight.w900)),
+            ])),
+        ]),
+        const SizedBox(height: 3),
+        Text('@$username', style: const TextStyle(color: Color(0xFFB5B8D2), fontSize: 11)),
+        const SizedBox(height: 12),
+        Row(children: [
+          const Icon(Icons.stars_rounded, color: AppTheme.accent, size: 15),
+          const SizedBox(width: 5),
+          Text('$xp امتیاز تجربه', style: const TextStyle(color: Color(0xFFE0DDF9), fontSize: 11, fontWeight: FontWeight.w700)),
+          const Spacer(),
+          const Text('بازیکن فعال', style: TextStyle(color: Color(0xFF9FA9C6), fontSize: 10)),
+        ]),
+      ])),
+    ]),
+  );
 }
 
 class _PlayerMetric extends StatelessWidget {
