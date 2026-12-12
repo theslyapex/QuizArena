@@ -16,6 +16,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Map<String, dynamic>? _profile;
   Map<String, dynamic>? _wallet;
   bool _isLoading = true;
+  bool _isQuestionAdmin = false;
   String? _error;
 
   SupabaseClient get _client => Supabase.instance.client;
@@ -49,10 +50,17 @@ class _HomeScreenState extends State<HomeScreen> {
             .maybeSingle(),
       ]);
 
+      var isQuestionAdmin = false;
+      try {
+        isQuestionAdmin = await _client.rpc('has_question_admin_access') as bool;
+      } catch (_) {
+        // Admin visibility must never block normal player account loading.
+      }
       if (!mounted) return;
       setState(() {
         _profile = results[0];
         _wallet = results[1];
+        _isQuestionAdmin = isQuestionAdmin;
         _isLoading = false;
       });
     } catch (_) {
@@ -230,6 +238,23 @@ class _HomeScreenState extends State<HomeScreen> {
                 color: const Color(0xFFFFC96B),
                 onTap: () => context.push('/progression'),
               ),
+              if (_isQuestionAdmin) ...[
+                const SizedBox(height: 28),
+                Text(
+                  'ابزارهای مدیریت',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                ),
+                const SizedBox(height: 12),
+                _ModeTile(
+                  icon: Icons.quiz_rounded,
+                  title: 'مدیریت و انتشار سؤال‌ها',
+                  subtitle: 'مشاهده سؤال‌های منتشرشده، پیش‌نویس‌ها و بازبینی، ساخت و ویرایش سؤال',
+                  color: AppTheme.accent,
+                  onTap: () => context.push('/admin/questions'),
+                ),
+              ],
             ],
           ),
         ),
