@@ -235,8 +235,8 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
       if (challenges.isEmpty) const _EmptyHint('هنوز رقابت کلنی ثبت نشده است. از بخش کشف کلن‌ها یک رقیب انتخاب کن.'),
       ...challenges.map(_challengeTile),
       const SizedBox(height: 18),
-      _sectionTitle('مسابقات رودررو ۴ در برابر ۴', _fa(_teamMatches.length)),
-      if (_teamMatches.isEmpty) const _EmptyHint('برای شروع مسابقه مستقیم، از یک رقابت فعال اتاق تیمی بسازید.'),
+      _sectionTitle('مسابقات رودررو تیمی', _fa(_teamMatches.length)),
+      if (_teamMatches.isEmpty) const _EmptyHint('در هر سمت ۲ تا ۴ بازیکن از دو کلن رقابت می‌کنند.'),
       ..._teamMatches.map(_teamMatchTile),
       const SizedBox(height: 18),
       if (_myClan?['role'] == 'leader')
@@ -390,7 +390,7 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
             child: SizedBox(width: double.infinity, child: OutlinedButton.icon(
               onPressed: () => _createTeamMatch(challenge['id'].toString()),
               icon: const Icon(Icons.sports_kabaddi_rounded),
-              label: const Text('ساخت مسابقه مستقیم کلن‌ها'),
+              label: const Text('ساخت اتاق نبرد مستقیم'),
             )),
           ),
           if (incoming) Row(children: [
