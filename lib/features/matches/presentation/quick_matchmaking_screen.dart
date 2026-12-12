@@ -19,6 +19,7 @@ class _QuickMatchmakingScreenState extends State<QuickMatchmakingScreen> {
   bool _loading = true;
   bool _busy = false;
   bool _openingMatch = false;
+  bool _polling = false;
   String _status = 'connecting';
   String? _error;
   int _waitSeconds = 0;
@@ -29,7 +30,7 @@ class _QuickMatchmakingScreenState extends State<QuickMatchmakingScreen> {
     super.initState();
     _joinQueue();
     _pollTimer = Timer.periodic(const Duration(seconds: 2), (_) {
-      if (!_loading && !_busy && !_openingMatch) _refreshStatus();
+      if (!_loading && !_busy && !_openingMatch && !_polling) _refreshStatus();
     });
   }
 
@@ -66,6 +67,8 @@ class _QuickMatchmakingScreenState extends State<QuickMatchmakingScreen> {
   }
 
   Future<void> _refreshStatus() async {
+    if (_polling) return;
+    _polling = true;
     try {
       final result = await _client.rpc('get_quick_matchmaking_status');
       if (!mounted) return;
@@ -77,7 +80,12 @@ class _QuickMatchmakingScreenState extends State<QuickMatchmakingScreen> {
       await _applyStatus(data);
     } catch (error) {
       if (!mounted) return;
-      setState(() => _error = _friendlyError(error));
+      setState(() {
+        _error = _friendlyError(error);
+        _status = 'error';
+      });
+    } finally {
+      _polling = false;
     }
   }
 
