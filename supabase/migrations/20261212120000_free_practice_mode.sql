@@ -44,6 +44,20 @@ revoke all on private.free_practice_sessions, private.free_practice_session_ques
 create index if not exists free_practice_sessions_user_started_idx
   on private.free_practice_sessions(user_id, started_at desc);
 
+create table if not exists private.free_practice_question_rewards (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  question_id uuid not null references public.questions(id),
+  reward_date date not null,
+  session_id uuid not null references private.free_practice_sessions(id) on delete cascade,
+  coins_awarded smallint not null default 1 check (coins_awarded=1),
+  created_at timestamptz not null default now(),
+  primary key(user_id,question_id,reward_date)
+);
+alter table private.free_practice_question_rewards enable row level security;
+revoke all on private.free_practice_question_rewards from public,anon,authenticated;
+create index if not exists free_practice_question_rewards_user_date_idx
+  on private.free_practice_question_rewards(user_id,reward_date desc);
+
 alter table public.wallet_transactions
   drop constraint if exists wallet_transactions_reason_check;
 alter table public.wallet_transactions
@@ -184,6 +198,7 @@ declare
   v_session private.free_practice_sessions%rowtype;
   v_correct integer;
   v_answered integer;
+  v_today date;
   v_day_start timestamptz;
   v_earned_today bigint;
   v_reward bigint;
@@ -207,20 +222,44 @@ begin
   end if;
 
   perform pg_advisory_xact_lock(hashtextextended('free_practice_reward:'||v_user::text,0));
-  v_day_start:=((now() at time zone 'Asia/Tehran')::date)::timestamp at time zone 'Asia/Tehran';
+  v_today:=(now() at time zone 'Asia/Tehran')::date;
+  v_day_start:=v_today::timestamp at time zone 'Asia/Tehran';
   select coalesce(sum(t.amount),0) into v_earned_today
     from public.wallet_transactions t
     where t.user_id=v_user and t.currency='coins'
       and t.reason='free_practice_reward' and t.created_at>=v_day_start;
   v_remaining:=greatest(0,50-v_earned_today);
-  v_reward:=least(v_correct,v_remaining);
+
+  if v_remaining>0 then
+    with eligible as (
+      select a.question_id
+      from private.free_practice_answers a
+      where a.session_id=p_session_id and a.is_correct
+        and not exists (
+          select 1 from private.free_practice_question_rewards r
+          where r.user_id=v_user and r.question_id=a.question_id and r.reward_date=v_today
+        )
+      order by a.answered_at,a.question_id
+      limit v_remaining
+    ),
+    awarded as (
+      insert into private.free_practice_question_rewards(user_id,question_id,reward_date,session_id)
+      select v_user,e.question_id,v_today,p_session_id from eligible e
+      on conflict(user_id,question_id,reward_date) do nothing
+      returning question_id
+    )
+    select count(*) into v_reward from awarded;
+  else
+    v_reward:=0;
+  end if;
 
   if v_reward>0 then
     insert into public.wallet_transactions(
       user_id,currency,amount,reason,reference_type,reference_id,idempotency_key,metadata
     ) values(v_user,'coins',v_reward,'free_practice_reward','free_practice',p_session_id,
       'free-practice:'||p_session_id::text,
-      jsonb_build_object('correct_answers',v_correct,'date_tehran',(now() at time zone 'Asia/Tehran')::date))
+      jsonb_build_object('correct_answers',v_correct,'date_tehran',v_today,
+        'unique_questions_rewarded',v_reward))
     on conflict(idempotency_key) do nothing returning id into v_tx_id;
     if v_tx_id is not null then
       update public.wallets set coins=coins+v_reward,updated_at=now() where user_id=v_user;
