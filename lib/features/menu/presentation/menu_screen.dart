@@ -227,6 +227,15 @@ class _MenuScreenState extends State<MenuScreen> {
           ),
           const SizedBox(height: 18),
           _MenuSection(
+            title: 'اقتصاد و فروشگاه',
+            query: _searchQuery,
+            alphabetical: _alphabetical,
+            items: [
+              _MenuItem(Icons.storefront_rounded, 'فروشگاه بازی', 'بسته‌های سکه، الماس و آیتم‌های ویژه', () => context.push('/store')),
+            ],
+          ),
+          const SizedBox(height: 18),
+          _MenuSection(
             title: 'رقابت و پیشرفت',
             query: _searchQuery,
             alphabetical: _alphabetical,
