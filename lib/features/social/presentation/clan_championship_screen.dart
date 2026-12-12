@@ -253,10 +253,10 @@ class _ClanChampionshipScreenState extends State<ClanChampionshipScreen> {
           const SizedBox(height: 8),
           SizedBox(width: double.infinity, child: FilledButton.icon(
             onPressed: matchId != null
-                ? (m['my_joined'] == true ? () => context.push('/match/' + matchId) : () => joinMatch(m))
+                ? (m['my_joined'] == true ? () => context.push('/match/' + matchId) : status == 'waiting' ? () => joinMatch(m) : null)
                 : status == 'ready' && manager ? () => openMatch(m) : null,
             icon: Icon(matchId != null ? (m['my_joined'] == true ? Icons.login_rounded : Icons.group_add_rounded) : Icons.sports_esports_rounded),
-            label: Text(matchId != null ? (m['my_joined'] == true ? 'ورود به لابی مسابقه' : 'پیوستن به ترکیب کلن') : 'ساخت اتاق مسابقه'))),
+            label: Text(matchId != null ? (m['my_joined'] == true ? 'ورود به لابی مسابقه' : status == 'waiting' ? 'پیوستن به ترکیب کلن' : 'مسابقه در حال برگزاری') : 'ساخت اتاق مسابقه'))),
         ],
       ]),
     );
