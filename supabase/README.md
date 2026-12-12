@@ -39,6 +39,9 @@ Region: `eu-central-1` (Frankfurt)
 - `20261212005847_battle_mode_multiplayer_engine`
 - `20261212010109_battle_room_rpc_integer_arguments`
 - `20261212010230_battle_unanswered_time_tiebreak`
+- `20261212010715_async_friend_challenges`
+- `20261212010733_async_challenge_option_order`
+- `20261212010747_async_challenge_hide_question_explanations`
 
 The original SQL source for the first three migrations was not present in the repository. Their exact historical versions are retained as guarded placeholders so the local migration history matches the live project. The complete reconstructed pre-security-fix schema is in `snapshots/20261212_live_schema_baseline.sql`. This is a catalog-derived reconstruction, not the byte-identical original SQL.
 
@@ -161,3 +164,8 @@ The quick-duel entry point uses a private FIFO queue. Authenticated clients can 
 Battle rooms use the existing `matches` and `match_players` tables. A room has a unique six-character code, a capacity of 3–8 players, ten shared questions by default, and a 15-second server-controlled timer per question. Room creation, joining, and leaving are available only through authenticated RPCs. The creator receives the code from the create-room RPC; subsequent room state and code are returned only to enrolled participants through `get_match_state`.
 
 A battle starts only after at least three players have joined and every participant has marked ready. The same authoritative question selection and answer validation engine is used for duels and battles; clients never receive answer keys. At completion, the server assigns placements by score, correct answers, and total response time. Exact ties share a placement and do not receive an arbitrary winner. The host can cancel a waiting room; other players can leave before the match starts.
+
+
+## Asynchronous friend challenges
+
+Accepted friends can send a seven-day asynchronous challenge. Each challenge stores one server-selected set of ten verified published questions, and both participants answer that same set independently. Each question has a server-enforced 20-second window once the participant starts their attempt; missed windows are recorded as unanswered and award no points. Correct answers use the duel scoring formula (100 base points plus up to 50 speed points). The challenge is finalized only after both attempts finish. The client receives only its current question and option IDs/text; correctness flags and explanations are not returned during play. Challenge state and answer mutations are exposed through authenticated invoker RPCs backed by private security-definer routines. The challenge list is participant-scoped by RLS, while question assignments, attempts and answer records have no direct client grants.
