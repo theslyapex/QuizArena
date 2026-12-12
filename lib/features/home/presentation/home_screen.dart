@@ -15,6 +15,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   Map<String, dynamic>? _profile;
   Map<String, dynamic>? _wallet;
+  Map<String, dynamic>? _progression;
   bool _isLoading = true;
   bool _isQuestionAdmin = false;
   String? _error;
@@ -50,6 +51,14 @@ class _HomeScreenState extends State<HomeScreen> {
             .maybeSingle(),
       ]);
 
+      Map<String, dynamic>? progression;
+      try {
+        final value = await _client.rpc('get_progression_overview');
+        if (value is Map) progression = Map<String, dynamic>.from(value);
+      } catch (_) {
+        // The home dashboard remains usable if progression data is temporarily unavailable.
+      }
+
       var isQuestionAdmin = false;
       try {
         isQuestionAdmin = await _client.rpc('has_question_admin_access') as bool;
@@ -60,6 +69,7 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() {
         _profile = results[0];
         _wallet = results[1];
+        _progression = progression;
         _isQuestionAdmin = isQuestionAdmin;
         _isLoading = false;
       });
@@ -137,9 +147,16 @@ class _HomeScreenState extends State<HomeScreen> {
                           ? profile['avatar_path'].toString()
                           : _client.storage.from('avatars').getPublicUrl(profile['avatar_path'].toString()))
                       : null,
-                  level: _digits(profile['level'] ?? 1),
-                  xp: _digits(profile['xp'] ?? 0),
-                  onTap: () => context.push('/progression'),
+                  level: _digits(_progression?['level'] ?? profile['level'] ?? 1),
+                  xp: _digits(_progression?['total_xp'] ?? profile['xp'] ?? 0),
+                  xpIntoLevel: (_progression?['xp_into_level'] as num?)?.toInt() ?? 0,
+                  xpNeeded: (_progression?['xp_needed'] as num?)?.toInt() ?? 0,
+                  xpRemaining: (_progression?['xp_remaining'] as num?)?.toInt() ?? 0,
+                  progress: (_progression?['progress'] as num?)?.toDouble() ?? 0,
+                  onTap: () async {
+                    await context.push('/progression');
+                    if (mounted) await _loadAccount();
+                  },
                 ),
                 const SizedBox(height: 12),
                 _WalletStrip(coins: _digits(wallet['coins'] ?? 0), gems: _digits(wallet['gems'] ?? 0)),
@@ -418,9 +435,13 @@ class _GameModeCard extends StatelessWidget {
 class _PlayerCard extends StatelessWidget {
   const _PlayerCard({
     required this.displayName, required this.username, required this.avatarUrl,
-    required this.level, required this.xp, required this.onTap,
+    required this.level, required this.xp, required this.xpIntoLevel,
+    required this.xpNeeded, required this.xpRemaining, required this.progress,
+    required this.onTap,
   });
   final String displayName, username, level, xp;
+  final int xpIntoLevel, xpNeeded, xpRemaining;
+  final double progress;
   final String? avatarUrl;
   final VoidCallback onTap;
 
@@ -459,11 +480,11 @@ class _PlayerCard extends StatelessWidget {
         ]),
         const SizedBox(height: 3),
         Text('@$username', style: const TextStyle(color: Color(0xFFB5B8D2), fontSize: 11)),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         Row(children: [
           const Icon(Icons.stars_rounded, color: AppTheme.accent, size: 15),
           const SizedBox(width: 5),
-          Text('$xp امتیاز تجربه', style: const TextStyle(color: Color(0xFFE0DDF9), fontSize: 11, fontWeight: FontWeight.w700)),
+          Text('$xp XP', style: const TextStyle(color: Color(0xFFE0DDF9), fontSize: 11, fontWeight: FontWeight.w800)),
           const Spacer(),
           InkWell(
             onTap: onTap,
@@ -481,9 +502,45 @@ class _PlayerCard extends StatelessWidget {
             ),
           ),
         ]),
+        if (xpNeeded > 0) ...[
+          const SizedBox(height: 9),
+          Row(children: [
+            const Text('پیشرفت سطح بعدی', style: TextStyle(color: Color(0xFFBFC1DD), fontSize: 9, fontWeight: FontWeight.w700)),
+            const Spacer(),
+            Text('${_formatDigits(xpIntoLevel)} / ${_formatDigits(xpNeeded)}',
+              style: const TextStyle(color: Color(0xFFFFD27A), fontSize: 9, fontWeight: FontWeight.w900)),
+          ]),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween<double>(begin: 0, end: progress.clamp(0, 1)),
+              duration: const Duration(milliseconds: 900),
+              curve: Curves.easeOutCubic,
+              builder: (context, value, _) => LinearProgressIndicator(
+                value: value,
+                minHeight: 7,
+                backgroundColor: Colors.white.withValues(alpha: .10),
+                valueColor: const AlwaysStoppedAnimation(Color(0xFFFFC96B)),
+              ),
+            ),
+          ),
+          const SizedBox(height: 5),
+          Text('تا ارتقا ${_formatDigits(xpRemaining)} XP باقی مانده',
+            style: const TextStyle(color: Color(0xFFBFC1DD), fontSize: 9)),
+        ],
       ])),
     ]),
   );
+}
+
+String _formatDigits(Object? value) {
+  const latin = '0123456789';
+  const persian = '۰۱۲۳۴۵۶۷۸۹';
+  return (value?.toString() ?? '۰').split('').map((char) {
+    final index = latin.indexOf(char);
+    return index < 0 ? char : persian[index];
+  }).join();
 }
 
 class _WalletStrip extends StatelessWidget {
