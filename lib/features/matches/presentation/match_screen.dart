@@ -1002,9 +1002,6 @@ class _MatchScreenState extends State<MatchScreen> {
     final results = List<Map<String, dynamic>>.from(_data?['question_results'] ?? const []);
     final winnerEffect = winner == null ? null : _playerEntranceEffects[winner];
     final winnerFrame = winner == null ? null : _playerFrames[winner];
-    final winnerPlayer = winner == null
-        ? null
-        : _players.where((p) => p['user_id'] == winner).firstOrNull;
     final winnerIsMe = winner != null && winner == _uid;
     final title = winner == null
         ? 'رقابت مساوی شد'
@@ -1066,17 +1063,6 @@ class _MatchScreenState extends State<MatchScreen> {
           if (winnerEffect != null && winnerEffect.isNotEmpty) ...[
             const SizedBox(height: 12),
             _PlayerEntranceEffect(effectKey: winnerEffect),
-          ],
-          if (winnerPlayer != null && winnerPlayer['user_id'] != _uid) ...[
-            const SizedBox(height: 7),
-            Text(
-              'قهرمان این مسابقه',
-              style: TextStyle(
-                color: AppTheme.accent.withValues(alpha: .9),
-                fontSize: 10,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
           ],
           const SizedBox(height: 18),
           Row(children: [
