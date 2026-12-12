@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../missions/presentation/missions_screen.dart';
 
 class FreePracticeScreen extends StatefulWidget {
   const FreePracticeScreen({super.key});
@@ -263,6 +264,20 @@ class _FreePracticeScreenState extends State<FreePracticeScreen> {
             ],
           ),
           const SizedBox(height: 14),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const MissionsScreen()),
+            ),
+            icon: const Icon(Icons.workspace_premium_rounded),
+            label: const Text('مأموریت‌ها و دستاوردهای تمرین'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppTheme.accent,
+              side: BorderSide(color: AppTheme.accent.withValues(alpha: .45)),
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+            ),
+          ),
+          const SizedBox(height: 9),
           OutlinedButton.icon(
             onPressed: _analyticsLoading ? null : _openAnalytics,
             icon: _analyticsLoading
