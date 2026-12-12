@@ -99,7 +99,10 @@ class _HomeScreenState extends State<HomeScreen> {
         actions: [
           IconButton(
             tooltip: 'منوی اصلی',
-            onPressed: () => context.push('/menu'),
+            onPressed: () async {
+              await context.push('/menu');
+              if (mounted) await _loadAccount();
+            },
             icon: const Icon(Icons.menu_rounded, size: 28),
           ),
           const SizedBox(width: 8),
@@ -125,6 +128,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 _PlayerCard(
                   displayName: profile['display_name']?.toString() ?? 'بازیکن',
                   username: profile['username']?.toString() ?? '',
+                  avatarUrl: (profile['avatar_path']?.toString().isNotEmpty ?? false)
+                      ? (profile['avatar_path'].toString().startsWith('http')
+                          ? profile['avatar_path'].toString()
+                          : _client.storage
+                              .from('avatars')
+                              .getPublicUrl(profile['avatar_path'].toString()))
+                      : null,
                   level: _digits(profile['level'] ?? 1),
                   xp: _digits(profile['xp'] ?? 0),
                 ),
@@ -216,12 +226,14 @@ class _PlayerCard extends StatelessWidget {
   const _PlayerCard({
     required this.displayName,
     required this.username,
+    required this.avatarUrl,
     required this.level,
     required this.xp,
   });
 
   final String displayName;
   final String username;
+  final String? avatarUrl;
   final String level;
   final String xp;
 
@@ -250,8 +262,23 @@ class _PlayerCard extends StatelessWidget {
               color: AppTheme.primary.withValues(alpha: 0.24),
               borderRadius: BorderRadius.circular(18),
             ),
-            child: const Icon(Icons.person_rounded,
-                color: AppTheme.textPrimary, size: 32),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: avatarUrl == null
+                  ? const Icon(Icons.person_rounded,
+                      color: AppTheme.textPrimary, size: 32)
+                  : Image.network(
+                      avatarUrl!,
+                      fit: BoxFit.cover,
+                      width: 54,
+                      height: 54,
+                      errorBuilder: (_, __, ___) => const Icon(
+                        Icons.person_rounded,
+                        color: AppTheme.textPrimary,
+                        size: 32,
+                      ),
+                    ),
+            ),
           ),
           const SizedBox(width: 14),
           Expanded(
