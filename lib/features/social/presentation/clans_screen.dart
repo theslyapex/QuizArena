@@ -146,7 +146,11 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
     if (r == null) return const SizedBox.shrink();
     final points = (r['reputation_points'] as num?)?.toDouble() ?? 0;
     final next = (r['next_threshold'] as num?)?.toDouble();
-    final progress = next == null ? 1.0 : (points / next).clamp(0.0, 1.0);
+    final floor = switch (r['tier']?.toString()) {
+      'silver' => 100.0, 'gold' => 300.0, 'platinum' => 700.0,
+      'diamond' => 1500.0, 'legendary' => 3000.0, _ => 0.0,
+    };
+    final progress = next == null ? 1.0 : ((points - floor) / (next - floor)).clamp(0.0, 1.0).toDouble();
     final color = _reputationColor(r['tier']?.toString());
     return Padding(
       padding: const EdgeInsets.only(top: 7),
