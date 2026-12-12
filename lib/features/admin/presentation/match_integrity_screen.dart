@@ -190,6 +190,7 @@ class _MatchIntegrityScreenState extends State<MatchIntegrityScreen> {
                           const SizedBox(height: 10),
                           Wrap(spacing: 8, runSpacing: 8, children: [
                             OutlinedButton(onPressed: () => _reviewEvent(event, 'reviewing'), child: const Text('در حال بررسی')),
+                            FilledButton.tonal(onPressed: () => _reviewEvent(event, 'confirmed'), child: const Text('تأیید تخلف')),
                             OutlinedButton(onPressed: () => _reviewEvent(event, 'dismissed'), child: const Text('رد هشدار')),
                             if (event['subject_user_id'] != null)
                               FilledButton.tonal(onPressed: () => _restrictPlayer(event['subject_user_id']?.toString()),
@@ -213,6 +214,7 @@ class _MatchIntegrityScreenState extends State<MatchIntegrityScreen> {
                           const SizedBox(height: 10),
                           Wrap(spacing: 8, children: [
                             OutlinedButton(onPressed: () => _reviewReport(report, 'reviewing'), child: const Text('در حال بررسی')),
+                            FilledButton.tonal(onPressed: () => _reviewReport(report, 'resolved'), child: const Text('رسیدگی شد')),
                             OutlinedButton(onPressed: () => _reviewReport(report, 'dismissed'), child: const Text('رد گزارش')),
                             if (report['reported_user_id'] != null)
                               FilledButton.tonal(onPressed: () => _restrictPlayer(report['reported_user_id']?.toString()),
