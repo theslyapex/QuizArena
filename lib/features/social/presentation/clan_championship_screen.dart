@@ -151,7 +151,7 @@ class _ClanChampionshipScreenState extends State<ClanChampionshipScreen> {
                         child: Text(round == 1 ? 'یک‌چهارم نهایی' : round == 2 ? 'نیمه‌نهایی' : 'فینال',
                           style: const TextStyle(color: AppTheme.accent, fontWeight: FontWeight.w900))),
                       ...bracket.where((m) => (m['round_number'] as num?)?.toInt() == round)
-                          .map((m) => matchTile(m, myClanId, manager)),
+                          .map((m) => matchTile(m, manager)),
                     ],
                   if (status == 'completed')
                     statusPill(cup['champion_clan_id'] == myClanId
@@ -228,7 +228,7 @@ class _ClanChampionshipScreenState extends State<ClanChampionshipScreen> {
     ]),
   );
 
-  Widget matchTile(Map<String, dynamic> m, String? myClanId, bool manager) {
+  Widget matchTile(Map<String, dynamic> m, bool manager) {
     final status = m['status']?.toString() ?? 'ready';
     final mine = m['my_match'] == true;
     final matchId = m['match_id']?.toString();
