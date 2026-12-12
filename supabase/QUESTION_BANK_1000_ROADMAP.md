@@ -114,3 +114,11 @@ The first batches contain draft questions with evidence excerpts. They require a
 - Live database snapshot: 116 total questions, 16 published, 100 drafts, 121 evidence rows. Structural option check: zero malformed sets (every question has four options and exactly one correct option).
 - All 12 questions remain drafts and are not eligible for ranked matches pending editorial review.
 - Firecrawl connected-app credits were unavailable. Source evidence was gathered from the indexed result passages returned by web search; direct source URLs and short supporting excerpts are attached to each candidate.
+
+### Eighth expansion — Arsacid origins and Parthian expansion
+
+- Added 12 sourced draft questions on Arsaces I and the Parni, the disputed traditions about Arsacid origins, Andragoras and Diodotus, the Parni entry into Parthia and Hyrcania, Seleucid counter-campaigns, Antiochus III's eastern expedition, and Mithridates I's expansion into western Iran and Babylonia.
+- Main source: Klaus Schippmann, *Encyclopaedia Iranica*, “ARSACIDS ii. The Arsacid dynasty”; Alireza Shapur Shahbazi, “ARSACIDS i. Origins”; Edward Dąbrowa, “KINGSHIP iii. In the Parthian Period”; and the Iranica overview “IRAN ii. Iranian History, Pre-Islamic Times”.
+- Chronology note: the accession of Arsaces is conventionally placed around 247 BCE, while the Parni incursion into Parthia is placed around 238 BCE. Sources disagree on Arsaces' ancestry and the exact sequence of early events; questions avoid presenting disputed origin stories as settled facts.
+- Live database snapshot: 128 total questions, 16 published, 112 drafts, 133 evidence rows. Structural option check: zero malformed sets (four options and exactly one correct option per question).
+- All 12 questions remain drafts pending editorial review and are excluded from ranked matches.
