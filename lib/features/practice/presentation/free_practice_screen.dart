@@ -23,6 +23,8 @@ class _FreePracticeScreenState extends State<FreePracticeScreen> {
   List<Map<String, dynamic>> _historySessions = [];
   Map<String, dynamic>? _feedback;
   String? _selectedOptionId;
+  final Set<String> _removedOptionIds = {};
+  Map<String, int> _itemQuantities = {};
   int _questionCount = 10;
   int _index = 0;
   bool _loading = true;
@@ -63,6 +65,73 @@ class _FreePracticeScreenState extends State<FreePracticeScreen> {
     }
   }
 
+  Future<void> _loadItemInventory() async {
+    try {
+      final raw = await _client.rpc('get_my_game_item_inventory');
+      final data = Map<String, dynamic>.from(raw as Map);
+      final items = Map<String, dynamic>.from(data['items'] as Map? ?? const {});
+      if (!mounted) return;
+      setState(() {
+        _itemQuantities = items.map((key, value) =>
+          MapEntry(key, (value as num).toInt()));
+      });
+    } catch (error) {
+      debugPrint('Item inventory load failed: $error');
+    }
+  }
+
+  Future<void> _usePracticeItem(String itemKey) async {
+    if (_busy || _feedback != null || _sessionId == null) return;
+    if ((_itemQuantities[itemKey] ?? 0) < 1) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('از این آیتم در انبارت نداری.')),
+      );
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final raw = await _client.rpc('use_free_practice_item', params: {
+        'p_session_id': _sessionId,
+        'p_question_id': _questions[_index]['question_id'],
+        'p_item_key': itemKey,
+      });
+      final result = Map<String, dynamic>.from(raw as Map);
+      final removed = (result['removed_option_ids'] as List? ?? const [])
+        .map((id) => id.toString()).toList();
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _itemQuantities[itemKey] = (result['quantity_remaining'] as num?)?.toInt() ?? 0;
+        _removedOptionIds.addAll(removed);
+      });
+      if (itemKey == 'skip_question') {
+        await _next();
+      } else {
+        final message = itemKey == 'remove_two_options'
+          ? 'دو گزینه نادرست حذف شدند.'
+          : 'یک گزینه نادرست حذف شد.';
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      }
+    } on PostgrestException catch (error) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      final message = error.code == '22003'
+        ? 'موجودی این آیتم تمام شده است.'
+        : error.code == '55000'
+          ? 'این ابزار در وضعیت فعلی سؤال قابل استفاده نیست.'
+          : 'استفاده از آیتم انجام نشد.';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      await _loadItemInventory();
+    } catch (error) {
+      debugPrint('Practice item use failed: $error');
+      if (!mounted) return;
+      setState(() => _busy = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('ارتباط با انبار برقرار نشد.')),
+      );
+    }
+  }
+
   Future<void> _start() async {
     setState(() {
       _busy = true;
@@ -82,6 +151,7 @@ class _FreePracticeScreenState extends State<FreePracticeScreen> {
         _sessionId = data['session_id'].toString();
         _questions = questions;
         _answerReviews.clear();
+        _removedOptionIds.clear();
         _showReview = false;
         _index = 0;
         _feedback = null;
@@ -90,6 +160,7 @@ class _FreePracticeScreenState extends State<FreePracticeScreen> {
         _questionStartedAt = DateTime.now();
         _busy = false;
       });
+      await _loadItemInventory();
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -144,6 +215,7 @@ class _FreePracticeScreenState extends State<FreePracticeScreen> {
         _index++;
         _feedback = null;
         _selectedOptionId = null;
+        _removedOptionIds.clear();
         _questionStartedAt = DateTime.now();
         _error = null;
       });
@@ -586,10 +658,31 @@ class _FreePracticeScreenState extends State<FreePracticeScreen> {
     );
   }
 
+  Widget _practiceItemButton(String key, String title, IconData icon) {
+    final quantity = _itemQuantities[key] ?? 0;
+    return OutlinedButton(
+      onPressed: _busy || _feedback != null || quantity < 1
+        ? null : () => _usePracticeItem(key),
+      style: OutlinedButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+        side: BorderSide(color: AppTheme.accent.withValues(alpha: .35)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, size: 16, color: AppTheme.accent),
+        const SizedBox(width: 5),
+        Text(title, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800)),
+        const SizedBox(width: 5),
+        Text('×' + _digits(quantity), style: const TextStyle(fontSize: 10, color: AppTheme.accent)),
+      ]),
+    );
+  }
+
   Widget _buildQuestion() {
     final question = _questions[_index];
     final options = (question['options'] as List)
         .map((item) => Map<String, dynamic>.from(item as Map))
+        .where((item) => !_removedOptionIds.contains(item['id'].toString()))
         .toList();
     final answered = _feedback != null;
     final correctOption = Map<String, dynamic>.from(
@@ -708,7 +801,33 @@ class _FreePracticeScreenState extends State<FreePracticeScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
+        if (!answered)
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppTheme.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppTheme.primary.withValues(alpha: .25)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('ابزارهای کمکی', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
+                const SizedBox(height: 9),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _practiceItemButton('remove_two_options', 'حذف دو گزینه', Icons.filter_2_rounded),
+                    _practiceItemButton('question_hint', 'راهنمایی', Icons.lightbulb_rounded),
+                    _practiceItemButton('skip_question', 'عبور از سؤال', Icons.skip_next_rounded),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        const SizedBox(height: 12),
         ...options.asMap().entries.map((entry) {
           final option = entry.value;
           final id = option['id'].toString();
