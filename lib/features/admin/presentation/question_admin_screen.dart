@@ -170,7 +170,7 @@ class _QuestionAdminScreenState extends State<QuestionAdminScreen> {
               Text('نمایش ${offset + (shown.isEmpty ? 0 : 1)} تا ${offset + shown.length} از $totalCount',
                 style: const TextStyle(color: AppTheme.textMuted, fontSize: 12)),
               Row(children: [
-                IconButton(tooltip: 'صفحه قبل', onPressed: offset > 0 ? () { setState(() => offset = (offset - pageSize).clamp(0, totalCount)); load(); } : null,
+                IconButton(tooltip: 'صفحه قبل', onPressed: offset > 0 ? () { setState(() => offset = (offset - pageSize).clamp(0, totalCount).toInt()); load(); } : null,
                   icon: const Icon(Icons.chevron_right_rounded)),
                 IconButton(tooltip: 'صفحه بعد', onPressed: offset + pageSize < totalCount ? () { setState(() => offset += pageSize); load(); } : null,
                   icon: const Icon(Icons.chevron_left_rounded)),
