@@ -235,48 +235,140 @@ class _ArenaHero extends StatelessWidget {
     color: Colors.transparent,
     child: InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(26),
+      borderRadius: BorderRadius.circular(28),
       child: Ink(
-        height: 184,
+        height: 202,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(26),
+          borderRadius: BorderRadius.circular(28),
           gradient: const LinearGradient(
-            begin: Alignment.topRight, end: Alignment.bottomLeft,
-            colors: [Color(0xFF5542B8), Color(0xFF28265F), Color(0xFF171D38)],
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
+            colors: [Color(0xFF604BD0), Color(0xFF302A78), Color(0xFF171D39)],
           ),
-          border: Border.all(color: const Color(0xFF8A78FF).withValues(alpha: .42)),
-          boxShadow: [BoxShadow(color: AppTheme.primary.withValues(alpha: .18), blurRadius: 28, offset: const Offset(0, 10))],
+          border: Border.all(color: const Color(0xFF9B8CFF).withValues(alpha: .48)),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF6754D8).withValues(alpha: .24),
+              blurRadius: 30,
+              offset: const Offset(0, 12),
+            ),
+          ],
         ),
-        child: Stack(children: [
-          Positioned(left: -28, top: -50, child: Container(width: 180, height: 180,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: .045)))),
-          Positioned(left: 30, bottom: -64, child: Container(width: 145, height: 145,
-            decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white.withValues(alpha: .08), width: 18)))),
-          Positioned(left: 24, top: 24, child: Icon(Icons.bolt_rounded, size: 104, color: AppTheme.accent.withValues(alpha: .19))),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 19, 20, 17),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(color: AppTheme.accent.withValues(alpha: .16), borderRadius: BorderRadius.circular(20)),
-                  child: const Text('مسابقه رتبه‌دار', style: TextStyle(color: AppTheme.accent, fontSize: 10, fontWeight: FontWeight.bold))),
-                const Spacer(),
-                const Icon(Icons.bolt_rounded, color: AppTheme.accent, size: 20),
-              ]),
-              const Spacer(),
-              const Text('وقت درخشیدنه!', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900, color: Colors.white)),
-              const SizedBox(height: 4),
-              const Text('با یک دوئل سریع، جایگاهت را در لیگ بالا ببر', style: TextStyle(color: Color(0xFFD8D5F5), fontSize: 11)),
-              const SizedBox(height: 13),
-              Container(padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
-                decoration: BoxDecoration(color: AppTheme.accent, borderRadius: BorderRadius.circular(13)),
-                child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text('شروع مسابقه', style: TextStyle(color: Color(0xFF29203D), fontWeight: FontWeight.w900, fontSize: 12)),
-                  SizedBox(width: 7), Icon(Icons.arrow_back_rounded, color: Color(0xFF29203D), size: 17),
-                ])),
-            ]),
-          ),
-        ]),
+        child: Stack(
+          clipBehavior: Clip.hardEdge,
+          children: [
+            Positioned(
+              left: -48,
+              top: -72,
+              child: Container(
+                width: 220,
+                height: 220,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white.withValues(alpha: .07), width: 24),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 18,
+              bottom: -50,
+              child: Container(
+                width: 150,
+                height: 150,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppTheme.accent.withValues(alpha: .055),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 18,
+              top: 34,
+              child: Transform.rotate(
+                angle: -.12,
+                child: Icon(
+                  Icons.emoji_events_rounded,
+                  size: 112,
+                  color: AppTheme.accent.withValues(alpha: .20),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(19, 17, 19, 17),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: AppTheme.accent.withValues(alpha: .16),
+                          borderRadius: BorderRadius.circular(30),
+                          border: Border.all(color: AppTheme.accent.withValues(alpha: .28)),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.bolt_rounded, color: AppTheme.accent, size: 14),
+                            SizedBox(width: 5),
+                            Text(
+                              'میدان رقابت',
+                              style: TextStyle(color: AppTheme.accent, fontSize: 10, fontWeight: FontWeight.w900),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Spacer(),
+                      const Text(
+                        '۱ در برابر ۱',
+                        style: TextStyle(color: Color(0xFFD8D3FF), fontSize: 10, fontWeight: FontWeight.w700),
+                      ),
+                    ],
+                  ),
+                  const Spacer(),
+                  const Text(
+                    'قهرمان بعدی تویی؟',
+                    style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900, color: Colors.white),
+                  ),
+                  const SizedBox(height: 5),
+                  const Text(
+                    'وارد مسابقه شو، دانش خودت را ثابت کن و در لیگ بالا برو.',
+                    maxLines: 2,
+                    style: TextStyle(color: Color(0xFFE0DDFB), fontSize: 11, height: 1.5),
+                  ),
+                  const SizedBox(height: 13),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                        decoration: BoxDecoration(
+                          color: AppTheme.accent,
+                          borderRadius: BorderRadius.circular(13),
+                          boxShadow: [
+                            BoxShadow(color: AppTheme.accent.withValues(alpha: .22), blurRadius: 12, offset: const Offset(0, 4)),
+                          ],
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text('پیدا کردن حریف', style: TextStyle(color: Color(0xFF29203D), fontWeight: FontWeight.w900, fontSize: 11)),
+                            SizedBox(width: 7),
+                            Icon(Icons.arrow_back_rounded, color: Color(0xFF29203D), size: 16),
+                          ],
+                        ),
+                      ),
+                      const Spacer(),
+                      const Icon(Icons.sports_esports_rounded, color: Color(0xFFC9C2FF), size: 19),
+                      const SizedBox(width: 5),
+                      const Text('مسابقه رتبه‌دار', style: TextStyle(color: Color(0xFFC9C2FF), fontSize: 10)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );
