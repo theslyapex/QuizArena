@@ -24,6 +24,7 @@ import '../features/admin/presentation/question_admin_screen.dart';
 import '../features/admin/presentation/match_integrity_screen.dart';
 import '../features/practice/presentation/free_practice_screen.dart';
 import '../features/store/presentation/store_screen.dart';
+import '../features/auth/presentation/reset_password_screen.dart';
 
 class QuizArenaApp extends StatelessWidget {
   const QuizArenaApp({super.key});
@@ -45,6 +46,10 @@ class QuizArenaApp extends StatelessWidget {
       GoRoute(
         path: '/discipline',
         builder: (context, state) => const DisciplineScreen(),
+      ),
+      GoRoute(
+        path: '/reset-password',
+        builder: (context, state) => const ResetPasswordScreen(),
       ),
       GoRoute(
         path: '/store',
