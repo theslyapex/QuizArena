@@ -18,6 +18,7 @@ class _PublicPlayerProfileScreenState
     extends State<PublicPlayerProfileScreen> {
   final SupabaseClient _client = Supabase.instance.client;
   Map<String, dynamic>? _profile;
+  List<Map<String, dynamic>> _badges = [];
   bool _loading = true;
   String? _error;
 
@@ -47,9 +48,24 @@ class _PublicPlayerProfileScreenState
           .select('user_id, username, display_name, avatar_path, bio, level, xp, created_at')
           .eq('user_id', widget.userId)
           .maybeSingle();
+      var badges = <Map<String, dynamic>>[];
+      try {
+        final badgeResult = await _client.rpc(
+          'get_public_player_badges',
+          params: {'p_user_id': widget.userId},
+        );
+        final badgeData = Map<String, dynamic>.from(badgeResult as Map);
+        badges = (badgeData['badges'] as List? ?? const [])
+            .whereType<Map>()
+            .map((item) => Map<String, dynamic>.from(item))
+            .toList();
+      } catch (error) {
+        debugPrint('Public player badges unavailable: $error');
+      }
       if (!mounted) return;
       setState(() {
         _profile = data;
+        _badges = badges;
         _loading = false;
       });
     } catch (_) {
@@ -58,6 +74,39 @@ class _PublicPlayerProfileScreenState
         _error = 'دریافت پروفایل بازیکن ممکن نشد.';
         _loading = false;
       });
+    }
+  }
+
+  Color _badgeColor(String? rarity) {
+    switch (rarity) {
+      case 'legendary': return const Color(0xFFFFB84D);
+      case 'epic': return const Color(0xFFB78CFF);
+      case 'rare': return const Color(0xFF62C6F2);
+      default: return AppTheme.accent;
+    }
+  }
+
+  String _rarityLabel(String? rarity) {
+    switch (rarity) {
+      case 'legendary': return 'افسانه‌ای';
+      case 'epic': return 'حماسی';
+      case 'rare': return 'کمیاب';
+      default: return 'معمولی';
+    }
+  }
+
+  IconData _badgeIcon(String? key) {
+    switch (key) {
+      case 'flag': return Icons.flag_rounded;
+      case 'fitness': return Icons.fitness_center_rounded;
+      case 'workspace_premium': return Icons.workspace_premium_rounded;
+      case 'emoji_events': return Icons.emoji_events_rounded;
+      case 'school': return Icons.school_rounded;
+      case 'psychology': return Icons.psychology_rounded;
+      case 'auto_awesome': return Icons.auto_awesome_rounded;
+      case 'local_fire_department': return Icons.local_fire_department_rounded;
+      case 'category': return Icons.category_rounded;
+      default: return Icons.military_tech_rounded;
     }
   }
 
@@ -166,7 +215,78 @@ class _PublicPlayerProfileScreenState
                               ),
                             ],
                           ),
-                          const SizedBox(height: 18),
+                          const SizedBox(height: 22),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text(
+                                'نشان‌های افتخار',
+                                style: TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.accent.withValues(alpha: .12),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  _digits(_badges.length),
+                                  style: const TextStyle(
+                                    color: AppTheme.accent,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 11),
+                          if (_badges.isEmpty)
+                            Container(
+                              padding: const EdgeInsets.all(18),
+                              decoration: BoxDecoration(
+                                color: AppTheme.surface,
+                                borderRadius: BorderRadius.circular(18),
+                                border: Border.all(color: AppTheme.primary.withValues(alpha: .16)),
+                              ),
+                              child: const Row(
+                                children: [
+                                  Icon(Icons.workspace_premium_outlined, color: AppTheme.textMuted, size: 28),
+                                  SizedBox(width: 12),
+                                  Expanded(
+                                    child: Text(
+                                      'این بازیکن هنوز نشانی آزاد نکرده است.',
+                                      style: TextStyle(color: AppTheme.textMuted, height: 1.5),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          else
+                            GridView.builder(
+                              itemCount: _badges.length,
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 3,
+                                mainAxisSpacing: 10,
+                                crossAxisSpacing: 10,
+                                childAspectRatio: .9,
+                              ),
+                              itemBuilder: (context, index) {
+                                final badge = _badges[index];
+                                return _PublicBadgeTile(
+                                  title: badge['title']?.toString() ?? 'نشان',
+                                  description: badge['description']?.toString() ?? '',
+                                  icon: _badgeIcon(badge['icon_key']?.toString()),
+                                  color: _badgeColor(badge['rarity']?.toString()),
+                                  rarity: _rarityLabel(badge['rarity']?.toString()),
+                                );
+                              },
+                            ),
+                          const SizedBox(height: 22),
                           const Text(
                             'اطلاعات عمومی بازیکن',
                             style: TextStyle(fontWeight: FontWeight.bold),
@@ -193,6 +313,62 @@ class _PublicPlayerProfileScreenState
       ),
     );
   }
+}
+
+class _PublicBadgeTile extends StatelessWidget {
+  const _PublicBadgeTile({
+    required this.title,
+    required this.description,
+    required this.icon,
+    required this.color,
+    required this.rarity,
+  });
+
+  final String title;
+  final String description;
+  final IconData icon;
+  final Color color;
+  final String rarity;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+        message: description,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: .10),
+            borderRadius: BorderRadius.circular(17),
+            border: Border.all(color: color.withValues(alpha: .42)),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: color.withValues(alpha: .18),
+                ),
+                child: Icon(icon, color: color, size: 25),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                title,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                rarity,
+                style: TextStyle(fontSize: 9, color: color, fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
+        ),
+      );
 }
 
 class _PublicMetric extends StatelessWidget {
