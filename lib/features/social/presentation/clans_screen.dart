@@ -22,6 +22,7 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
   List<Map<String, dynamic>> _clanBadges = [];
   int _unlockedClanBadges = 0;
   int _totalClanBadges = 0;
+  Map<String, dynamic> _clanStore = {};
   final _search = TextEditingController();
   bool _loading = true;
   bool _searching = false;
@@ -60,7 +61,9 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
       final value = await _db.rpc('get_clan_hub');
       final teamMatches = await _db.rpc('get_my_clan_team_matches');
       dynamic badges;
+      dynamic store;
       try { badges = await _db.rpc('get_my_clan_badges'); } catch (_) {}
+      try { store = await _db.rpc('get_clan_store'); } catch (_) {}
       dynamic hall;
       try { hall = await _db.rpc('get_clan_hall_of_fame'); } catch (_) {}
       final hubMap = value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};
@@ -75,6 +78,7 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
         _clanBadges = _rows(badges is Map ? badges['badges'] : null);
         _unlockedClanBadges = (badges is Map ? badges['unlocked_count'] as num? : null)?.toInt() ?? 0;
         _totalClanBadges = (badges is Map ? badges['total_count'] as num? : null)?.toInt() ?? 0;
+        _clanStore = store is Map ? Map<String, dynamic>.from(store) : {};
         _hallRankings = _rows(hall is Map ? hall['rankings'] : null);
       });
     } catch (_) {
@@ -272,7 +276,7 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
   }
 
   Map<String, dynamic>? get _myClan => _hub['my_clan'] is Map ? Map<String, dynamic>.from(_hub['my_clan']) : null;
-  bool get _canManage => ['leader', 'officer'].contains(_myClan?['role']);
+  bool get _canManage => ['leader', 'officer', 'owner'].contains(_myClan?['role']);
 
   @override
   Widget build(BuildContext context) {
@@ -318,6 +322,8 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
       _clanHero(clan),
       const SizedBox(height: 14),
       _clanBadgeSection(),
+      const SizedBox(height: 12),
+      _clanStoreSection(),
       const SizedBox(height: 12),
       _actionCard('تالار افتخارات کلن‌ها', 'رتبه و سابقه قهرمانی کلن‌ها را دنبال کن.', Icons.military_tech_rounded, () => context.push('/clan-hall-of-fame')),
       const SizedBox(height: 10),
@@ -529,6 +535,110 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
         const SizedBox(width: 7),
         Text('${_fa(progress)}/${_fa(threshold)}',
           style: TextStyle(color: color, fontSize: 9, fontWeight: FontWeight.w800)),
+      ]),
+    );
+  }
+
+  Color _storeRarityColor(String? rarity) => switch (rarity) {
+    'epic' => const Color(0xFFB69AFF),
+    'legendary' => const Color(0xFFFFD166),
+    _ => const Color(0xFF61C6F2),
+  };
+
+  IconData _storeItemIcon(String? slot) => switch (slot) {
+    'banner' => Icons.flag_rounded,
+    'flag' => Icons.outlined_flag_rounded,
+    'member_frame' => Icons.account_circle_rounded,
+    'entrance' => Icons.auto_awesome_rounded,
+    _ => Icons.stars_rounded,
+  };
+
+  Widget _clanStoreSection() {
+    final items = _rows(_clanStore['items']);
+    final balance = _clanStore['balance'] ?? 0;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+          colors: [Color(0xFF292342), Color(0xFF171D30)]),
+        border: Border.all(color: const Color(0xFFB69AFF).withValues(alpha: .35)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.storefront_rounded, color: Color(0xFFFFD166), size: 21),
+          const SizedBox(width: 8),
+          const Expanded(child: Text('خزانه و فروشگاه کلن', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14))),
+          Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+            decoration: BoxDecoration(color: const Color(0xFFFFD166).withValues(alpha: .12), borderRadius: BorderRadius.circular(20)),
+            child: Row(children: [
+              const Icon(Icons.savings_rounded, color: Color(0xFFFFD166), size: 14),
+              const SizedBox(width: 4),
+              Text(_fa(balance), style: const TextStyle(color: Color(0xFFFFD166), fontWeight: FontWeight.w900, fontSize: 11)),
+            ])),
+        ]),
+        const SizedBox(height: 5),
+        const Text('امتیاز خزانه از دستاوردهای رقابتی کلن به دست می‌آید و از اعتبار دائمی کلن جداست.',
+          style: TextStyle(color: AppTheme.textMuted, fontSize: 9, height: 1.5)),
+        const SizedBox(height: 10),
+        if (items.isEmpty) const _EmptyHint('فروشگاه در دسترس نیست. صفحه را تازه‌سازی کن.'),
+        ...items.map(_clanStoreItemTile),
+        if (!_canManage && items.isNotEmpty)
+          const Padding(padding: EdgeInsets.only(top: 5),
+            child: Text('خرید و تغییر تجهیزات فقط برای رهبر و افسران کلن فعال است.',
+              style: TextStyle(color: AppTheme.textMuted, fontSize: 9))),
+      ]),
+    );
+  }
+
+  Widget _clanStoreItemTile(Map<String, dynamic> item) {
+    final rarity = item['rarity']?.toString();
+    final color = _storeRarityColor(rarity);
+    final owned = item['owned'] == true;
+    final equipped = item['equipped'] == true;
+    final busy = _busy.contains('clan-store-${item['item_key']}');
+    final slotLabel = switch (item['slot']) {
+      'banner' => 'بنر کلن', 'flag' => 'پرچم کلن',
+      'member_frame' => 'قاب اعضا', 'entrance' => 'جلوه ورود',
+      _ => 'تزئینات',
+    };
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(color: Colors.white.withValues(alpha: .035),
+        borderRadius: BorderRadius.circular(14), border: Border.all(color: color.withValues(alpha: .23))),
+      child: Row(children: [
+        Container(width: 40,height: 40,decoration: BoxDecoration(
+          color: color.withValues(alpha: .13), borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: color.withValues(alpha: .35))),
+          child: Icon(_storeItemIcon(item['slot']?.toString()), color: color, size: 21)),
+        const SizedBox(width: 10),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(item['title']?.toString() ?? '', style: TextStyle(color: color, fontWeight: FontWeight.w900, fontSize: 11)),
+          const SizedBox(height: 2),
+          Text('$slotLabel • ${item['description'] ?? ''}',
+            maxLines: 2, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: AppTheme.textMuted, fontSize: 8, height: 1.4)),
+          const SizedBox(height: 4),
+          Text(owned ? (equipped ? 'فعال روی کلن' : 'در مالکیت کلن') : '${_fa(item['price_points'])} امتیاز خزانه',
+            style: TextStyle(color: owned ? const Color(0xFF8FD3A8) : const Color(0xFFFFD166), fontSize: 9, fontWeight: FontWeight.w800)),
+        ])),
+        const SizedBox(width: 7),
+        if (equipped)
+          const Icon(Icons.check_circle_rounded, color: Color(0xFF8FD3A8))
+        else if (owned)
+          OutlinedButton(
+            onPressed: !_canManage || busy ? null : () => _act('clan-store-${item['item_key']}', () async {
+              await _db.rpc('equip_clan_store_item', params: {'p_item_key': item['item_key']});
+            }, success: 'ظاهر کلن به‌روزرسانی شد.'),
+            child: const Text('تجهیز', style: TextStyle(fontSize: 9)))
+        else
+          FilledButton.tonal(
+            onPressed: !_canManage || busy ? null : () => _act('clan-store-${item['item_key']}', () async {
+              await _db.rpc('purchase_clan_store_item', params: {'p_item_key': item['item_key']});
+            }, success: 'آیتم به خزانه کلن اضافه شد.'),
+            child: busy ? const SizedBox(width:14,height:14,child:CircularProgressIndicator(strokeWidth:2))
+              : const Text('خرید', style: TextStyle(fontSize: 9))),
       ]),
     );
   }
