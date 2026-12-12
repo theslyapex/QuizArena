@@ -70,7 +70,9 @@ class _MatchScreenState extends State<MatchScreen> {
       if (mounted) {
         final msg = e.code == '55000'
             ? 'تعداد سؤال‌های تأییدشده برای شروع کافی نیست.'
-            : 'ثبت آمادگی انجام نشد.';
+            : e.code == '23514' && _isBattle
+                ? 'برای شروع نبرد، حداقل سه بازیکن باید در اتاق باشند.'
+                : 'ثبت آمادگی انجام نشد.';
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
       }
     } catch (_) {
@@ -170,14 +172,30 @@ class _MatchScreenState extends State<MatchScreen> {
                     else if (status == 'in_progress') _question()
                     else if (status == 'completed') _results()
                     else Card(child: Padding(padding: const EdgeInsets.all(20),
-                      child: Text('وضعیت مسابقه: ' + status, textAlign: TextAlign.center))),
+                      child: Text(
+                        status == 'cancelled'
+                            ? 'این اتاق توسط میزبان لغو شد.'
+                            : 'وضعیت مسابقه: ' + status,
+                        textAlign: TextAlign.center,
+                      ))),
                   ]),
                 ),
     );
   }
 
   Widget _scoreboard() {
-    final columns = _players.length >= 5 ? 4 : (_players.length >= 3 ? 3 : 2);
+    final rankedPlayers = [..._players];
+    rankedPlayers.sort((a, b) {
+      final score = ((b['score'] as num?)?.toInt() ?? 0)
+          .compareTo((a['score'] as num?)?.toInt() ?? 0);
+      if (score != 0) return score;
+      final correct = ((b['correct_answers'] as num?)?.toInt() ?? 0)
+          .compareTo((a['correct_answers'] as num?)?.toInt() ?? 0);
+      if (correct != 0) return correct;
+      return ((a['response_time_ms'] as num?)?.toInt() ?? 0)
+          .compareTo((b['response_time_ms'] as num?)?.toInt() ?? 0);
+    });
+    final columns = rankedPlayers.length >= 5 ? 4 : (rankedPlayers.length >= 3 ? 3 : 2);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -189,7 +207,7 @@ class _MatchScreenState extends State<MatchScreen> {
           mainAxisSpacing: 8,
           crossAxisSpacing: 8,
           children: [
-            for (final player in _players)
+            for (final player in rankedPlayers)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 9),
                 decoration: BoxDecoration(
