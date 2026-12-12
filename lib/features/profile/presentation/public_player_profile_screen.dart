@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../store/presentation/premium_profile_frame.dart';
 
 class PublicPlayerProfileScreen extends StatefulWidget {
   const PublicPlayerProfileScreen({super.key, required this.userId});
@@ -19,6 +20,7 @@ class _PublicPlayerProfileScreenState
   final SupabaseClient _client = Supabase.instance.client;
   Map<String, dynamic>? _profile;
   List<Map<String, dynamic>> _badges = [];
+  String? _profileFrameKey;
   bool _loading = true;
   String? _error;
 
@@ -49,6 +51,14 @@ class _PublicPlayerProfileScreenState
           .eq('user_id', widget.userId)
           .maybeSingle();
       var badges = <Map<String, dynamic>>[];
+      String? frameKey;
+      try {
+        final cosmetics = await _client.rpc('get_public_player_cosmetics',
+          params: {'p_user_id': widget.userId});
+        frameKey = (cosmetics as Map)['profile_frame_key']?.toString();
+      } catch (error) {
+        debugPrint('Public player cosmetics unavailable: $error');
+      }
       try {
         final badgeResult = await _client.rpc(
           'get_public_player_badges',
@@ -66,6 +76,7 @@ class _PublicPlayerProfileScreenState
       setState(() {
         _profile = data;
         _badges = badges;
+        _profileFrameKey = frameKey;
         _loading = false;
       });
     } catch (_) {
@@ -155,15 +166,19 @@ class _PublicPlayerProfileScreenState
                             ),
                             child: Column(
                               children: [
-                                CircleAvatar(
-                                  radius: 48,
-                                  backgroundColor: AppTheme.primary.withValues(alpha: .2),
-                                  backgroundImage: avatarUrl == null
-                                      ? null
-                                      : NetworkImage(avatarUrl),
+                                PremiumProfileFrame(
+                                  frameKey: _profileFrameKey,
+                                  size: 96,
                                   child: avatarUrl == null
-                                      ? const Icon(Icons.person_rounded, size: 48)
-                                      : null,
+                                      ? const ColoredBox(
+                                          color: Color(0xFF342D5C),
+                                          child: Center(child: Icon(Icons.person_rounded, size: 48, color: Colors.white)),
+                                        )
+                                      : Image.network(avatarUrl, fit: BoxFit.cover,
+                                          errorBuilder: (_, __, ___) => const ColoredBox(
+                                            color: Color(0xFF342D5C),
+                                            child: Center(child: Icon(Icons.person_rounded, size: 48, color: Colors.white)),
+                                          )),
                                 ),
                                 const SizedBox(height: 14),
                                 Text(
