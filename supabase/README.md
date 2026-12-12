@@ -43,10 +43,10 @@ The original SQL source for the first three migrations was not present in the re
 - 25 application tables in `public`
 - RLS enabled on all 25 tables
 - 28 RLS policies, with server-only tables intentionally policy-closed
-- 67 indexes
-- 31 database functions and 8 application triggers, including private duel, invitation and question-admin RPCs
+- 67 indexes in `public` and 4 internal indexes in `private`
+- 39 database functions and 8 application triggers, including private duel, invitation, question-admin and matchmaking RPCs
 - 3 application triggers, including the auth user bootstrap trigger
-- 1 private administrator registry table for question-bank access
+- 2 private internal tables: the administrator registry and the quick-matchmaking queue
 
 The tables `questions`, `question_options`, `match_questions`, `match_answers`, `question_sources`, and `knowledge_sources` intentionally have RLS enabled without client policies and no authenticated grants. Question text and answer keys are delivered only through the participant-checked match RPC. The admin interface uses narrowly scoped RPCs and does not grant direct table access.
 
