@@ -1,0 +1,668 @@
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../core/theme/app_theme.dart';
+
+class FreePracticeScreen extends StatefulWidget {
+  const FreePracticeScreen({super.key});
+
+  @override
+  State<FreePracticeScreen> createState() => _FreePracticeScreenState();
+}
+
+class _FreePracticeScreenState extends State<FreePracticeScreen> {
+  final _client = Supabase.instance.client;
+  Map<String, dynamic>? _overview;
+  Map<String, dynamic>? _result;
+  String? _selectedCategoryId;
+  String? _sessionId;
+  List<Map<String, dynamic>> _questions = [];
+  Map<String, dynamic>? _feedback;
+  String? _selectedOptionId;
+  int _questionCount = 10;
+  int _index = 0;
+  bool _loading = true;
+  bool _busy = false;
+  String? _error;
+  DateTime? _questionStartedAt;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadOverview();
+  }
+
+  Future<void> _loadOverview() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final raw = await _client.rpc('get_free_practice_overview');
+      if (!mounted) return;
+      setState(() {
+        _overview = Map<String, dynamic>.from(raw as Map);
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = 'دریافت اطلاعات تمرین آزاد انجام نشد. دوباره تلاش کن.';
+      });
+    }
+  }
+
+  Future<void> _start() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final raw = await _client.rpc('start_free_practice', params: {
+        'p_category_id': _selectedCategoryId,
+        'p_question_count': _questionCount,
+      });
+      final data = Map<String, dynamic>.from(raw as Map);
+      final questions = (data['questions'] as List)
+          .map((item) => Map<String, dynamic>.from(item as Map))
+          .toList();
+      if (!mounted) return;
+      setState(() {
+        _sessionId = data['session_id'].toString();
+        _questions = questions;
+        _index = 0;
+        _feedback = null;
+        _selectedOptionId = null;
+        _result = null;
+        _questionStartedAt = DateTime.now();
+        _busy = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = 'شروع تمرین ممکن نشد. اتصال را بررسی کن و دوباره تلاش کن.';
+      });
+    }
+  }
+
+  Future<void> _answer(Map<String, dynamic> option) async {
+    if (_busy || _feedback != null || _sessionId == null) return;
+    final question = _questions[_index];
+    final optionId = option['id'].toString();
+    setState(() {
+      _busy = true;
+      _selectedOptionId = optionId;
+    });
+    try {
+      final elapsed = _questionStartedAt == null
+          ? 0
+          : DateTime.now().difference(_questionStartedAt!).inMilliseconds;
+      final raw = await _client.rpc('submit_free_practice_answer', params: {
+        'p_session_id': _sessionId,
+        'p_question_id': question['question_id'],
+        'p_selected_option_id': optionId,
+        'p_response_time_ms': elapsed.clamp(0, 300000),
+      });
+      if (!mounted) return;
+      setState(() {
+        _feedback = Map<String, dynamic>.from(raw as Map);
+        _busy = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _selectedOptionId = null;
+        _error = 'ثبت پاسخ انجام نشد. دوباره تلاش کن.';
+      });
+    }
+  }
+
+  Future<void> _next() async {
+    if (_index + 1 < _questions.length) {
+      setState(() {
+        _index++;
+        _feedback = null;
+        _selectedOptionId = null;
+        _questionStartedAt = DateTime.now();
+        _error = null;
+      });
+      return;
+    }
+    await _complete();
+  }
+
+  Future<void> _complete() async {
+    if (_busy || _sessionId == null) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final raw = await _client.rpc('complete_free_practice', params: {
+        'p_session_id': _sessionId,
+      });
+      if (!mounted) return;
+      setState(() {
+        _result = Map<String, dynamic>.from(raw as Map);
+        _busy = false;
+      });
+      await _loadOverview();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = 'ثبت نتیجه و محاسبه پاداش انجام نشد. دوباره تلاش کن.';
+      });
+    }
+  }
+
+  void _backToLobby() {
+    setState(() {
+      _sessionId = null;
+      _questions = [];
+      _feedback = null;
+      _selectedOptionId = null;
+      _result = null;
+      _index = 0;
+      _error = null;
+    });
+    _loadOverview();
+  }
+
+  String _digits(Object? value) {
+    final raw = value?.toString() ?? '۰';
+    const latin = '0123456789';
+    const persian = '۰۱۲۳۴۵۶۷۸۹';
+    return raw.split('').map((char) {
+      final index = latin.indexOf(char);
+      return index < 0 ? char : persian[index];
+    }).join();
+  }
+
+  List<Map<String, dynamic>> get _categories {
+    final raw = _overview?['categories'];
+    if (raw is! List) return [];
+    return raw.map((item) => Map<String, dynamic>.from(item as Map)).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final inSession = _sessionId != null;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('تمرین آزاد'),
+        actions: [
+          if (!inSession && !_loading)
+            IconButton(
+              tooltip: 'به‌روزرسانی',
+              onPressed: _loadOverview,
+              icon: const Icon(Icons.refresh_rounded),
+            ),
+        ],
+      ),
+      body: SafeArea(
+        child: _loading && _overview == null
+            ? const Center(child: CircularProgressIndicator())
+            : _result != null
+                ? _buildResult()
+                : inSession
+                    ? _buildQuestion()
+                    : _buildLobby(),
+      ),
+    );
+  }
+
+  Widget _buildLobby() {
+    final earned = (_overview?['earned_today'] as num?)?.toInt() ?? 0;
+    final remaining = (_overview?['remaining_today'] as num?)?.toInt() ?? 50;
+    final totalSessions = (_overview?['total_sessions'] as num?)?.toInt() ?? 0;
+    final totalCorrect = (_overview?['total_correct'] as num?)?.toInt() ?? 0;
+    final categories = _categories;
+
+    return RefreshIndicator(
+      onRefresh: _loadOverview,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(18, 12, 18, 30),
+        children: [
+          _heroCard(earned, remaining),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              Expanded(child: _statCard('جلسه‌های کامل‌شده', _digits(totalSessions), Icons.history_rounded)),
+              const SizedBox(width: 10),
+              Expanded(child: _statCard('پاسخ‌های صحیح', _digits(totalCorrect), Icons.check_circle_outline_rounded)),
+            ],
+          ),
+          const SizedBox(height: 24),
+          Text('تنظیم تمرین', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 10),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('دسته‌بندی سؤال‌ها', style: TextStyle(fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 8),
+                  DropdownButtonFormField<String?>(
+                    value: _selectedCategoryId,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      filled: true,
+                      border: OutlineInputBorder(),
+                      contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    ),
+                    items: [
+                      const DropdownMenuItem<String?>(
+                        value: null,
+                        child: Text('همه دسته‌های موجود'),
+                      ),
+                      ...categories.map((category) => DropdownMenuItem<String?>(
+                        value: category['id'].toString(),
+                        child: Text(category['title_fa'].toString() + '  (' + _digits(category['question_count']) + ')'),
+                      )),
+                    ],
+                    onChanged: _busy ? null : (value) => setState(() => _selectedCategoryId = value),
+                  ),
+                  const SizedBox(height: 18),
+                  const Text('تعداد سؤال در هر جلسه', style: TextStyle(fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    children: [10, 15, 20].map((count) => ChoiceChip(
+                      label: Text(_digits(count)),
+                      selected: _questionCount == count,
+                      onSelected: _busy ? null : (_) => setState(() => _questionCount = count),
+                    )).toList(),
+                  ),
+                  const SizedBox(height: 18),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: _busy || categories.isEmpty ? null : _start,
+                      icon: _busy
+                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(Icons.play_arrow_rounded),
+                      label: Text(_busy ? 'در حال آماده‌سازی...' : 'شروع تمرین'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 12),
+            _errorCard(_error!),
+          ],
+          if (categories.isEmpty && _error == null)
+            const Padding(
+              padding: EdgeInsets.only(top: 18),
+              child: Text('در حال حاضر سؤالی برای تمرین آزاد در دسترس نیست.', textAlign: TextAlign.center),
+            ),
+          const SizedBox(height: 16),
+          const Text(
+            'سؤال‌های این بخش از بانک تمرینی انتخاب می‌شوند و نتیجه آن‌ها در رتبه‌بندی مسابقات رسمی محاسبه نمی‌شود.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: AppTheme.textMuted, fontSize: 11, height: 1.8),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _heroCard(int earned, int remaining) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: const LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [Color(0xFF49358A), Color(0xFF1A203B), Color(0xFF171B30)],
+        ),
+        border: Border.all(color: AppTheme.accent.withValues(alpha: .32)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: AppTheme.accent.withValues(alpha: .18),
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: const Icon(Icons.auto_awesome_rounded, color: AppTheme.accent, size: 27),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('دانشت رو تقویت کن', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                    SizedBox(height: 3),
+                    Text('تمرین کن و سکه جمع کن', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                  ],
+                ),
+              ),
+              const Icon(Icons.monetization_on_rounded, color: Color(0xFFFFC96B), size: 30),
+            ],
+          ),
+          const SizedBox(height: 18),
+          const Text('هر پاسخ صحیح = ۱ سکه', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+          const SizedBox(height: 5),
+          const Text('تا سقف ۵۰ سکه در هر روز', style: TextStyle(color: Colors.white70, fontSize: 12)),
+          const SizedBox(height: 14),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: LinearProgressIndicator(
+              value: (earned / 50).clamp(0.0, 1.0),
+              minHeight: 8,
+              backgroundColor: Colors.white.withValues(alpha: .12),
+              valueColor: const AlwaysStoppedAnimation(AppTheme.accent),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('دریافت امروز: ' + _digits(earned) + ' از ۵۰', style: const TextStyle(color: Colors.white70, fontSize: 11)),
+              Text('باقی‌مانده: ' + _digits(remaining), style: const TextStyle(color: Color(0xFFFFD27A), fontSize: 11, fontWeight: FontWeight.bold)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _statCard(String title, String value, IconData icon) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 15),
+        child: Row(
+          children: [
+            Icon(icon, color: AppTheme.accent, size: 22),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 2),
+                  Text(title, style: const TextStyle(color: AppTheme.textMuted, fontSize: 10)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildQuestion() {
+    final question = _questions[_index];
+    final options = (question['options'] as List)
+        .map((item) => Map<String, dynamic>.from(item as Map))
+        .toList();
+    final answered = _feedback != null;
+    final correctOption = Map<String, dynamic>.from(
+      (_feedback?['correct_option'] as Map?) ?? const {},
+    );
+    final correctId = correctOption['id']?.toString();
+    final isCorrect = _feedback?['is_correct'] == true;
+    final progress = (_index + (answered ? 1 : 0)) / _questions.length;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 7,
+                  backgroundColor: AppTheme.surface,
+                  valueColor: const AlwaysStoppedAnimation(AppTheme.accent),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Text(_digits(_index + 1) + ' / ' + _digits(_questions.length),
+              style: const TextStyle(color: AppTheme.textMuted, fontWeight: FontWeight.bold)),
+          ],
+        ),
+        const SizedBox(height: 22),
+        Container(
+          padding: const EdgeInsets.all(19),
+          decoration: BoxDecoration(
+            color: AppTheme.surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppTheme.primary.withValues(alpha: .35)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('سؤال ' + _digits(_index + 1),
+                style: const TextStyle(color: AppTheme.accent, fontWeight: FontWeight.bold, fontSize: 12)),
+              const SizedBox(height: 12),
+              Text(question['prompt_fa']?.toString() ?? '',
+                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, height: 1.9)),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        ...options.asMap().entries.map((entry) {
+          final option = entry.value;
+          final id = option['id'].toString();
+          final selected = _selectedOptionId == id;
+          final isAnswer = correctId == id;
+          Color? borderColor;
+          Color? background;
+          if (answered && isAnswer) {
+            borderColor = const Color(0xFF43C98A);
+            background = const Color(0xFF43C98A).withValues(alpha: .12);
+          } else if (answered && selected && !isCorrect) {
+            borderColor = const Color(0xFFE77979);
+            background = const Color(0xFFE77979).withValues(alpha: .10);
+          }
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Material(
+              color: background ?? AppTheme.surface,
+              borderRadius: BorderRadius.circular(16),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: answered || _busy ? null : () => _answer(option),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: borderColor ?? const Color(0xFF2A3450)),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 30,
+                        height: 30,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: (borderColor ?? AppTheme.primary).withValues(alpha: .18),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(_persianLetter(entry.key),
+                          style: TextStyle(fontWeight: FontWeight.bold,
+                            color: borderColor ?? AppTheme.accent)),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(child: Text(option['text_fa']?.toString() ?? '',
+                        style: const TextStyle(height: 1.6, fontSize: 13))),
+                      if (answered && isAnswer)
+                        const Icon(Icons.check_circle_rounded, color: Color(0xFF43C98A))
+                      else if (answered && selected)
+                        const Icon(Icons.cancel_rounded, color: Color(0xFFE77979))
+                      else if (_busy && selected)
+                        const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        }),
+        if (answered) ...[
+          const SizedBox(height: 5),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: (isCorrect ? const Color(0xFF43C98A) : const Color(0xFFE77979)).withValues(alpha: .10),
+              borderRadius: BorderRadius.circular(17),
+              border: Border.all(color: (isCorrect ? const Color(0xFF43C98A) : const Color(0xFFE77979)).withValues(alpha: .45)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(isCorrect ? Icons.check_circle_rounded : Icons.info_rounded,
+                      color: isCorrect ? const Color(0xFF43C98A) : const Color(0xFFE7A45F)),
+                    const SizedBox(width: 8),
+                    Text(isCorrect ? 'آفرین! پاسخ درست بود' : 'پاسخ درست این بود',
+                      style: const TextStyle(fontWeight: FontWeight.bold)),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(correctOption['text_fa']?.toString() ?? '',
+                  style: const TextStyle(color: Color(0xFF43C98A), fontWeight: FontWeight.w700)),
+                if ((_feedback?['explanation_fa']?.toString() ?? '').trim().isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text(_feedback!['explanation_fa'].toString(),
+                    style: const TextStyle(height: 1.8, fontSize: 12)),
+                ] else ...[
+                  const SizedBox(height: 8),
+                  const Text('برای این سؤال هنوز توضیح تکمیلی ثبت نشده است.',
+                    style: TextStyle(color: AppTheme.textMuted, fontSize: 11)),
+                ],
+                if ((_feedback?['source_title']?.toString() ?? '').isNotEmpty) ...[
+                  const Divider(height: 22),
+                  Text('منبع: ' + _feedback!['source_title'].toString(),
+                    style: const TextStyle(color: AppTheme.textMuted, fontSize: 11)),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: _busy ? null : _next,
+              icon: Icon(_index + 1 == _questions.length ? Icons.flag_rounded : Icons.arrow_back_rounded),
+              label: Text(_index + 1 == _questions.length ? 'پایان تمرین و دریافت سکه' : 'سؤال بعدی'),
+            ),
+          ),
+        ],
+        if (_error != null) ...[
+          const SizedBox(height: 12),
+          _errorCard(_error!),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildResult() {
+    final correct = (_result?['correct_answers'] as num?)?.toInt() ?? 0;
+    final answered = (_result?['answered_questions'] as num?)?.toInt() ?? 0;
+    final total = (_result?['question_count'] as num?)?.toInt() ?? _questions.length;
+    final coins = (_result?['earned_coins'] as num?)?.toInt() ?? 0;
+    final remaining = (_result?['remaining_today'] as num?)?.toInt();
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(22),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 94,
+              height: 94,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppTheme.accent.withValues(alpha: .14),
+                border: Border.all(color: AppTheme.accent.withValues(alpha: .4), width: 2),
+              ),
+              child: const Icon(Icons.emoji_events_rounded, color: AppTheme.accent, size: 50),
+            ),
+            const SizedBox(height: 20),
+            const Text('تمرین به پایان رسید!', style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            Text('از ' + _digits(total) + ' سؤال، به ' + _digits(answered) + ' سؤال پاسخ دادی.',
+              style: const TextStyle(color: AppTheme.textMuted)),
+            const SizedBox(height: 22),
+            Row(
+              children: [
+                Expanded(child: _resultMetric('پاسخ صحیح', _digits(correct), const Color(0xFF43C98A))),
+                const SizedBox(width: 10),
+                Expanded(child: _resultMetric('سکه دریافتی', _digits(coins), AppTheme.accent)),
+              ],
+            ),
+            const SizedBox(height: 12),
+            if (remaining != null)
+              Text('ظرفیت پاداش امروز: ' + _digits(remaining) + ' سکه باقی مانده',
+                style: const TextStyle(color: AppTheme.textMuted, fontSize: 12)),
+            const SizedBox(height: 26),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: _backToLobby,
+                icon: const Icon(Icons.replay_rounded),
+                label: const Text('تمرین دوباره'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _resultMetric(String label, String value, Color color) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          children: [
+            Text(value, style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: color)),
+            const SizedBox(height: 4),
+            Text(label, style: const TextStyle(color: AppTheme.textMuted, fontSize: 11)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _errorCard(String message) {
+    return Card(
+      color: const Color(0xFF3B252F),
+      child: Padding(
+        padding: const EdgeInsets.all(13),
+        child: Row(
+          children: [
+            const Icon(Icons.error_outline_rounded, color: Color(0xFFE77979)),
+            const SizedBox(width: 9),
+            Expanded(child: Text(message, style: const TextStyle(fontSize: 12, height: 1.5))),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _persianLetter(int index) {
+    const letters = ['الف', 'ب', 'ج', 'د'];
+    return letters[index % letters.length];
+  }
+}
