@@ -401,74 +401,42 @@ class _PlayerMetric extends StatelessWidget {
 
 class _WalletStrip extends StatelessWidget {
   const _WalletStrip({required this.coins, required this.gems});
-
-  final String coins;
-  final String gems;
+  final String coins, gems;
 
   @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: _WalletItem(
-            icon: Icons.monetization_on_rounded,
-            label: 'سکه',
-            value: coins,
-            color: AppTheme.accent,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _WalletItem(
-            icon: Icons.diamond_rounded,
-            label: 'الماس',
-            value: gems,
-            color: const Color(0xFF63C9F2),
-          ),
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Row(children: [
+    Expanded(child: _WalletItem(icon: Icons.monetization_on_rounded, label: 'سکه', value: coins, color: AppTheme.accent)),
+    const SizedBox(width: 10),
+    Expanded(child: _WalletItem(icon: Icons.diamond_rounded, label: 'الماس', value: gems, color: const Color(0xFF63C9F2))),
+  ]);
 }
 
 class _WalletItem extends StatelessWidget {
-  const _WalletItem({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.color,
-  });
-
+  const _WalletItem({required this.icon, required this.label, required this.value, required this.color});
   final IconData icon;
-  final String label;
-  final String value;
+  final String label, value;
   final Color color;
 
   @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-        child: Row(
-          children: [
-            Icon(icon, color: color),
-            const SizedBox(width: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: const TextStyle(color: AppTheme.textMuted)),
-                Text(value,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    )),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    decoration: BoxDecoration(
+      color: AppTheme.surface,
+      borderRadius: BorderRadius.circular(17),
+      border: Border.all(color: color.withValues(alpha: .22)),
+    ),
+    child: Row(children: [
+      Container(width: 35, height: 35, decoration: BoxDecoration(
+        color: color.withValues(alpha: .13), borderRadius: BorderRadius.circular(11)),
+        child: Icon(icon, color: color, size: 20)),
+      const SizedBox(width: 10),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label, style: const TextStyle(color: AppTheme.textMuted, fontSize: 10)),
+        const SizedBox(height: 2),
+        Text(value, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+      ])),
+    ]),
+  );
 }
 
 class _AccountError extends StatelessWidget {
