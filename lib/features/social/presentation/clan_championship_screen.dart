@@ -1,3 +1,4 @@
+// ignore_for_file: require_trailing_commas, prefer_interpolation_to_compose_strings, deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
