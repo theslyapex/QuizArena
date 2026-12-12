@@ -44,6 +44,16 @@ revoke all on private.free_practice_sessions, private.free_practice_session_ques
 create index if not exists free_practice_sessions_user_started_idx
   on private.free_practice_sessions(user_id, started_at desc);
 
+alter table public.wallet_transactions
+  drop constraint if exists wallet_transactions_reason_check;
+alter table public.wallet_transactions
+  add constraint wallet_transactions_reason_check
+  check (reason = any (array[
+    'match_reward'::text,'mission_reward'::text,'purchase'::text,
+    'admin_adjustment'::text,'refund'::text,'season_reward'::text,
+    'free_practice_reward'::text
+  ]));
+
 create or replace function private.start_free_practice(
   p_category_id uuid default null,
   p_question_count integer default 10
