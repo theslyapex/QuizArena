@@ -246,27 +246,123 @@ class _FreePracticeScreenState extends State<FreePracticeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('دسته‌بندی سؤال‌ها', style: TextStyle(fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 8),
-                  DropdownButtonFormField<String?>(
-                    value: _selectedCategoryId,
-                    isExpanded: true,
-                    decoration: const InputDecoration(
-                      filled: true,
-                      border: OutlineInputBorder(),
-                      contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    ),
-                    items: [
-                      const DropdownMenuItem<String?>(
-                        value: null,
-                        child: Text('همه دسته‌های موجود'),
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text('اختر دسته‌بندی سؤال‌ها', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
                       ),
-                      ...categories.map((category) => DropdownMenuItem<String?>(
-                        value: category['id'].toString(),
-                        child: Text(category['title_fa'].toString() + '  (' + _digits(category['question_count']) + ')'),
-                      )),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: AppTheme.primary.withValues(alpha: .16),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          _digits(categories.length) + ' دسته',
+                          style: const TextStyle(color: AppTheme.accent, fontSize: 10, fontWeight: FontWeight.w800),
+                        ),
+                      ),
                     ],
-                    onChanged: _busy ? null : (value) => setState(() => _selectedCategoryId = value),
+                  ),
+                  const SizedBox(height: 5),
+                  const Text(
+                    'موضوعی را که دوست داری انتخاب کن یا از تمام موضوعات سؤال بگیر.',
+                    style: TextStyle(color: AppTheme.textMuted, fontSize: 11, height: 1.7),
+                  ),
+                  const SizedBox(height: 13),
+                  GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: categories.length + 1,
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      mainAxisSpacing: 9,
+                      crossAxisSpacing: 9,
+                      childAspectRatio: 2.65,
+                    ),
+                    itemBuilder: (context, index) {
+                      final isAll = index == 0;
+                      final category = isAll ? null : categories[index - 1];
+                      final id = isAll ? null : category!['id'].toString();
+                      final selected = _selectedCategoryId == id;
+                      final title = isAll ? 'همه دسته‌ها' : category!['title_fa'].toString();
+                      final count = isAll
+                          ? categories.fold<int>(
+                              0,
+                              (sum, item) => sum + ((item['question_count'] as num?)?.toInt() ?? 0),
+                            )
+                          : ((category!['question_count'] as num?)?.toInt() ?? 0);
+                      return Material(
+                        color: selected
+                            ? AppTheme.primary.withValues(alpha: .22)
+                            : AppTheme.surface,
+                        borderRadius: BorderRadius.circular(15),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(15),
+                          onTap: _busy
+                              ? null
+                              : () => setState(() => _selectedCategoryId = id),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(15),
+                              border: Border.all(
+                                color: selected ? AppTheme.accent : Colors.white12,
+                                width: selected ? 1.5 : 1,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 31,
+                                  height: 31,
+                                  decoration: BoxDecoration(
+                                    color: selected
+                                        ? AppTheme.accent.withValues(alpha: .18)
+                                        : Colors.white.withValues(alpha: .055),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Icon(
+                                    isAll ? Icons.auto_awesome_rounded : Icons.category_rounded,
+                                    size: 17,
+                                    color: selected ? AppTheme.accent : AppTheme.textMuted,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        title,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w800,
+                                          color: selected ? Colors.white : AppTheme.textMuted,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        _digits(count) + ' سؤال',
+                                        style: TextStyle(
+                                          fontSize: 9,
+                                          color: selected ? AppTheme.accent : AppTheme.textMuted,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                if (selected)
+                                  const Icon(Icons.check_circle_rounded, color: AppTheme.accent, size: 16),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
                   ),
                   const SizedBox(height: 18),
                   const Text('تعداد سؤال در هر جلسه', style: TextStyle(fontWeight: FontWeight.w600)),
