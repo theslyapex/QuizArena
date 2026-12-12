@@ -158,6 +158,6 @@ The quick-duel entry point uses a private FIFO queue. Authenticated clients can 
 
 ## Multiplayer Battle Mode
 
-Battle rooms use the existing `matches` and `match_players` tables. A room has a unique six-character code, a capacity of 3–8 players, ten shared questions by default, and a 15-second server-controlled timer per question. Room creation, joining, and leaving are available only through authenticated RPCs. The room roster and code are returned only to enrolled participants through `get_match_state`.
+Battle rooms use the existing `matches` and `match_players` tables. A room has a unique six-character code, a capacity of 3–8 players, ten shared questions by default, and a 15-second server-controlled timer per question. Room creation, joining, and leaving are available only through authenticated RPCs. The creator receives the code from the create-room RPC; subsequent room state and code are returned only to enrolled participants through `get_match_state`.
 
 A battle starts only after at least three players have joined and every participant has marked ready. The same authoritative question selection and answer validation engine is used for duels and battles; clients never receive answer keys. At completion, the server assigns placements by score, correct answers, and total response time. Exact ties share a placement and do not receive an arbitrary winner. The host can cancel a waiting room; other players can leave before the match starts.
