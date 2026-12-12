@@ -820,7 +820,7 @@ class _FreePracticeScreenState extends State<FreePracticeScreen> {
                   runSpacing: 8,
                   children: [
                     _practiceItemButton('remove_two_options', 'حذف دو گزینه', Icons.filter_2_rounded),
-                    _practiceItemButton('question_hint', 'راهنمایی', Icons.lightbulb_rounded),
+                    _practiceItemButton('question_hint', 'حذف یک گزینه', Icons.lightbulb_rounded),
                     _practiceItemButton('skip_question', 'عبور از سؤال', Icons.skip_next_rounded),
                   ],
                 ),
