@@ -25,7 +25,7 @@ abstract final class AppTheme {
         surface: surface,
       ),
       scaffoldBackgroundColor: background,
-      fontFamily: 'Vazirmatn',
+      fontFamily: 'Estedad',
       appBarTheme: const AppBarTheme(
         backgroundColor: background,
         foregroundColor: textPrimary,
