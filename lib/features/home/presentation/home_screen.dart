@@ -199,6 +199,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 color: AppTheme.accent,
                 onTap: () => context.push('/season-league'),
               ),
+              const SizedBox(height: 12),
+              _ModeTile(
+                icon: Icons.storefront_rounded,
+                title: 'فروشگاه بازی',
+                subtitle: 'بسته‌های سکه، الماس و آیتم‌های ویژه',
+                color: AppTheme.accent,
+                onTap: () => context.push('/store'),
+              ),
               const SizedBox(height: 28),
               Text(
                 'پیشرفت و پاداش',
