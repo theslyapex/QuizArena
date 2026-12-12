@@ -23,6 +23,7 @@ import '../features/progression/presentation/progression_screen.dart';
 import '../features/admin/presentation/question_admin_screen.dart';
 import '../features/admin/presentation/match_integrity_screen.dart';
 import '../features/practice/presentation/free_practice_screen.dart';
+import '../features/store/presentation/store_screen.dart';
 
 class QuizArenaApp extends StatelessWidget {
   const QuizArenaApp({super.key});
@@ -44,6 +45,14 @@ class QuizArenaApp extends StatelessWidget {
       GoRoute(
         path: '/discipline',
         builder: (context, state) => const DisciplineScreen(),
+      ),
+      GoRoute(
+        path: '/store',
+        builder: (context, state) => const StoreScreen(),
+      ),
+      GoRoute(
+        path: '/store/product/:productId',
+        builder: (context, state) => StoreProductScreen(productId: state.pathParameters['productId']!),
       ),
       GoRoute(
         path: '/menu',
