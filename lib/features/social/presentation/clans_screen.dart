@@ -251,7 +251,35 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
     ),
   );
 
-  Widget _invitationTile(Map<String, dynamic> i) => Card(\n    margin: const EdgeInsets.only(bottom: 8),\n    child: ListTile(\n      title: Text('${i['clan_name']} [${i['clan_tag']}]', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),\n      subtitle: const Text('برای عضویت در این کلن دعوت شده‌ای.', style: TextStyle(color: AppTheme.textMuted, fontSize: 10)),\n      trailing: Wrap(spacing: 3, children: [\n        IconButton(onPressed: () => _act('invite-reject-${i['id']}', () async { await _db.rpc('respond_clan_invitation', params: {'p_invitation_id': i['id'], 'p_accept': false}); }), icon: const Icon(Icons.close_rounded, color: Color(0xFFE78383))),\n        IconButton(onPressed: () => _act('invite-accept-${i['id']}', () async { await _db.rpc('respond_clan_invitation', params: {'p_invitation_id': i['id'], 'p_accept': true}); }, success: 'به کلن دعوت‌کننده پیوستی.'), icon: const Icon(Icons.check_circle_rounded, color: Color(0xFF61D7A1))),\n      ]),\n    ),\n  );\n\n  Widget _requestTile(Map<String, dynamic> r) => Card(
+  Widget _invitationTile(Map<String, dynamic> invitation) => Card(
+    margin: const EdgeInsets.only(bottom: 8),
+    child: ListTile(
+      title: Text('${invitation['clan_name']} [${invitation['clan_tag']}]',
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+      subtitle: const Text('برای عضویت در این کلن دعوت شده‌ای.',
+          style: TextStyle(color: AppTheme.textMuted, fontSize: 10)),
+      trailing: Wrap(spacing: 3, children: [
+        IconButton(
+          onPressed: () => _act('invite-reject-${invitation['id']}', () async {
+            await _db.rpc('respond_clan_invitation', params: {
+              'p_invitation_id': invitation['id'], 'p_accept': false,
+            });
+          }),
+          icon: const Icon(Icons.close_rounded, color: Color(0xFFE78383)),
+        ),
+        IconButton(
+          onPressed: () => _act('invite-accept-${invitation['id']}', () async {
+            await _db.rpc('respond_clan_invitation', params: {
+              'p_invitation_id': invitation['id'], 'p_accept': true,
+            });
+          }, success: 'به کلن دعوت‌کننده پیوستی.'),
+          icon: const Icon(Icons.check_circle_rounded, color: Color(0xFF61D7A1)),
+        ),
+      ]),
+    ),
+  );
+
+  Widget _requestTile(Map<String, dynamic> r) => Card(
     margin: const EdgeInsets.only(bottom: 7),
     child: ListTile(
       title: Text((r['display_name']??r['username']??'بازیکن').toString(),style:const TextStyle(fontSize:12,fontWeight:FontWeight.bold)),
@@ -263,22 +291,76 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
     ),
   );
 
-  Widget _challengeTile(Map<String, dynamic> c) {
+  Widget _challengeTile(Map<String, dynamic> challenge) {
     final myId = _myClan?['id']?.toString();
-    final incoming = c['opponent_clan_id']?.toString()==myId && c['status']=='pending';
-    final myScore = (c['my_score'] as num?)?.toInt()??0;
-    final otherScore = (c['opponent_score'] as num?)?.toInt()??0;
-    return Card(margin:const EdgeInsets.only(bottom:9),child:Padding(padding:const EdgeInsets.all(13),child:Column(children:[
-      Row(children:[Expanded(child:Text('${c['challenger_name']} [${c['challenger_tag']}]',textAlign:TextAlign.center,style:const TextStyle(fontSize:11,fontWeight:FontWeight.bold))),const Text('VS',style:TextStyle(color:AppTheme.accent,fontWeight:FontWeight.w900)),Expanded(child:Text('${c['opponent_name']} [${c['opponent_tag']}]',textAlign:TextAlign.center,style:const TextStyle(fontSize:11,fontWeight:FontWeight.bold)))]),
-      const SizedBox(height:8),
-      Text(incoming?'درخواست رقابت دریافت شده':c['status']=='active'?'رقابت هفتگی فعال':'وضعیت: ${c['status']}',style:const TextStyle(color:AppTheme.textMuted,fontSize:10)),
-      if(c['status']=='active'||c['status']=='finished') Padding(padding:const EdgeInsets.only(top:8),child:Text('${_fa(leftScore)}  :  ${_fa(rightScore)} امتیاز',style:const TextStyle(color:Color(0xFFFFD166),fontWeight:FontWeight.w900,fontSize:18))),
-      if(incoming) Row(children:[
-        Expanded(child:OutlinedButton(onPressed:()=>_act('decline-${c['id']}',()async{await _db.rpc('respond_clan_challenge',params:{'p_challenge_id':c['id'],'p_accept':false});}),child:const Text('رد'))),
-        const SizedBox(width:8),
-        Expanded(child:FilledButton(onPressed:()=>_act('accept-${c['id']}',()async{await _db.rpc('respond_clan_challenge',params:{'p_challenge_id':c['id'],'p_accept':true});},success:'رقابت ۷ روزه آغاز شد.'),child:const Text('پذیرش رقابت'))),
-      ]),
-    ])));
+    final incoming = challenge['opponent_clan_id']?.toString() == myId &&
+        challenge['status'] == 'pending';
+    final myScore = (challenge['my_score'] as num?)?.toInt() ?? 0;
+    final opponentScore = (challenge['opponent_score'] as num?)?.toInt() ?? 0;
+    final mineIsChallenger =
+        challenge['challenger_clan_id']?.toString() == myId;
+    final leftScore = mineIsChallenger ? myScore : opponentScore;
+    final rightScore = mineIsChallenger ? opponentScore : myScore;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 9),
+      child: Padding(
+        padding: const EdgeInsets.all(13),
+        child: Column(children: [
+          Row(children: [
+            Expanded(child: Text(
+              '${challenge['challenger_name']} [${challenge['challenger_tag']}]',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+            )),
+            const Text('VS', style: TextStyle(
+              color: AppTheme.accent, fontWeight: FontWeight.w900,
+            )),
+            Expanded(child: Text(
+              '${challenge['opponent_name']} [${challenge['opponent_tag']}]',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+            )),
+          ]),
+          const SizedBox(height: 8),
+          Text(
+            incoming ? 'درخواست رقابت دریافت شده' :
+            challenge['status'] == 'active' ? 'رقابت هفتگی فعال' :
+            'وضعیت: ${challenge['status']}',
+            style: const TextStyle(color: AppTheme.textMuted, fontSize: 10),
+          ),
+          if (challenge['status'] == 'active' || challenge['status'] == 'finished')
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                '${_fa(leftScore)}  :  ${_fa(rightScore)} امتیاز',
+                style: const TextStyle(
+                  color: Color(0xFFFFD166), fontWeight: FontWeight.w900,
+                  fontSize: 18,
+                ),
+              ),
+            ),
+          if (incoming) Row(children: [
+            Expanded(child: OutlinedButton(
+              onPressed: () => _act('decline-${challenge['id']}', () async {
+                await _db.rpc('respond_clan_challenge', params: {
+                  'p_challenge_id': challenge['id'], 'p_accept': false,
+                });
+              }),
+              child: const Text('رد'),
+            )),
+            const SizedBox(width: 8),
+            Expanded(child: FilledButton(
+              onPressed: () => _act('accept-${challenge['id']}', () async {
+                await _db.rpc('respond_clan_challenge', params: {
+                  'p_challenge_id': challenge['id'], 'p_accept': true,
+                });
+              }, success: 'رقابت ۷ روزه آغاز شد.'),
+              child: const Text('پذیرش رقابت'),
+            )),
+          ]),
+        ]),
+      ),
+    );
   }
 
   Widget _discoverCard(Map<String, dynamic> c) {
@@ -291,7 +373,8 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
         Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(c['name'].toString(),style:const TextStyle(fontWeight:FontWeight.w800,fontSize:14)),Text('${_fa(c['member_count'])} / ${_fa(c['member_limit'])} عضو  •  ${_fa(c['week_points'])} امتیاز هفتگی',style:const TextStyle(color:AppTheme.textMuted,fontSize:10))])),
         if(c['is_open']==true&&!inClan) FilledButton.tonal(onPressed:joined?null:()=>_act('join-${c['id']}',()async{await _db.rpc('request_clan_join',params:{'p_clan_id':c['id']});},success:'درخواست عضویت ارسال شد.'),child:Text(joined?'در انتظار':'درخواست عضویت',style:const TextStyle(fontSize:10))),
       ]),
-      if(c['is_open']!=true&&!inClan) const Padding(padding:EdgeInsets.only(top:7),child:Text('عضویت فقط با دعوت رهبر یا افسر کلن امکان‌پذیر است.',style:TextStyle(color:AppTheme.textMuted,fontSize:10))),\n      if((c['description']??'').toString().isNotEmpty) Padding(padding:const EdgeInsets.only(top:8),child:Text(c['description'].toString(),style:const TextStyle(color:AppTheme.textMuted,fontSize:11))),
+      if(c['is_open']!=true&&!inClan) const Padding(padding:EdgeInsets.only(top:7),child:Text('عضویت فقط با دعوت رهبر یا افسر کلن امکان‌پذیر است.',style:TextStyle(color:AppTheme.textMuted,fontSize:10))),
+      if((c['description']??'').toString().isNotEmpty) Padding(padding:const EdgeInsets.only(top:8),child:Text(c['description'].toString(),style:const TextStyle(color:AppTheme.textMuted,fontSize:11))),
       if(_canManage && c['id']?.toString()!=_myClan?['id']?.toString()) Align(alignment:AlignmentDirectional.centerEnd,child:TextButton.icon(onPressed:()=>_challenge(c),icon:const Icon(Icons.sports_kabaddi_rounded,size:17),label:const Text('دعوت به رقابت کلنی'))),
     ])));
   }
