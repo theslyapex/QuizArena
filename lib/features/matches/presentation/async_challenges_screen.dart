@@ -49,8 +49,8 @@ class _AsyncChallengesScreenState extends State<AsyncChallengesScreen> {
       if (!mounted) return;
       setState(() {
         _friends = ids.where((id) => !challenges.any((c) =>
-          (c['challenger_user_id']==_uid && c['challenged_user_id']==id) ||
-          (c['challenged_user_id']==_uid && c['challenger_user_id']==id)))
+          (['pending','accepted'].contains(c['status']) && ((c['challenger_user_id']==_uid && c['challenged_user_id']==id) ||
+          (c['challenged_user_id']==_uid && c['challenger_user_id']==id)))))
           .map((id)=>profiles[id] ?? {'user_id':id}).toList();
         _challenges=challenges; _profiles=profiles; _loading=false;
       });
@@ -192,7 +192,7 @@ class _AsyncChallengePlayScreenState extends State<AsyncChallengePlayScreen> {
     if(!mounted||_busy) return;
     try {
       final r=await _db.rpc('get_async_challenge_state',params:{'p_challenge_id':widget.challengeId});
-      if(mounted)setState(()=>_state=Map<String,dynamic>.from(r)..removeWhere((k,v)=>false)..addAll({'_loaded':true}));
+      if(mounted)setState(()=>_state=Map<String,dynamic>.from(r));
     } catch (_) {
       if(mounted&&!silent)setState(()=>_error='دریافت وضعیت چالش انجام نشد.');
     } finally {if(mounted&&_loading)setState(()=>_loading=false);}
@@ -225,11 +225,13 @@ class _AsyncChallengePlayScreenState extends State<AsyncChallengePlayScreen> {
     final a=s?['my_attempt'] is Map?Map<String,dynamic>.from(s!['my_attempt'] as Map):null;
     final done=a?['completed_at']!=null;
     final completed=s?['status']=='completed';
-    final seconds=q?['remaining_seconds'] as int???0;
+    final seconds = q?['remaining_seconds'] as int? ?? 0;
     final results=s?['results'] is List?List<Map<String,dynamic>>.from(s!['results'] as List):<Map<String,dynamic>>[];
     final other=s==null?null:(s['challenger_user_id']==_uid?s['challenged_user_id']:s['challenger_user_id']);
-    final mine=results.where((r)=>r['user_id']==_uid).firstOrNull;
-    final rival=results.where((r)=>r['user_id']==other).firstOrNull;
+    final mineRows=results.where((r)=>r['user_id']==_uid).toList();
+    final rivalRows=results.where((r)=>r['user_id']==other).toList();
+    final mine=mineRows.isEmpty?null:mineRows.first;
+    final rival=rivalRows.isEmpty?null:rivalRows.first;
     final tie=mine!=null&&rival!=null&&mine['score']==rival['score']&&mine['correct_answers']==rival['correct_answers']&&mine['total_time_ms']==rival['total_time_ms'];
     final won=mine!=null&&rival!=null&&!tie&&(mine['score'] as int)>(rival['score'] as int);
     return Scaffold(appBar:AppBar(title:const Text('مسابقه غیرهم‌زمان')),
