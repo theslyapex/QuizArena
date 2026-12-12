@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/theme/app_theme.dart';
 
@@ -18,6 +19,7 @@ class _MatchScreenState extends State<MatchScreen> {
   String? _error;
   Duration _serverOffset = Duration.zero;
   String get _uid => _client.auth.currentUser!.id;
+  bool get _isBattle => _data?['mode'] == 'battle';
 
   @override
   void initState() {
@@ -138,8 +140,21 @@ class _MatchScreenState extends State<MatchScreen> {
   Widget build(BuildContext context) {
     final status = _data?['status']?.toString() ?? 'waiting';
     return Scaffold(
-      appBar: AppBar(title: const Text('دوئل دوستانه'),
-        actions: [IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh_rounded))]),
+      appBar: AppBar(
+        title: Text(_isBattle ? 'نبرد گروهی' : 'دوئل دوستانه'),
+        leading: IconButton(
+          tooltip: _isBattle && status == 'waiting' ? 'خروج از اتاق' : 'بازگشت',
+          onPressed: _isBattle && status == 'waiting'
+              ? _leaveBattleRoom
+              : () => Navigator.of(context).maybePop(),
+          icon: Icon(_isBattle && status == 'waiting'
+              ? Icons.logout_rounded
+              : Icons.arrow_back_rounded),
+        ),
+        actions: [
+          IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh_rounded)),
+        ],
+      ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
@@ -161,50 +176,219 @@ class _MatchScreenState extends State<MatchScreen> {
     );
   }
 
-  Widget _scoreboard() => Card(child: Padding(
-    padding: const EdgeInsets.all(15),
-    child: Row(children: [
-      for (var i = 0; i < _players.length; i++) ...[
-        if (i > 0) const Padding(padding: EdgeInsets.symmetric(horizontal: 8),
-          child: Text('VS', style: TextStyle(color: AppTheme.accent, fontWeight: FontWeight.bold))),
-        Expanded(child: Column(children: [
-          CircleAvatar(backgroundColor: AppTheme.primary.withValues(alpha: .2),
-            child: Text(_initial(_players[i]['display_name']))),
-          const SizedBox(height: 6),
-          Text(_players[i]['display_name']?.toString() ?? 'بازیکن',
-            maxLines: 1, overflow: TextOverflow.ellipsis),
-          Text(_fa(_players[i]['score']), style: const TextStyle(
-            color: AppTheme.accent, fontSize: 20, fontWeight: FontWeight.w900)),
-          Text(_fa(_players[i]['correct_answers']) + ' پاسخ صحیح',
-            style: const TextStyle(color: AppTheme.textMuted, fontSize: 10)),
-        ])),
-      ],
-    ]),
-  ));
+  Widget _scoreboard() {
+    final columns = _players.length >= 5 ? 4 : (_players.length >= 3 ? 3 : 2);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: GridView.count(
+          crossAxisCount: columns,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          childAspectRatio: columns == 4 ? .78 : .9,
+          mainAxisSpacing: 8,
+          crossAxisSpacing: 8,
+          children: [
+            for (final player in _players)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 9),
+                decoration: BoxDecoration(
+                  color: AppTheme.primary.withValues(alpha: .10),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: player['user_id'] == _uid
+                        ? AppTheme.accent.withValues(alpha: .55)
+                        : const Color(0xFF35415F),
+                  ),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    CircleAvatar(
+                      radius: columns == 4 ? 17 : 21,
+                      backgroundColor: AppTheme.primary.withValues(alpha: .3),
+                      child: Text(_initial(player['display_name'])),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      player['display_name']?.toString() ?? 'بازیکن',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      _fa(player['score']),
+                      style: const TextStyle(
+                        color: AppTheme.accent,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    Text(
+                      _fa(player['correct_answers']) + ' پاسخ صحیح',
+                      style: const TextStyle(color: AppTheme.textMuted, fontSize: 9),
+                    ),
+                    if (_data?['status'] == 'waiting')
+                      Padding(
+                        padding: const EdgeInsets.only(top: 3),
+                        child: Text(
+                          player['is_ready'] == true ? 'آماده' : 'در انتظار',
+                          style: TextStyle(
+                            color: player['is_ready'] == true
+                                ? const Color(0xFF35C98A)
+                                : AppTheme.textMuted,
+                            fontSize: 9,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _leaveBattleRoom() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await _client.rpc('leave_battle_room',
+          params: {'p_match_id': widget.matchId});
+      if (mounted) Navigator.of(context).maybePop();
+    } on PostgrestException catch (error) {
+      if (mounted) {
+        final message = error.code == '55000'
+            ? 'بعد از شروع مسابقه نمی‌توان از اتاق خارج شد.'
+            : 'خروج از اتاق انجام نشد.';
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(message)));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('ارتباط با سرور برقرار نشد.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _copyRoomCode() async {
+    final code = _data?['room_code']?.toString();
+    if (code == null || code.isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: code));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('کد اتاق کپی شد. برای دوستانت بفرست.')),
+      );
+    }
+  }
 
   Widget _lobby() {
     final ready = _me?['is_ready'] == true;
-    final otherReady = _players.any((p) => p['user_id'] != _uid && p['is_ready'] == true);
-    return Card(child: Padding(padding: const EdgeInsets.all(22), child: Column(children: [
-      const Icon(Icons.sports_esports_rounded, size: 44, color: AppTheme.accent),
-      const SizedBox(height: 12),
-      const Text('اتاق مسابقه آماده است',
-        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-      const SizedBox(height: 8),
-      Text('این دوئل شامل ' + _fa(_data?['question_count']) +
-        ' سؤال است. برای هر سؤال ' + _fa(_data?['per_question_seconds']) +
-        ' ثانیه فرصت داری.',
-        textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.textMuted, height: 1.7)),
-      const SizedBox(height: 16),
-      if (ready)
-        Text(otherReady ? 'هر دو بازیکن آماده‌اند؛ مسابقه در حال آغاز است.' :
-          'آمادگی تو ثبت شد. منتظر بازیکن دیگر بمان.',
-          textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.accent))
-      else
-        FilledButton.icon(onPressed: _busy ? null : _ready,
-          icon: const Icon(Icons.check_circle_outline_rounded),
-          label: Text(_busy ? 'در حال ثبت...' : 'من آماده‌ام')),
-    ])));
+    final readyCount = _players.where((p) => p['is_ready'] == true).length;
+    final maxPlayers = (_data?['max_players'] as num?)?.toInt() ?? 2;
+    final enoughPlayers = !_isBattle || _players.length >= 3;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(22),
+        child: Column(
+          children: [
+            Icon(_isBattle ? Icons.groups_rounded : Icons.sports_esports_rounded,
+                size: 44, color: AppTheme.accent),
+            const SizedBox(height: 12),
+            Text(
+              _isBattle ? 'لابی نبرد گروهی' : 'اتاق مسابقه آماده است',
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _isBattle
+                  ? 'برای شروع، حداقل سه بازیکن باید وارد اتاق شوند و همه آمادگی خود را ثبت کنند.'
+                  : 'این دوئل شامل ' + _fa(_data?['question_count']) +
+                      ' سؤال است. برای هر سؤال ' +
+                      _fa(_data?['per_question_seconds']) + ' ثانیه فرصت داری.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppTheme.textMuted, height: 1.7),
+            ),
+            if (_isBattle) ...[
+              const SizedBox(height: 18),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+                decoration: BoxDecoration(
+                  color: AppTheme.primary.withValues(alpha: .16),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Column(
+                  children: [
+                    const Text('کد ورود دوستان',
+                        style: TextStyle(color: AppTheme.textMuted)),
+                    const SizedBox(height: 5),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        SelectableText(
+                          _data?['room_code']?.toString() ?? '------',
+                          style: const TextStyle(
+                            fontSize: 27,
+                            letterSpacing: 5,
+                            fontWeight: FontWeight.w900,
+                            color: AppTheme.accent,
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'کپی کد اتاق',
+                          onPressed: _copyRoomCode,
+                          icon: const Icon(Icons.copy_rounded),
+                        ),
+                      ],
+                    ),
+                    Text(
+                      _fa(_players.length) + ' از ' + _fa(maxPlayers) + ' بازیکن',
+                      style: const TextStyle(color: AppTheme.textMuted, fontSize: 12),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      _fa(readyCount) + ' از ' + _fa(_players.length) + ' نفر آماده‌اند',
+                      style: const TextStyle(color: AppTheme.accent),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: 16),
+            if (!enoughPlayers)
+              const Text(
+                'برای فعال شدن دکمه آمادگی، حداقل سه بازیکن وارد اتاق شوند.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppTheme.textMuted),
+              )
+            else if (ready)
+              Text(
+                readyCount == _players.length
+                    ? 'همه آماده‌اند؛ مسابقه در حال آغاز است.'
+                    : 'آمادگی تو ثبت شد. منتظر بقیه بازیکنان بمان.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: AppTheme.accent),
+              )
+            else
+              FilledButton.icon(
+                onPressed: _busy ? null : _ready,
+                icon: const Icon(Icons.check_circle_outline_rounded),
+                label: Text(_busy ? 'در حال ثبت...' : 'من آماده‌ام'),
+                style: _isBattle
+                    ? FilledButton.styleFrom(backgroundColor: const Color(0xFF168D76))
+                    : null,
+              ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _countdown() {
@@ -265,26 +449,101 @@ class _MatchScreenState extends State<MatchScreen> {
     ]);
   }
 
+  List<Map<String, dynamic>> get _rankedPlayers {
+    final players = [..._players];
+    players.sort((a, b) {
+      final aPlace = (a['placement'] as num?)?.toInt() ?? 999;
+      final bPlace = (b['placement'] as num?)?.toInt() ?? 999;
+      if (aPlace != bPlace) return aPlace.compareTo(bPlace);
+      final aScore = (a['score'] as num?)?.toInt() ?? 0;
+      final bScore = (b['score'] as num?)?.toInt() ?? 0;
+      return bScore.compareTo(aScore);
+    });
+    return players;
+  }
+
   Widget _results() {
     final winner = _data?['winner_user_id']?.toString();
     String? winnerName;
-    for (final p in _players) {
-      if (p['user_id'] == winner) winnerName = p['display_name']?.toString();
+    for (final player in _players) {
+      if (player['user_id'] == winner) {
+        winnerName = player['display_name']?.toString();
+      }
     }
-    final results = List<Map<String,dynamic>>.from(_data?['question_results'] ?? const []);
-    final title = winner == null ? 'مسابقه مساوی شد' :
-      winner == _uid ? 'تو برنده شدی!' : (winnerName ?? 'حریف') + ' برنده شد';
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Card(child: Padding(padding: const EdgeInsets.all(22), child: Column(children: [
-        const Icon(Icons.emoji_events_rounded,size:48,color:AppTheme.accent),
-        const SizedBox(height:10),
-        Text(title,style: const TextStyle(fontSize:20,fontWeight:FontWeight.w900)),
-        const Text('پاسخ‌ها و منابع علمی مسابقه',
-          style: TextStyle(color:AppTheme.textMuted)),
-      ]))),
-      const SizedBox(height:10),
-      for (final r in results) _resultCard(r),
-    ]);
+    final results =
+        List<Map<String, dynamic>>.from(_data?['question_results'] ?? const []);
+    final title = winner == null
+        ? 'رقابت مساوی شد'
+        : winner == _uid
+            ? 'تو قهرمان شدی!'
+            : (winnerName ?? 'بازیکن برتر') + ' قهرمان شد';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(22),
+            child: Column(
+              children: [
+                const Icon(Icons.emoji_events_rounded,
+                    size: 48, color: AppTheme.accent),
+                const SizedBox(height: 10),
+                Text(
+                  _isBattle ? 'پایان نبرد گروهی' : title,
+                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+                ),
+                if (_isBattle)
+                  Text(title, style: const TextStyle(color: AppTheme.accent)),
+                const Text('جدول نهایی رتبه‌بندی',
+                    style: TextStyle(color: AppTheme.textMuted)),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        for (final player in _rankedPlayers) _rankingCard(player),
+        const SizedBox(height: 12),
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 8),
+          child: Text('پاسخ‌ها و منابع علمی مسابقه',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+        ),
+        for (final result in results) _resultCard(result),
+      ],
+    );
+  }
+
+  Widget _rankingCard(Map<String, dynamic> player) {
+    final place = (player['placement'] as num?)?.toInt() ?? 0;
+    final isMe = player['user_id'] == _uid;
+    return Card(
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundColor: place == 1
+              ? AppTheme.accent.withValues(alpha: .2)
+              : AppTheme.primary.withValues(alpha: .2),
+          child: Text(_fa(place),
+              style: const TextStyle(fontWeight: FontWeight.w900)),
+        ),
+        title: Text(
+          player['display_name']?.toString() ?? 'بازیکن',
+          style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: isMe ? AppTheme.accent : null),
+        ),
+        subtitle: Text(
+          _fa(player['correct_answers']) + ' پاسخ صحیح',
+          style: const TextStyle(color: AppTheme.textMuted, fontSize: 11),
+        ),
+        trailing: Text(
+          _fa(player['score']),
+          style: const TextStyle(
+              color: AppTheme.accent,
+              fontWeight: FontWeight.w900,
+              fontSize: 18),
+        ),
+      ),
+    );
   }
 
   Widget _resultCard(Map<String,dynamic> r) {
