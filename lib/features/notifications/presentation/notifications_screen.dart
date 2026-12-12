@@ -95,6 +95,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         ? payload['async_challenge_id']?.toString()
         : null;
     final seasonId = payload is Map ? payload['season_id']?.toString() : null;
+    final notificationType = item['notification_type']?.toString() ?? '';
     if (matchId != null && matchId.isNotEmpty) {
       context.push('/match/$matchId');
     } else if (conversationId != null && conversationId.isNotEmpty) {
@@ -105,6 +106,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       context.push('/async-challenge/' + asyncChallengeId);
     } else if (seasonId != null && seasonId.isNotEmpty) {
       context.push('/season-league');
+    } else if (notificationType == 'mission_reward' || notificationType == 'daily_login_reward') {
+      context.push('/missions');
     } else {
       await _load();
     }
@@ -179,7 +182,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                 child: Icon(
                                   item['notification_type'] == 'direct_message'
                                       ? Icons.chat_bubble_rounded
-                                      : Icons.notifications_rounded,
+                                      : (item['notification_type'] == 'mission_reward' || item['notification_type'] == 'daily_login_reward')
+                                          ? Icons.workspace_premium_rounded
+                                          : Icons.notifications_rounded,
                                   color: AppTheme.accent,
                                 ),
                               ),
