@@ -95,6 +95,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         ? payload['async_challenge_id']?.toString()
         : null;
     final seasonId = payload is Map ? payload['season_id']?.toString() : null;
+    final discipline = payload is Map ? payload['discipline'] == true : false;
     final notificationType = item['notification_type']?.toString() ?? '';
     if (matchId != null && matchId.isNotEmpty) {
       context.push('/match/$matchId');
@@ -110,6 +111,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       context.push('/missions');
     } else if (notificationType == 'level_up') {
       context.push('/progression');
+    } else if (notificationType == 'match_restriction_appeal' || discipline) {
+      context.push('/discipline');
     } else {
       await _load();
     }
@@ -184,7 +187,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                 child: Icon(
                                   item['notification_type'] == 'direct_message'
                                       ? Icons.chat_bubble_rounded
-                                      : (item['notification_type'] == 'mission_reward' || item['notification_type'] == 'daily_login_reward' || item['notification_type'] == 'level_up')
+                                      : item['notification_type'] == 'match_restriction_appeal'
+                                          ? Icons.gavel_rounded
+                                          : (item['notification_type'] == 'mission_reward' || item['notification_type'] == 'daily_login_reward' || item['notification_type'] == 'level_up')
                                           ? Icons.workspace_premium_rounded
                                           : Icons.notifications_rounded,
                                   color: AppTheme.accent,
