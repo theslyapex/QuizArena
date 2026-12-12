@@ -14,6 +14,7 @@ import '../features/matches/presentation/match_invitations_screen.dart';
 import '../features/matches/presentation/match_screen.dart';
 import '../features/matches/presentation/quick_matchmaking_screen.dart';
 import '../features/matches/presentation/battle_mode_screen.dart';
+import '../features/matches/presentation/async_challenges_screen.dart';
 import '../features/admin/presentation/question_admin_screen.dart';
 
 class QuizArenaApp extends StatelessWidget {
@@ -36,6 +37,16 @@ class QuizArenaApp extends StatelessWidget {
       GoRoute(
         path: '/social',
         builder: (context, state) => const SocialScreen(),
+      ),
+      GoRoute(
+        path: '/async-challenges',
+        builder: (context, state) => const AsyncChallengesScreen(),
+      ),
+      GoRoute(
+        path: '/async-challenge/:challengeId',
+        builder: (context, state) => AsyncChallengePlayScreen(
+          challengeId: state.pathParameters['challengeId']!,
+        ),
       ),
       GoRoute(
         path: '/battle',
