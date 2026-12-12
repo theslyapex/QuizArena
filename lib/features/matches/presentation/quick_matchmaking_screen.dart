@@ -140,6 +140,9 @@ class _QuickMatchmakingScreenState extends State<QuickMatchmakingScreen> {
     if (message.contains('authentication')) {
       return 'نشست کاربری معتبر نیست. دوباره وارد حساب شو.';
     }
+    if (message.contains('already have an active match')) {
+      return 'در حال حاضر یک مسابقه فعال داری. ابتدا آن را به پایان برسان.';
+    }
     return 'اتصال به سامانه مسابقه برقرار نشد. دوباره تلاش کن.';
   }
 
