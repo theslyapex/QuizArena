@@ -1000,9 +1000,15 @@ class _MatchScreenState extends State<MatchScreen> {
       if (player['user_id'] == winner) winnerName = player['display_name']?.toString();
     }
     final results = List<Map<String, dynamic>>.from(_data?['question_results'] ?? const []);
+    final winnerEffect = winner == null ? null : _playerEntranceEffects[winner];
+    final winnerFrame = winner == null ? null : _playerFrames[winner];
+    final winnerPlayer = winner == null
+        ? null
+        : _players.where((p) => p['user_id'] == winner).firstOrNull;
+    final winnerIsMe = winner != null && winner == _uid;
     final title = winner == null
         ? 'رقابت مساوی شد'
-        : winner == _uid ? 'تو قهرمان شدی!' : '${winnerName ?? 'بازیکن برتر'} قهرمان شد';
+        : winnerIsMe ? 'تو قهرمان شدی!' : '${winnerName ?? 'بازیکن برتر'} قهرمان شد';
     final mine = _me;
     final myScore = (mine?['score'] as num?)?.toInt() ?? 0;
     final myCorrect = (mine?['correct_answers'] as num?)?.toInt() ?? 0;
@@ -1018,17 +1024,60 @@ class _MatchScreenState extends State<MatchScreen> {
           boxShadow: [BoxShadow(color: AppTheme.primary.withValues(alpha: .16), blurRadius: 24, offset: const Offset(0, 9))],
         ),
         child: Column(children: [
-          Container(width: 76, height: 76,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: AppTheme.accent.withValues(alpha: .14),
-              border: Border.all(color: AppTheme.accent.withValues(alpha: .55), width: 1.5)),
-            child: Icon(winner == _uid ? Icons.workspace_premium_rounded : Icons.emoji_events_rounded,
-              color: AppTheme.accent, size: 43)),
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: .35, end: 1),
+            duration: const Duration(milliseconds: 1100),
+            curve: Curves.elasticOut,
+            builder: (context, scale, child) => Transform.scale(
+              scale: scale,
+              child: PremiumProfileFrame(
+                frameKey: winnerFrame,
+                size: 86,
+                child: Container(
+                  width: 76,
+                  height: 76,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppTheme.accent.withValues(alpha: .14),
+                    border: Border.all(color: AppTheme.accent.withValues(alpha: .65), width: 1.7),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppTheme.accent.withValues(alpha: .22 * scale.clamp(0, 1)),
+                        blurRadius: 22,
+                        spreadRadius: 2,
+                      ),
+                    ],
+                  ),
+                  child: Icon(
+                    winnerIsMe ? Icons.workspace_premium_rounded : Icons.emoji_events_rounded,
+                    color: AppTheme.accent,
+                    size: 43,
+                  ),
+                ),
+              ),
+            ),
+          ),
           const SizedBox(height: 13),
           Text(_isBattle ? 'نبرد گروهی به پایان رسید' : 'مسابقه به پایان رسید',
             style: const TextStyle(color: Color(0xFFD8D3F4), fontSize: 11, fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
           Text(title, textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: Colors.white)),
+          if (winnerEffect != null && winnerEffect.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            _PlayerEntranceEffect(effectKey: winnerEffect),
+          ],
+          if (winnerPlayer != null && winnerPlayer['user_id'] != _uid) ...[
+            const SizedBox(height: 7),
+            Text(
+              'قهرمان این مسابقه',
+              style: TextStyle(
+                color: AppTheme.accent.withValues(alpha: .9),
+                fontSize: 10,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
           const SizedBox(height: 18),
           Row(children: [
             Expanded(child: _ResultMetric(label: 'امتیاز تو', value: _fa(myScore), icon: Icons.stars_rounded)),
