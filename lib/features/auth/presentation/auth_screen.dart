@@ -49,6 +49,7 @@ class _AuthScreenState extends State<AuthScreen> {
         final response = await _client.auth.signUp(
           email: _emailController.text.trim().toLowerCase(),
           password: _passwordController.text,
+          emailRedirectTo: 'quizarena://auth-callback',
           data: {
             'username': _usernameController.text.trim().toLowerCase(),
             'display_name': _displayNameController.text.trim(),
@@ -91,7 +92,7 @@ class _AuthScreenState extends State<AuthScreen> {
       _notice = null;
     });
     try {
-      await _client.auth.resetPasswordForEmail(email);
+      await _client.auth.resetPasswordForEmail(email, redirectTo: 'quizarena://auth-callback/reset-password');
       if (!mounted) return;
       setState(() {
         _notice = 'اگر این ایمیل حساب فعالی داشته باشد، پیام بازیابی برایش ارسال می‌شود.';
@@ -103,6 +104,18 @@ class _AuthScreenState extends State<AuthScreen> {
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  Future<void> _resendConfirmation() async {
+    final email = _emailController.text.trim().toLowerCase();
+    if (email.isEmpty || !email.contains('@')) { _showMessage('ابتدا ایمیل معتبرت را وارد کن.'); return; }
+    setState(() { _isLoading = true; _notice = null; });
+    try {
+      await _client.auth.resend(type: OtpType.signup, email: email, emailRedirectTo: 'quizarena://auth-callback');
+      if (mounted) setState(() => _notice = 'در صورت امکان، ایمیل تأیید دوباره ارسال شد. پوشه هرزنامه را هم بررسی کن.');
+    } on AuthException catch (error) { if (mounted) _showMessage(_friendlyAuthError(error.message)); }
+    catch (_) { if (mounted) _showMessage('ارسال ایمیل تأیید انجام نشد.'); }
+    finally { if (mounted) setState(() => _isLoading = false); }
   }
 
   String _friendlyAuthError(String message) {
@@ -285,7 +298,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         },
                       ),
                     ],
-                    if (!_isSignUp)
+                    if (!_isSignUp) ...[
                       Align(
                         alignment: AlignmentDirectional.centerStart,
                         child: TextButton(
@@ -293,6 +306,15 @@ class _AuthScreenState extends State<AuthScreen> {
                           child: const Text('رمز عبور را فراموش کرده‌ام'),
                         ),
                       ),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton.icon(
+                          onPressed: _isLoading ? null : _resendConfirmation,
+                          icon: const Icon(Icons.mark_email_unread_outlined, size: 18),
+                          label: const Text('ارسال دوباره ایمیل تأیید'),
+                        ),
+                      ),
+                    ],
                     if (_notice != null) ...[
                       const SizedBox(height: 12),
                       Container(
