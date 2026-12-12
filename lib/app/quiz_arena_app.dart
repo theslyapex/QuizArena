@@ -22,6 +22,7 @@ import '../features/missions/presentation/missions_screen.dart';
 import '../features/progression/presentation/progression_screen.dart';
 import '../features/admin/presentation/question_admin_screen.dart';
 import '../features/admin/presentation/match_integrity_screen.dart';
+import '../features/practice/presentation/free_practice_screen.dart';
 
 class QuizArenaApp extends StatelessWidget {
   const QuizArenaApp({super.key});
@@ -55,6 +56,10 @@ class QuizArenaApp extends StatelessWidget {
       GoRoute(
         path: '/social',
         builder: (context, state) => const SocialScreen(),
+      ),
+      GoRoute(
+        path: '/free-practice',
+        builder: (context, state) => const FreePracticeScreen(),
       ),
       GoRoute(
         path: '/season-league',
