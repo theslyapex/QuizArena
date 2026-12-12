@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'auth_gate.dart';
 import '../core/theme/app_theme.dart';
 import '../features/profile/presentation/profile_screen.dart';
+import '../features/profile/presentation/discipline_screen.dart';
 import '../features/profile/presentation/public_player_profile_screen.dart';
 import '../features/social/presentation/social_screen.dart';
 import '../features/chat/presentation/chat_list_screen.dart';
@@ -37,6 +38,10 @@ class QuizArenaApp extends StatelessWidget {
       GoRoute(
         path: '/admin/match-integrity',
         builder: (context, state) => const MatchIntegrityScreen(),
+      ),
+      GoRoute(
+        path: '/discipline',
+        builder: (context, state) => const DisciplineScreen(),
       ),
       GoRoute(
         path: '/profile',
