@@ -94,6 +94,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final asyncChallengeId = payload is Map
         ? payload['async_challenge_id']?.toString()
         : null;
+    final seasonId = payload is Map ? payload['season_id']?.toString() : null;
     if (matchId != null && matchId.isNotEmpty) {
       context.push('/match/$matchId');
     } else if (conversationId != null && conversationId.isNotEmpty) {
@@ -102,6 +103,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       context.push('/match-invitations');
     } else if (asyncChallengeId != null && asyncChallengeId.isNotEmpty) {
       context.push('/async-challenge/' + asyncChallengeId);
+    } else if (seasonId != null && seasonId.isNotEmpty) {
+      context.push('/season-league');
     } else {
       await _load();
     }
