@@ -85,6 +85,74 @@ class _MatchIntegrityScreenState extends State<MatchIntegrityScreen> {
     }
   }
 
+
+  Future<void> _reviewAppeal(Map<String, dynamic> appeal, String status) async {
+    final notes = TextEditingController(
+      text: status == 'accepted'
+          ? 'درخواست تجدیدنظر پذیرفته شد و محدودیت رتبه‌دار لغو شد.'
+          : status == 'rejected'
+              ? 'پس از بررسی، دلایل ارائه‌شده برای لغو محدودیت کافی تشخیص داده نشد.'
+              : '',
+    );
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(status == 'accepted'
+            ? 'پذیرش اعتراض'
+            : status == 'rejected'
+                ? 'رد اعتراض'
+                : 'ارجاع برای بررسی'),
+        content: TextField(
+          controller: notes,
+          maxLength: 2000,
+          minLines: 2,
+          maxLines: 5,
+          decoration: const InputDecoration(
+            labelText: 'یادداشت تصمیم مدیر',
+            alignLabelWithHint: true,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('انصراف'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('ثبت تصمیم'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) {
+      notes.dispose();
+      return;
+    }
+    try {
+      await _client.rpc('review_player_match_appeal', params: {
+        'p_appeal_id': appeal['id'],
+        'p_status': status,
+        'p_decision_notes': notes.text.trim(),
+      });
+      notes.dispose();
+      await _load();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(status == 'accepted'
+              ? 'اعتراض پذیرفته شد و محدودیت لغو شد.'
+              : status == 'rejected'
+                  ? 'اعتراض رد شد.'
+                  : 'درخواست به وضعیت بررسی منتقل شد.'),
+        ));
+      }
+    } catch (_) {
+      notes.dispose();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('ثبت تصمیم درباره اعتراض انجام نشد.')),
+      );
+    }
+  }
+
   Future<void> _restrictPlayer(String? userId) async {
     if (userId == null || userId.isEmpty) return;
     final hours = TextEditingController(text: '24');
@@ -153,6 +221,7 @@ class _MatchIntegrityScreenState extends State<MatchIntegrityScreen> {
     final events = _items('events');
     final reports = _items('reports');
     final restrictions = _items('restrictions');
+    final appeals = _items('appeals');
     return Scaffold(
       appBar: AppBar(title: const Text('مدیریت سلامت رقابت'),
         actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded))]),
@@ -228,6 +297,48 @@ class _MatchIntegrityScreenState extends State<MatchIntegrityScreen> {
                           ]),
                         ],
                       )),
+                    )).toList()),
+                    _section('درخواست‌های تجدیدنظر', appeals.map((appeal) => Card(
+                      margin: const EdgeInsets.only(bottom: 9),
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('درخواست بازیکن برای بازبینی محدودیت',
+                                style: TextStyle(fontWeight: FontWeight.bold)),
+                            const SizedBox(height: 7),
+                            Text('بازیکن: ' + _short(appeal['user_id']) +
+                                '  •  محدودیت: ' + _short(appeal['restriction_id']),
+                                style: const TextStyle(color: AppTheme.textMuted, fontSize: 11)),
+                            const SizedBox(height: 10),
+                            const Text('دلیل اعتراض', style: TextStyle(color: AppTheme.accent, fontWeight: FontWeight.bold)),
+                            const SizedBox(height: 4),
+                            Text(appeal['reason']?.toString() ?? '', style: const TextStyle(height: 1.5)),
+                            if ((appeal['evidence']?.toString() ?? '').isNotEmpty) ...[
+                              const SizedBox(height: 9),
+                              const Text('مدارک تکمیلی', style: TextStyle(color: AppTheme.accent, fontWeight: FontWeight.bold)),
+                              const SizedBox(height: 4),
+                              Text(appeal['evidence'].toString(), style: const TextStyle(height: 1.5)),
+                            ],
+                            const SizedBox(height: 10),
+                            Wrap(spacing: 8, runSpacing: 8, children: [
+                              OutlinedButton(
+                                onPressed: () => _reviewAppeal(appeal, 'reviewing'),
+                                child: const Text('در حال بررسی'),
+                              ),
+                              FilledButton.tonal(
+                                onPressed: () => _reviewAppeal(appeal, 'accepted'),
+                                child: const Text('پذیرش و لغو محدودیت'),
+                              ),
+                              OutlinedButton(
+                                onPressed: () => _reviewAppeal(appeal, 'rejected'),
+                                child: const Text('رد اعتراض'),
+                              ),
+                            ]),
+                          ],
+                        ),
+                      ),
                     )).toList()),
                     _section('محدودیت‌های فعال', restrictions.map((item) => Card(
                       margin: const EdgeInsets.only(bottom: 9),
