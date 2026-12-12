@@ -552,42 +552,27 @@ class _MetricCard extends StatelessWidget {
   final Color color;
 
   @override
-  Widget build(BuildContext context) => Card(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-          child: Row(
-            children: [
-              Icon(icon, color: color, size: 25),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      label,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppTheme.textMuted,
-                        fontSize: 11,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      value,
-                      style: const TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(19),
+      gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+        colors: [color.withValues(alpha: .13), AppTheme.surface]),
+      border: Border.all(color: color.withValues(alpha: .24)),
+    ),
+    child: Row(children: [
+      Container(width: 42, height: 42, decoration: BoxDecoration(
+        color: color.withValues(alpha: .15), borderRadius: BorderRadius.circular(14)),
+        child: Icon(icon, color: color, size: 23)),
+      const SizedBox(width: 12),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+        Text(label, maxLines: 2, overflow: TextOverflow.ellipsis,
+          style: const TextStyle(color: AppTheme.textMuted, fontSize: 10, height: 1.4)),
+        const SizedBox(height: 5),
+        Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+      ])),
+    ]),
+  );
 }
 
 class _InfoRow extends StatelessWidget {
