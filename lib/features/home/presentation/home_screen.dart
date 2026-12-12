@@ -486,27 +486,6 @@ class _PlayerCard extends StatelessWidget {
   );
 }
 
-class _PlayerMetric extends StatelessWidget {
-  const _PlayerMetric({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label,
-            style: const TextStyle(color: AppTheme.textMuted, fontSize: 10)),
-        const SizedBox(height: 2),
-        Text(value,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-      ],
-    );
-  }
-}
-
 class _WalletStrip extends StatelessWidget {
   const _WalletStrip({required this.coins, required this.gems});
   final String coins, gems;
