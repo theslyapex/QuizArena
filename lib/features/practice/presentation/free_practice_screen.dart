@@ -521,38 +521,107 @@ class _FreePracticeScreenState extends State<FreePracticeScreen> {
       children: [
         Row(
           children: [
-            Expanded(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(20),
-                child: LinearProgressIndicator(
-                  value: progress,
-                  minHeight: 7,
-                  backgroundColor: AppTheme.surface,
-                  valueColor: const AlwaysStoppedAnimation(AppTheme.accent),
-                ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              decoration: BoxDecoration(
+                color: AppTheme.primary.withValues(alpha: .18),
+                borderRadius: BorderRadius.circular(30),
+                border: Border.all(color: AppTheme.primary.withValues(alpha: .35)),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.auto_awesome_rounded, color: AppTheme.accent, size: 14),
+                  SizedBox(width: 6),
+                  Text('تمرین آزاد', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800)),
+                ],
               ),
             ),
-            const SizedBox(width: 12),
-            Text(_digits(_index + 1) + ' / ' + _digits(_questions.length),
-              style: const TextStyle(color: AppTheme.textMuted, fontWeight: FontWeight.bold)),
+            const Spacer(),
+            Text(
+              'پرسش ' + _digits(_index + 1) + ' از ' + _digits(_questions.length),
+              style: const TextStyle(color: AppTheme.textMuted, fontSize: 11, fontWeight: FontWeight.w800),
+            ),
           ],
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: 13),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: LinearProgressIndicator(
+            value: progress,
+            minHeight: 9,
+            backgroundColor: AppTheme.surface,
+            valueColor: const AlwaysStoppedAnimation(AppTheme.accent),
+          ),
+        ),
+        const SizedBox(height: 7),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              answered ? 'پاسخ ثبت شد' : 'با دقت پاسخ بده',
+              style: const TextStyle(color: AppTheme.textMuted, fontSize: 10),
+            ),
+            Text(
+              _digits((progress * 100).round()) + '٪',
+              style: const TextStyle(color: AppTheme.accent, fontSize: 10, fontWeight: FontWeight.w900),
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
         Container(
-          padding: const EdgeInsets.all(19),
+          padding: const EdgeInsets.fromLTRB(19, 19, 19, 21),
           decoration: BoxDecoration(
-            color: AppTheme.surface,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppTheme.primary.withValues(alpha: .35)),
+            gradient: const LinearGradient(
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+              colors: [Color(0xFF30265D), Color(0xFF20243D), Color(0xFF191F34)],
+            ),
+            borderRadius: BorderRadius.circular(23),
+            border: Border.all(color: AppTheme.accent.withValues(alpha: .28)),
+            boxShadow: [
+              BoxShadow(
+                color: AppTheme.primary.withValues(alpha: .13),
+                blurRadius: 22,
+                offset: const Offset(0, 9),
+              ),
+            ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('سؤال ' + _digits(_index + 1),
-                style: const TextStyle(color: AppTheme.accent, fontWeight: FontWeight.bold, fontSize: 12)),
-              const SizedBox(height: 12),
-              Text(question['prompt_fa']?.toString() ?? '',
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, height: 1.9)),
+              Row(
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: AppTheme.accent.withValues(alpha: .15),
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: const Icon(Icons.help_outline_rounded, color: AppTheme.accent, size: 19),
+                  ),
+                  const SizedBox(width: 9),
+                  Text(
+                    'سؤال ' + _digits(_index + 1),
+                    style: const TextStyle(color: AppTheme.accent, fontWeight: FontWeight.w900, fontSize: 12),
+                  ),
+                  const Spacer(),
+                  if (answered)
+                    Icon(
+                      isCorrect ? Icons.check_circle_rounded : Icons.error_outline_rounded,
+                      color: isCorrect ? const Color(0xFF43C98A) : const Color(0xFFE7A45F),
+                      size: 20,
+                    )
+                  else
+                    const Text('۴ گزینه', style: TextStyle(color: Colors.white54, fontSize: 10)),
+                ],
+              ),
+              const SizedBox(height: 15),
+              Text(
+                question['prompt_fa']?.toString() ?? '',
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, height: 1.95, color: Colors.white),
+              ),
             ],
           ),
         ),
@@ -588,26 +657,47 @@ class _FreePracticeScreenState extends State<FreePracticeScreen> {
                   child: Row(
                     children: [
                       Container(
-                        width: 30,
-                        height: 30,
+                        width: 34,
+                        height: 34,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: (borderColor ?? AppTheme.primary).withValues(alpha: .18),
-                          borderRadius: BorderRadius.circular(10),
+                          gradient: LinearGradient(
+                            colors: [
+                              (borderColor ?? AppTheme.primary).withValues(alpha: .25),
+                              (borderColor ?? AppTheme.primary).withValues(alpha: .10),
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(11),
                         ),
-                        child: Text(_persianLetter(entry.key),
-                          style: TextStyle(fontWeight: FontWeight.bold,
-                            color: borderColor ?? AppTheme.accent)),
+                        child: Text(
+                          _persianLetter(entry.key),
+                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13,
+                            color: borderColor ?? AppTheme.accent),
+                        ),
                       ),
                       const SizedBox(width: 12),
-                      Expanded(child: Text(option['text_fa']?.toString() ?? '',
-                        style: const TextStyle(height: 1.6, fontSize: 13))),
+                      Expanded(
+                        child: Text(
+                          option['text_fa']?.toString() ?? '',
+                          style: TextStyle(
+                            height: 1.65,
+                            fontSize: 13,
+                            fontWeight: selected || isAnswer ? FontWeight.w800 : FontWeight.w600,
+                          ),
+                        ),
+                      ),
                       if (answered && isAnswer)
-                        const Icon(Icons.check_circle_rounded, color: Color(0xFF43C98A))
+                        const Icon(Icons.check_circle_rounded, color: Color(0xFF43C98A), size: 21)
                       else if (answered && selected)
-                        const Icon(Icons.cancel_rounded, color: Color(0xFFE77979))
+                        const Icon(Icons.cancel_rounded, color: Color(0xFFE77979), size: 21)
                       else if (_busy && selected)
-                        const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                        const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      else if (!answered)
+                        Icon(
+                          selected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+                          color: selected ? AppTheme.accent : Colors.white24,
+                          size: 19,
+                        ),
                     ],
                   ),
                 ),
