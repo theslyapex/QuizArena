@@ -1,2 +1,0 @@
--- No-op migration entry recorded before the full battle-mode migration was applied.
--- The actual implementation is in 20261212005847_battle_mode_multiplayer_engine.sql.
