@@ -53,6 +53,8 @@ Region: `eu-central-1` (Frankfurt)
 - `20261212012419_schedule_automatic_season_rollover`
 - `20261212012643_add_missions_achievements_daily_login`
 - `20261212012811_track_async_challenge_missions`
+- `20261212013000_server_authoritative_xp_level_progression`
+- `20261212013100_award_xp_for_async_challenges`
 
 The original SQL source for the first three migrations was not present in the repository. Their exact historical versions are retained as guarded placeholders so the local migration history matches the live project. The complete reconstructed pre-security-fix schema is in `snapshots/20261212_live_schema_baseline.sql`. This is a catalog-derived reconstruction, not the byte-identical original SQL.
 
@@ -200,3 +202,12 @@ Mission definitions are stored in `public.missions`; per-user progress is stored
 Completed duel and battle matches update mission progress through a database trigger. Completed asynchronous friend challenges have a separate trigger and count for both participants. The client cannot write mission progress or rewards directly. It reads the overview through `get_missions_overview` and claims rewards through authenticated RPCs. Reward claims lock the user's progress row, set `claimed_at` transactionally, update the wallet and profile XP, write idempotent wallet ledger entries, and create an in-app notification.
 
 Daily login streaks are stored in the non-exposed `private.user_login_streaks` table. The `claim_daily_login_reward` RPC permits one claim per Iran calendar day, increments consecutive-day streaks, resets a broken streak to day one, and awards a weekly-cycle gem bonus on each seventh consecutive claim. No client-side timestamp or wallet amount is trusted.
+
+
+## XP and player level progression
+
+The progression engine is server-authoritative. Total XP is cumulative; the threshold for level N is 100 × (N−1) × N / 2. Level 2 begins at 100 XP, level 3 at 300 XP and level 4 at 600 XP. The current level and XP are updated together by the private award routine; clients cannot award XP or write level values.
+
+Completed duel and battle matches grant XP based on participation, correct answers, placement and battle-mode participation. Completed asynchronous friend challenges grant both participants XP. Claimed mission XP uses the same award routine, so all sources update the same XP ledger and level calculation.
+
+Milestone level rewards are automatically credited once at levels 5, 10, 20, 30, 50, 75 and 100. Reward amounts are 100, 250, 500, 800, 1,500, 2,500 and 5,000 coins respectively. Each XP award has a unique idempotency key and a private ledger record. The authenticated `get_progression_overview` RPC returns the player's total XP, current-level progress, next-level threshold, milestone rewards and the latest 20 XP ledger entries.
