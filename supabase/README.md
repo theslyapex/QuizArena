@@ -222,3 +222,12 @@ Seasonal league points are earned only through explicit ranked quick matchmaking
 ## Skill-aware ranked matchmaking
 
 Ranked quick matchmaking compares a server-derived skill score, not a client-supplied value. The score combines the player's current league tier with ranked points earned in the active season. The queue first prefers opponents within a narrow 200-point window, then widens the allowed difference by 250 points every 10 seconds, up to the full 5,000-point range after approximately 3 minutes and 10 seconds. When choosing among eligible opponents, the server selects the closest skill score first and uses queue age as the tie-breaker. Only recently active queue entries are eligible; the status RPC refreshes the heartbeat while the client polls. The client cannot submit or alter its rating, tier, queue timestamps or match result.
+
+
+## Ranked match integrity and moderation
+
+Completed ranked duels are evaluated by server-side integrity signals. The system records repeated opponent pairs in a rolling 24-hour window, unusually consistent winner patterns across recent meetings, a high share of correct answers submitted within 800 ms, and a high unanswered-question ratio. Each event stores the match, involved account IDs, severity and compact evidence metadata. These are review signals only; none of them automatically proves cheating or applies a penalty.
+
+Players can report another participant after a completed match. The report RPC verifies that both accounts took part in that match and prevents duplicate reports by the same reporter for the same opponent and match. Match-linked reports are stored with the existing user report workflow.
+
+The private moderation area exposes open integrity events, open player reports and active ranked restrictions only through moderator-checked RPCs. The moderator can mark an event as reviewing, confirmed or dismissed, resolve/dismiss reports, impose a ranked-matchmaking restriction from 1 to 720 hours, or revoke an active restriction. Restrictions apply only to ranked quick matchmaking, not casual friend duels or private battle rooms. Applying a restriction removes the account from the waiting ranked queue. No automatic account ban or wallet/XP penalty is applied by the detection engine.
