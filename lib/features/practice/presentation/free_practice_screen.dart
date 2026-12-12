@@ -779,46 +779,165 @@ class _FreePracticeScreenState extends State<FreePracticeScreen> {
     final total = (_result?['question_count'] as num?)?.toInt() ?? _questions.length;
     final coins = (_result?['earned_coins'] as num?)?.toInt() ?? 0;
     final remaining = (_result?['remaining_today'] as num?)?.toInt();
+    final incorrect = (answered - correct).clamp(0, answered);
+    final accuracy = answered == 0 ? 0.0 : (correct / answered).clamp(0.0, 1.0);
+    final accuracyLabel = answered == 0
+        ? 'بدون پاسخ'
+        : accuracy >= .8
+            ? 'عملکرد درخشان!'
+            : accuracy >= .5
+                ? 'خوب پیش رفتی!'
+                : 'هر تمرین، یک قدم جلوتر';
+
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(22),
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 30),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              width: 94,
-              height: 94,
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 22),
               decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppTheme.accent.withValues(alpha: .14),
-                border: Border.all(color: AppTheme.accent.withValues(alpha: .4), width: 2),
+                gradient: const LinearGradient(
+                  begin: Alignment.topRight,
+                  end: Alignment.bottomLeft,
+                  colors: [Color(0xFF3B2C70), Color(0xFF252541), Color(0xFF1B2138)],
+                ),
+                borderRadius: BorderRadius.circular(26),
+                border: Border.all(color: AppTheme.accent.withValues(alpha: .3)),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppTheme.primary.withValues(alpha: .16),
+                    blurRadius: 24,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
               ),
-              child: const Icon(Icons.emoji_events_rounded, color: AppTheme.accent, size: 50),
+              child: Column(
+                children: [
+                  Container(
+                    width: 82,
+                    height: 82,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppTheme.accent.withValues(alpha: .15),
+                      border: Border.all(color: AppTheme.accent.withValues(alpha: .55), width: 2),
+                    ),
+                    child: const Icon(Icons.emoji_events_rounded, color: AppTheme.accent, size: 43),
+                  ),
+                  const SizedBox(height: 17),
+                  const Text(
+                    'تمرین به پایان رسید!',
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white),
+                  ),
+                  const SizedBox(height: 7),
+                  Text(
+                    'از ' + _digits(total) + ' سؤال، به ' + _digits(answered) + ' سؤال پاسخ دادی.',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white70, fontSize: 12, height: 1.7),
+                  ),
+                  const SizedBox(height: 22),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      SizedBox(
+                        width: 92,
+                        height: 92,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            SizedBox.expand(
+                              child: CircularProgressIndicator(
+                                value: accuracy,
+                                strokeWidth: 8,
+                                strokeCap: StrokeCap.round,
+                                backgroundColor: Colors.white.withValues(alpha: .12),
+                                valueColor: const AlwaysStoppedAnimation(AppTheme.accent),
+                              ),
+                            ),
+                            Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  _digits((accuracy * 100).round()) + '٪',
+                                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white),
+                                ),
+                                const Text('دقت پاسخ', style: TextStyle(fontSize: 9, color: Colors.white70)),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 18),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              accuracyLabel,
+                              style: const TextStyle(color: AppTheme.accent, fontSize: 14, fontWeight: FontWeight.w900),
+                            ),
+                            const SizedBox(height: 6),
+                            const Text(
+                              'نتیجه امروزت ثبت شد. با تمرین بیشتر می‌تونی رکورد بهتری بسازی.',
+                              style: TextStyle(color: Colors.white70, fontSize: 11, height: 1.8),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 20),
-            const Text('تمرین به پایان رسید!', style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            Text('از ' + _digits(total) + ' سؤال، به ' + _digits(answered) + ' سؤال پاسخ دادی.',
-              style: const TextStyle(color: AppTheme.textMuted)),
-            const SizedBox(height: 22),
+            const SizedBox(height: 17),
             Row(
               children: [
-                Expanded(child: _resultMetric('پاسخ صحیح', _digits(correct), const Color(0xFF43C98A))),
-                const SizedBox(width: 10),
-                Expanded(child: _resultMetric('سکه دریافتی', _digits(coins), AppTheme.accent)),
+                Expanded(
+                  child: _resultMetric('پاسخ صحیح', _digits(correct), const Color(0xFF43C98A)),
+                ),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: _resultMetric('پاسخ نادرست', _digits(incorrect), const Color(0xFFE77979)),
+                ),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: _resultMetric('سکه دریافتی', _digits(coins), AppTheme.accent),
+                ),
               ],
             ),
-            const SizedBox(height: 12),
-            if (remaining != null)
-              Text('ظرفیت پاداش امروز: ' + _digits(remaining) + ' سکه باقی مانده',
-                style: const TextStyle(color: AppTheme.textMuted, fontSize: 12)),
-            const SizedBox(height: 26),
+            if (remaining != null) ...[
+              const SizedBox(height: 13),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                decoration: BoxDecoration(
+                  color: AppTheme.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppTheme.primary.withValues(alpha: .3)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.account_balance_wallet_rounded, color: AppTheme.accent, size: 19),
+                    const SizedBox(width: 9),
+                    const Expanded(
+                      child: Text('ظرفیت پاداش روزانه باقی‌مانده', style: TextStyle(fontSize: 11, color: AppTheme.textMuted)),
+                    ),
+                    Text(
+                      _digits(remaining) + ' سکه',
+                      style: const TextStyle(color: AppTheme.accent, fontSize: 12, fontWeight: FontWeight.w900),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: 22),
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
                 onPressed: _backToLobby,
                 icon: const Icon(Icons.replay_rounded),
-                label: const Text('تمرین دوباره'),
+                label: const Text('شروع تمرین جدید'),
               ),
             ),
           ],
