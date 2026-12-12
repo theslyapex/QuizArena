@@ -24,6 +24,8 @@ class _QuickMatchmakingScreenState extends State<QuickMatchmakingScreen> {
   String? _error;
   int _waitSeconds = 0;
   int _queuePosition = 1;
+  String _searchPhase = 'close';
+  String _leagueTier = 'bronze';
 
   @override
   void initState() {
@@ -103,6 +105,8 @@ class _QuickMatchmakingScreenState extends State<QuickMatchmakingScreen> {
       _status = status;
       _waitSeconds = (data['wait_seconds'] as num?)?.toInt() ?? _waitSeconds;
       _queuePosition = (data['queue_position'] as num?)?.toInt() ?? 1;
+      _searchPhase = data['search_phase']?.toString() ?? _searchPhase;
+      _leagueTier = data['league_tier']?.toString() ?? _leagueTier;
       _error = null;
     });
   }
@@ -153,6 +157,20 @@ class _QuickMatchmakingScreenState extends State<QuickMatchmakingScreen> {
     return minutes.toString().padLeft(2, '0') + ':' +
         remainder.toString().padLeft(2, '0');
   }
+
+  String get _searchHint => switch (_searchPhase) {
+        'expanded' => 'محدوده جست‌وجو کمی گسترده‌تر شده تا حریف مناسبی سریع‌تر پیدا شود.',
+        'wide' => 'برای جلوگیری از انتظار طولانی، جست‌وجو اکنون لیگ‌های بیشتری را پوشش می‌دهد.',
+        _ => 'در ابتدا بازیکنان نزدیک به سطح و رتبه لیگ تو در اولویت هستند.',
+      };
+
+  String get _leagueLabel => switch (_leagueTier) {
+        'silver' => 'نقره‌ای',
+        'gold' => 'طلایی',
+        'platinum' => 'پلاتین',
+        'diamond' => 'الماس',
+        _ => 'برنز',
+      };
 
   String _fa(String value) {
     const latin = '0123456789';
@@ -212,7 +230,7 @@ class _QuickMatchmakingScreenState extends State<QuickMatchmakingScreen> {
                   Text(
                     isError
                         ? (_error ?? 'اتصال به مسابقه ناموفق بود.')
-                        : 'این مسابقه در جدول فصل و لیگ محاسبه می‌شود. با حریفان هم‌سطح رقابت کن و برای صعود امتیاز بگیر.',
+                        : 'این مسابقه در جدول فصل محاسبه می‌شود. لیگ فعلی: $_leagueLabel. $_searchHint',
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       color: AppTheme.textMuted,
