@@ -98,9 +98,10 @@ begin
     select c.id as clan_id,coalesce(sum(e.points),0)::integer as points,
       rank() over(order by coalesce(sum(e.points),0) desc,c.created_at asc)::integer as rank
     from private.clans c left join private.clan_reputation_events e on e.clan_id=c.id
-    where c.archived_at is null and c.id=any(coalesce(p_clan_ids,'{}'::uuid[]))
+    where c.archived_at is null
     group by c.id,c.created_at
-  ) r;
+  ) r
+  where r.clan_id=any(coalesce(p_clan_ids,'{}'::uuid[]));
   return v_result;
 end $$;
 revoke all on function private.get_clan_reputation(uuid[]) from public,anon,authenticated;
