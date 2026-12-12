@@ -2,7 +2,7 @@
 
 ## Build identity
 - [x] Set Flutter version to 1.0.0+1.
-- [x] Define Android application ID as ir.alishams.quizarena in the Android build workflow.
+- [x] Define Android application ID as ir.alishams.quiz_arena in the Android build workflow.
 - [x] Add Quiz Arena auth deep-link intent filter to generated Android manifest.
 - [x] Configure CI to produce a debug APK artifact.
 - [x] Configure optional signed release APK generation.
