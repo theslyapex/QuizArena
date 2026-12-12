@@ -139,6 +139,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       : null,
                   level: _digits(profile['level'] ?? 1),
                   xp: _digits(profile['xp'] ?? 0),
+                  onTap: () => context.push('/progression'),
                 ),
                 const SizedBox(height: 12),
                 _WalletStrip(coins: _digits(wallet['coins'] ?? 0), gems: _digits(wallet['gems'] ?? 0)),
@@ -417,10 +418,11 @@ class _GameModeCard extends StatelessWidget {
 class _PlayerCard extends StatelessWidget {
   const _PlayerCard({
     required this.displayName, required this.username, required this.avatarUrl,
-    required this.level, required this.xp,
+    required this.level, required this.xp, required this.onTap,
   });
   final String displayName, username, level, xp;
   final String? avatarUrl;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -463,7 +465,21 @@ class _PlayerCard extends StatelessWidget {
           const SizedBox(width: 5),
           Text('$xp امتیاز تجربه', style: const TextStyle(color: Color(0xFFE0DDF9), fontSize: 11, fontWeight: FontWeight.w700)),
           const Spacer(),
-          const Text('بازیکن فعال', style: TextStyle(color: Color(0xFF9FA9C6), fontSize: 10)),
+          InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(10),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('مشاهده پیشرفت', style: TextStyle(color: AppTheme.accent, fontSize: 10, fontWeight: FontWeight.w800)),
+                  SizedBox(width: 4),
+                  Icon(Icons.arrow_back_ios_new_rounded, color: AppTheme.accent, size: 10),
+                ],
+              ),
+            ),
+          ),
         ]),
       ])),
     ]),
