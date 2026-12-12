@@ -228,6 +228,111 @@ class _ResultMetric extends StatelessWidget {
   );
 }
 
+class _MatchRewardPanel extends StatelessWidget {
+  const _MatchRewardPanel({
+    required this.xp,
+    required this.coins,
+    required this.levelBefore,
+    required this.levelAfter,
+    required this.leveledUp,
+    required this.formatNumber,
+  });
+
+  final int xp;
+  final int coins;
+  final int? levelBefore;
+  final int? levelAfter;
+  final bool leveledUp;
+  final String Function(Object?) formatNumber;
+
+  Widget _counter(int value, Color color, IconData icon, String label) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: .09),
+          borderRadius: BorderRadius.circular(15),
+          border: Border.all(color: color.withValues(alpha: .24)),
+        ),
+        child: Column(children: [
+          Icon(icon, color: color, size: 21),
+          const SizedBox(height: 8),
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: value.toDouble()),
+            duration: const Duration(milliseconds: 1250),
+            curve: Curves.easeOutCubic,
+            builder: (context, amount, child) => Text(
+              formatNumber(amount.round()),
+              style: TextStyle(color: color, fontSize: 21, fontWeight: FontWeight.w900),
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(label, style: const TextStyle(color: Color(0xFFD1CDEB), fontSize: 10)),
+        ]),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(21),
+        gradient: const LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [Color(0xFF263B59), Color(0xFF202442), Color(0xFF171E35)],
+        ),
+        border: Border.all(color: const Color(0xFF7CE3C9).withValues(alpha: .32)),
+        boxShadow: [
+          BoxShadow(color: const Color(0xFF43D7B3).withValues(alpha: .08), blurRadius: 20),
+        ],
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Row(children: [
+          Icon(Icons.card_giftcard_rounded, color: Color(0xFF7CE3C9), size: 20),
+          SizedBox(width: 8),
+          Text('پاداش این مسابقه', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900)),
+          Spacer(),
+          Text('ثبت‌شده در حساب', style: TextStyle(color: Color(0xFF91A2BD), fontSize: 9)),
+        ]),
+        const SizedBox(height: 13),
+        Row(children: [
+          _counter(xp, const Color(0xFF9D8BFF), Icons.bolt_rounded, 'امتیاز تجربه'),
+          if (coins > 0) ...[
+            const SizedBox(width: 9),
+            _counter(coins, const Color(0xFFFFC857), Icons.monetization_on_rounded, 'سکه ارتقای سطح'),
+          ],
+        ]),
+        if (leveledUp && levelBefore != null && levelAfter != null) ...[
+          const SizedBox(height: 13),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [Color(0xFF7956C8), Color(0xFFB17B36)]),
+              borderRadius: BorderRadius.circular(14),
+              boxShadow: [BoxShadow(color: const Color(0xFF9D8BFF).withValues(alpha: .22), blurRadius: 14)],
+            ),
+            child: Row(children: [
+              const Icon(Icons.workspace_premium_rounded, color: Colors.white, size: 23),
+              const SizedBox(width: 9),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('ارتقای سطح!', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13)),
+                Text(
+                  'سطح ${formatNumber(levelBefore)}  ←  ${formatNumber(levelAfter)}',
+                  style: const TextStyle(color: Color(0xFFF4EFFF), fontSize: 11, fontWeight: FontWeight.w700),
+                ),
+              ])),
+              const Icon(Icons.auto_awesome_rounded, color: Color(0xFFFFE6A6)),
+            ]),
+          ),
+        ],
+      ]),
+    );
+  }
+}
+
 class _MatchAnswerOption extends StatelessWidget {
   const _MatchAnswerOption({required this.label, required this.text, required this.index,
     required this.enabled, required this.busy, required this.onTap});
@@ -289,6 +394,8 @@ class _MatchScreenState extends State<MatchScreen> {
   String? _error;
   final Map<String, String?> _playerFrames = {};
   final Map<String, String?> _playerEntranceEffects = {};
+  Map<String, dynamic>? _matchReward;
+  bool _rewardLoaded = false;
   String _framesRosterSignature = '';
   Duration _serverOffset = Duration.zero;
   DateTime? _lastPresencePing;
@@ -344,6 +451,17 @@ class _MatchScreenState extends State<MatchScreen> {
         _framesRosterSignature = signature;
       }
       final matchStatus = value['status']?.toString();
+      Map<String, dynamic>? reward;
+      if (matchStatus == 'completed' && !_rewardLoaded) {
+        try {
+          final rewardResult = await _client.rpc('get_my_match_reward',
+              params: {'p_match_id': widget.matchId});
+          reward = Map<String, dynamic>.from(rewardResult as Map);
+          _rewardLoaded = true;
+        } catch (_) {
+          // Keep retrying on the next refresh if the reward summary is temporarily unavailable.
+        }
+      }
       final now = DateTime.now();
       if ((matchStatus == 'countdown' || matchStatus == 'in_progress') &&
           (_lastPresencePing == null ||
@@ -360,7 +478,12 @@ class _MatchScreenState extends State<MatchScreen> {
       if (server != null) {
         _serverOffset = server.toUtc().difference(DateTime.now().toUtc());
       }
-      if (mounted) setState(() { _data = value; _loading = false; _error = null; });
+      if (mounted) setState(() {
+        _data = value;
+        if (reward != null) _matchReward = reward;
+        _loading = false;
+        _error = null;
+      });
     } on PostgrestException catch (e) {
       if (mounted) setState(() {
         _loading = false;
@@ -1074,6 +1197,17 @@ class _MatchScreenState extends State<MatchScreen> {
           ]),
         ]),
       ),
+      if (_matchReward != null) ...[
+        const SizedBox(height: 17),
+        _MatchRewardPanel(
+          xp: (_matchReward!['xp_awarded'] as num?)?.toInt() ?? 0,
+          coins: (_matchReward!['level_up_coins'] as num?)?.toInt() ?? 0,
+          levelBefore: (_matchReward!['level_before'] as num?)?.toInt(),
+          levelAfter: (_matchReward!['level_after'] as num?)?.toInt(),
+          leveledUp: _matchReward!['leveled_up'] == true,
+          formatNumber: _fa,
+        ),
+      ],
       const SizedBox(height: 22),
       Row(children: [
         const Icon(Icons.military_tech_rounded, color: AppTheme.accent, size: 21),
