@@ -103,6 +103,38 @@ class _ClanChatScreenState extends State<ClanChatScreen> {
     finally { if (mounted) setState(() => _sending = false); }
   }
 
+  Future<void> _createClanAsyncChallenge() async {
+    if (_sending) return;
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('چالش برای اعضای کلن'),
+        content: const Text('یک رقابت ۱۰ سؤالی برای تمام اعضای فعلی کلن منتشر شود؟ هر عضو می‌تواند در زمان دلخواه خودش بازی کند.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('انصراف')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('انتشار چالش')),
+        ],
+      ),
+    );
+    if (confirm != true || !mounted) return;
+    setState(() => _sending = true);
+    try {
+      final result = await _db.rpc('create_clan_async_challenge', params: {'p_clan_id': widget.clanId});
+      final id = result?.toString();
+      if (id == null || id.isEmpty) throw Exception();
+      await _loadMessages();
+      if (mounted) context.push('/clan-async-challenge/' + id);
+    } on PostgrestException catch (e) {
+      _toast(e.code == '55000'
+          ? 'تعداد سؤال‌های معتبر و منتشرشده برای ساخت چالش کافی نیست.'
+          : 'انتشار چالش برای کلن انجام نشد.');
+    } catch (_) {
+      _toast('انتشار چالش انجام نشد. دوباره تلاش کن.');
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
   Future<void> _delete(Map<String, dynamic> m) async {
     final yes = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
       title: const Text('حذف پیام'), content: const Text('پیام برای اعضای کلن حذف شود؟'),
@@ -139,7 +171,10 @@ class _ClanChatScreenState extends State<ClanChatScreen> {
           Text(widget.clanName,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:15,fontWeight:FontWeight.w900)),
           Text('${_fa(online)} نفر آنلاین · گفت‌وگوی اختصاصی کلن',style:const TextStyle(fontSize:9,color:AppTheme.textMuted)),
         ])),
-      ]), actions:[IconButton(onPressed:_load,icon:const Icon(Icons.refresh_rounded))]),
+      ]), actions:[
+        IconButton(tooltip:'ارسال چالش به کلن',onPressed:_createClanAsyncChallenge,icon:const Icon(Icons.quiz_rounded,color:Color(0xFFFFD166))),
+        IconButton(onPressed:_load,icon:const Icon(Icons.refresh_rounded)),
+      ]),
       body: Column(children:[
         Container(margin:const EdgeInsets.fromLTRB(14,8,14,4),padding:const EdgeInsets.all(13),
           decoration:BoxDecoration(borderRadius:BorderRadius.circular(16),
@@ -279,15 +314,22 @@ class _ClanChatScreenState extends State<ClanChatScreen> {
       'clan_match_started' => 'نبرد کلنی آغاز شد',
       'clan_match_completed' => 'نبرد کلنی به پایان رسید',
       'clan_match_cancelled' => 'نبرد کلنی لغو شد',
+      'battle_room_shared' => 'دعوت به نبرد گروهی',
+      'clan_async_challenge_created' => 'چالش غیرهم‌زمان کلن',
       _ => 'رویداد کلن',
     };
     final isMatch = type.startsWith('clan_match_');
+    final isBattleRoom = type == 'battle_room_shared';
+    final isClanAsync = type == 'clan_async_challenge_created';
     final matchId = payload['match_id']?.toString();
-    final canOpenMatch = isMatch && matchId != null &&
-      (type == 'clan_match_opened' || type == 'clan_match_player_joined' || type == 'clan_match_started');
+    final challengeId = payload['challenge_id']?.toString();
+    final canOpenMatch = (isBattleRoom || isMatch) && matchId != null &&
+      (isBattleRoom || type == 'clan_match_opened' || type == 'clan_match_player_joined' || type == 'clan_match_started');
+    final canOpenChallenge = isClanAsync && challengeId != null;
     final accent = type == 'clan_match_cancelled'
       ? const Color(0xFFFF7777)
-      : isMatch ? const Color(0xFFFFD166) : const Color(0xFFB69AFF);
+      : (isMatch || isBattleRoom) ? const Color(0xFFFFD166)
+      : isClanAsync ? const Color(0xFF62DDB5) : const Color(0xFFB69AFF);
     return Center(
       child: Container(
         width: double.infinity,
@@ -304,7 +346,7 @@ class _ClanChatScreenState extends State<ClanChatScreen> {
           Row(children: [
             Container(width: 31, height: 31,
               decoration: BoxDecoration(color: accent.withValues(alpha: .14), borderRadius: BorderRadius.circular(10)),
-              child: Icon(isMatch ? Icons.sports_esports_rounded : Icons.auto_awesome_rounded, color: accent, size: 18)),
+              child: Icon((isMatch || isBattleRoom) ? Icons.sports_esports_rounded : isClanAsync ? Icons.quiz_rounded : Icons.auto_awesome_rounded, color: accent, size: 18)),
             const SizedBox(width: 9),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(title, style: TextStyle(color: accent, fontSize: 11, fontWeight: FontWeight.w900)),
@@ -330,7 +372,7 @@ class _ClanChatScreenState extends State<ClanChatScreen> {
                 (payload['item_title'] ?? payload['entrance_effect_title']).toString(),
                 style: const TextStyle(color: Color(0xFFE6D9FF), fontSize: 10, fontWeight: FontWeight.w800))),
           ],
-          if (isMatch && payload['room_code'] != null) ...[
+          if ((isMatch || isBattleRoom) && payload['room_code'] != null) ...[
             const SizedBox(height: 8),
             Row(children: [
               const Icon(Icons.meeting_room_rounded, color: Color(0xFFFFD166), size: 15),
@@ -338,13 +380,16 @@ class _ClanChatScreenState extends State<ClanChatScreen> {
               Text('کد اتاق: ' + payload['room_code'].toString(), style: const TextStyle(color: Color(0xFFFFD166), fontSize: 10, fontWeight: FontWeight.w900)),
             ]),
           ],
-          if (canOpenMatch) ...[
+          if (canOpenMatch || canOpenChallenge) ...[
             const SizedBox(height: 10),
             SizedBox(width: double.infinity, height: 36,
               child: OutlinedButton.icon(
-                onPressed: () => context.push('/match/' + matchId),
-                icon: const Icon(Icons.login_rounded, size: 15),
-                label: const Text('ورود به اتاق نبرد', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
+                onPressed: () => canOpenChallenge
+                    ? context.push('/clan-async-challenge/' + challengeId!)
+                    : context.push('/match/' + matchId!),
+                icon: Icon(canOpenChallenge ? Icons.play_circle_fill_rounded : Icons.login_rounded, size: 15),
+                label: Text(canOpenChallenge ? 'مشاهده و شرکت در چالش' : 'ورود به اتاق نبرد',
+                  style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: accent, side: BorderSide(color: accent.withValues(alpha: .6)),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
