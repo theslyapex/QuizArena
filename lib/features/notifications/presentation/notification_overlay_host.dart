@@ -118,7 +118,6 @@ class _NotificationOverlayHostState extends State<NotificationOverlayHost> {
     final type = item?['notification_type']?.toString() ?? '';
     final title = item?['title_fa']?.toString() ?? 'اعلان جدید';
     final body = item?['body_fa']?.toString() ?? '';
-    final isClanMessage = type == 'clan_message';
     final isGame = type.contains('invitation') || type.contains('challenge') || type.contains('battle');
     return Stack(
       fit: StackFit.expand,
