@@ -155,7 +155,7 @@ class _PremiumFramePainter extends CustomPainter {
         ..close();
       canvas.drawPath(crown, Paint()..shader = LinearGradient(colors: [gold, colors[1]]).createShader(
         Rect.fromCenter(center: Offset(c.dx, c.dy - r), width: r, height: r * .5)));
-      canvas.drawPath(crown, Paint()..style = PaintingStyle.stroke..strokeWidth: 1.2..color = gold);
+      canvas.drawPath(crown, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.2..color = gold);
       canvas.drawCircle(Offset(c.dx, c.dy - r * 1.1), size.width * .035, Paint()..color = Colors.white);
     }
   }
