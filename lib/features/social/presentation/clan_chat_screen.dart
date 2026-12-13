@@ -28,7 +28,7 @@ class _ClanChatScreenState extends State<ClanChatScreen> {
   void initState() {
     super.initState();
     _load();
-    _channel = _db.channel('clan-chat:\${widget.clanId}')
+    _channel = _db.channel('clan-chat:${widget.clanId}')
       .onPostgresChanges(event: PostgresChangeEvent.insert, schema: 'public', table: 'clan_messages',
         filter: PostgresChangeFilter(type: PostgresChangeFilterType.eq, column: 'clan_id', value: widget.clanId),
         callback: (_) => _loadMessages())
@@ -39,7 +39,7 @@ class _ClanChatScreenState extends State<ClanChatScreen> {
         _typingExpiry?.cancel();
         _typingExpiry = Timer(const Duration(seconds: 3), () { if (mounted) setState(() => _typing = null); });
       })
-      .onPresenceSync(() { if (mounted) setState(() {}); })
+      .onPresenceSync((payload) { if (mounted) setState(() {}); })
       .subscribe((status, error) {
         if (status == RealtimeSubscribeStatus.subscribed) _channel?.track({'user_id': _uid});
       });
@@ -125,7 +125,7 @@ class _ClanChatScreenState extends State<ClanChatScreen> {
   }
   String _time(Object? v) {
     final d=DateTime.tryParse(v?.toString() ?? '')?.toLocal();
-    return d==null?'':'\${_fa(d.hour.toString().padLeft(2,'0'))}:\${_fa(d.minute.toString().padLeft(2,'0'))}';
+    return d==null?'':'${_fa(d.hour.toString().padLeft(2,'0'))}:${_fa(d.minute.toString().padLeft(2,'0'))}';
   }
 
   @override
@@ -140,7 +140,7 @@ class _ClanChatScreenState extends State<ClanChatScreen> {
           child: const Icon(Icons.forum_rounded,color:Color(0xFFFFD978))),
         const SizedBox(width:10), Expanded(child: Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text(widget.clanName,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:15,fontWeight:FontWeight.w900)),
-          Text('\${_fa(online)} نفر آنلاین · گفت‌وگوی اختصاصی کلن',style:const TextStyle(fontSize:9,color:AppTheme.textMuted)),
+          Text('${_fa(online)} نفر آنلاین · گفت‌وگوی اختصاصی کلن',style:const TextStyle(fontSize:9,color:AppTheme.textMuted)),
         ])),
       ]), actions:[IconButton(onPressed:_load,icon:const Icon(Icons.refresh_rounded))]),
       body: Column(children:[
@@ -149,9 +149,9 @@ class _ClanChatScreenState extends State<ClanChatScreen> {
             gradient:const LinearGradient(colors:[Color(0xFF32254F),Color(0xFF1D233A)]),
             border:Border.all(color:const Color(0xFFB69AFF).withValues(alpha:.25))),
           child:Row(children:[const Icon(Icons.shield_moon_rounded,color:Color(0xFFFFD166)),
-            const SizedBox(width:9),Expanded(child:Text('اتاق فرماندهی \${widget.clanTag}',
+            const SizedBox(width:9),Expanded(child:Text('اتاق فرماندهی ${widget.clanTag}',
               style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:11))),
-            Text('\${_fa(_members.length)} عضو',style:const TextStyle(color:Color(0xFFC6B8E8),fontSize:10))])),
+            Text('${_fa(_members.length)} عضو',style:const TextStyle(color:Color(0xFFC6B8E8),fontSize:10))])),
         if (_typing!=null) Padding(padding:const EdgeInsets.all(8),child:Text('\$_typing در حال نوشتن است...',
           style:const TextStyle(color:Color(0xFFB69AFF),fontSize:10))),
         Expanded(child:_loading?const Center(child:CircularProgressIndicator())
@@ -217,11 +217,11 @@ class _ClanChatScreenState extends State<ClanChatScreen> {
     child:Column(mainAxisSize:MainAxisSize.min,children:[
       if(_reply!=null) Row(children:[
         const Icon(Icons.reply_rounded,color:Color(0xFFFFD166),size:16),
-        Expanded(child:Text('پاسخ به: \${_reply?['sender_name']??'عضو کلن'}',style:const TextStyle(fontSize:10,color:Color(0xFFE0D5F5)))),
+        Expanded(child:Text('پاسخ به: ' + (_reply?['sender_name']?.toString() ?? 'عضو کلن'),style:const TextStyle(fontSize:10,color:Color(0xFFE0D5F5)))),
         IconButton(onPressed:()=>setState(()=>_reply=null),icon:const Icon(Icons.close_rounded,size:16)),
       ]),
       Row(crossAxisAlignment:CrossAxisAlignment.end,children:[
-        IconButton(onPressed:(){_text.text='\${_text.text} 🔥';_text.selection=TextSelection.collapsed(offset:_text.text.length);},
+        IconButton(onPressed:(){_text.text='${_text.text} 🔥';_text.selection=TextSelection.collapsed(offset:_text.text.length);},
           icon:const Icon(Icons.emoji_emotions_outlined,color:Color(0xFFFFD166))),
         Expanded(child:TextField(controller:_text,onChanged:_typingChanged,minLines:1,maxLines:5,maxLength:2000,
           decoration:InputDecoration(hintText:'پیامت را برای اعضای کلن بنویس...',counterText:'',filled:true,
