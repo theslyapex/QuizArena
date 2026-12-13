@@ -20,6 +20,7 @@ class _GameHistoryScreenState extends State<GameHistoryScreen> {
   bool _loading = true;
   String? _error;
   String _filter = 'all';
+  Map<String, dynamic> _selfProfile = {};
 
   @override
   void initState() {
@@ -53,6 +54,10 @@ class _GameHistoryScreenState extends State<GameHistoryScreen> {
         'p_limit': 50,
         'p_offset': 0,
       });
+      final ownProfileRaw = await _client.from('profiles')
+          .select('display_name,avatar_path')
+          .eq('user_id', _client.auth.currentUser!.id)
+          .maybeSingle();
       final rows = (raw as List)
           .whereType<Map>()
           .map((item) => Map<String, dynamic>.from(item))
@@ -83,6 +88,7 @@ class _GameHistoryScreenState extends State<GameHistoryScreen> {
       _looks.addEntries(loadedLooks);
       setState(() {
         _history = rows;
+        _selfProfile = ownProfileRaw ?? {};
         _loading = false;
       });
     } catch (error) {
@@ -199,7 +205,9 @@ class _GameHistoryScreenState extends State<GameHistoryScreen> {
     if (item['type'] == 'async' && item['opponent_user_id'] != null) {
       return [
         {'user_id': item['opponent_user_id'], 'display_name': item['opponent_name'], 'avatar_path': item['opponent_avatar_path'], 'score': item['opponent_score']},
-        {'user_id': _client.auth.currentUser?.id, 'display_name': 'شما', 'score': item['my_score']},
+        {'user_id': _client.auth.currentUser?.id,
+          'display_name': _selfProfile['display_name']?.toString() ?? 'شما',
+          'avatar_path': _selfProfile['avatar_path'], 'score': item['my_score']},
       ];
     }
     return [];
