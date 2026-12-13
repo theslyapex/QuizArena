@@ -149,7 +149,7 @@ class _ClanChatScreenState extends State<ClanChatScreen> {
             const SizedBox(width:9),Expanded(child:Text('اتاق فرماندهی ${widget.clanTag}',
               style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:11))),
             Text('${_fa(_members.length)} عضو',style:const TextStyle(color:Color(0xFFC6B8E8),fontSize:10))])),
-        if (_typing!=null) Padding(padding:const EdgeInsets.all(8),child:Text('\$_typing در حال نوشتن است...',
+        if (_typing!=null) Padding(padding:const EdgeInsets.all(8),child:Text('$_typing در حال نوشتن است...',
           style:const TextStyle(color:Color(0xFFB69AFF),fontSize:10))),
         Expanded(child:_loading?const Center(child:CircularProgressIndicator())
           :_error!=null?Center(child:Text(_error!,textAlign:TextAlign.center))
