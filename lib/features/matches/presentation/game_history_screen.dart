@@ -433,7 +433,7 @@ class _GameHistoryScreenState extends State<GameHistoryScreen> {
   Widget build(BuildContext context) {
     final filters = [
       ('all', 'همه', Icons.grid_view_rounded),
-      ('duel', 'یک‌به‌یک', Icons.swords_rounded),
+      ('duel', 'یک‌به‌یک', Icons.sports_martial_arts_rounded),
       ('battle', 'گروهی', Icons.groups_rounded),
       ('async', 'غیرهم‌زمان', Icons.hourglass_bottom_rounded),
       ('clan', 'کلن', Icons.shield_rounded),
