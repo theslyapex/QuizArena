@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../store/presentation/shams_badge.dart';
 
 class NotificationOverlayHost extends StatefulWidget {
   const NotificationOverlayHost({super.key, required this.child});
@@ -16,6 +17,8 @@ class _NotificationOverlayHostState extends State<NotificationOverlayHost> {
   Timer? _timer;
   Map<String, dynamic>? _current;
   String? _avatarUrl;
+  bool _senderShams = false;
+  String? _senderName;
   bool _visible = false;
   String get _uid => _db.auth.currentUser?.id ?? '';
 
@@ -50,10 +53,19 @@ class _NotificationOverlayHostState extends State<NotificationOverlayHost> {
     final payload = item['payload'] is Map ? Map<String, dynamic>.from(item['payload']) : <String, dynamic>{};
     final senderId = payload['sender_user_id']?.toString() ?? payload['from_user_id']?.toString();
     var avatar = payload['sender_avatar_path']?.toString();
+    var senderName = payload['sender_name']?.toString();
+    var senderShams = payload['sender_shams_badge'] == true;
     if ((avatar == null || avatar.isEmpty) && senderId != null) {
       try {
-        final row = await _db.from('profiles').select('avatar_path').eq('user_id', senderId).maybeSingle();
+        final row = await _db.from('profiles').select('avatar_path,display_name').eq('user_id', senderId).maybeSingle();
         avatar = row?['avatar_path']?.toString();
+        senderName ??= row?['display_name']?.toString();
+      } catch (_) {}
+    }
+    if (senderId != null && !senderShams) {
+      try {
+        final cosmetics = await _db.rpc('get_public_player_cosmetics', params: {'p_user_id': senderId});
+        senderShams = (cosmetics as Map)['shams_badge_key']?.toString() == 'badge_shams';
       } catch (_) {}
     }
     if (!mounted) return;
@@ -62,6 +74,8 @@ class _NotificationOverlayHostState extends State<NotificationOverlayHost> {
     setState(() {
       _current = item;
       _avatarUrl = avatarUrl;
+      _senderShams = senderShams;
+      _senderName = senderName;
       _visible = true;
     });
     _timer = Timer(const Duration(seconds: 6), () {
@@ -161,11 +175,10 @@ class _NotificationOverlayHostState extends State<NotificationOverlayHost> {
                           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                             Row(children: [
                               if (isGame) const Padding(padding: EdgeInsetsDirectional.only(end: 5), child: Icon(Icons.sports_esports_rounded, size: 15, color: Color(0xFFFFD166))),
-                              Expanded(child: Text(title,
-                                maxLines: 1, overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.white, fontSize: 13))),
+                              Expanded(child: ShamsName(name:title,equipped:_senderShams,style:const TextStyle(fontWeight:FontWeight.w900,color:Colors.white,fontSize:13))),
                             ]),
                             const SizedBox(height: 4),
+                            if (_senderName != null && _senderName!.isNotEmpty) ShamsName(name:_senderName!,equipped:_senderShams,style:const TextStyle(color:Color(0xFFFFD166),fontSize:10,fontWeight:FontWeight.w800)),
                             Text(body, maxLines: 2, overflow: TextOverflow.ellipsis,
                               style: const TextStyle(color: Color(0xFFD4CBE8), fontSize: 11, height: 1.4)),
                             const SizedBox(height: 5),
