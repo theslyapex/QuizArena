@@ -120,9 +120,7 @@ class _GameItemShopScreenState extends State<GameItemShopScreen> {
 
   Widget _cosmeticCard(Map<String, dynamic> item, String slot) {
     final key = item['item_key'].toString();
-    final payload = Map<String, dynamic>.from(item['effect_payload'] as Map? ?? const {});
-    final style = payload['style']?.toString() ?? '';
-    final colors = _cosmeticColors(style);
+    final colors = cosmeticColorsFor(key);
     final owned = (item['owned_quantity'] as num?)?.toInt() ?? 0;
     final equipped = _equipped(slot) == key;
     final price = (item['price'] as num?)?.toInt() ?? 0;
