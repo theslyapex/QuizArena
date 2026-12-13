@@ -87,6 +87,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final conversationId = payload is Map
         ? payload['conversation_id']?.toString()
         : null;
+    final clanId = payload is Map ? payload['clan_id']?.toString() : null;
+    final clanName = payload is Map ? payload['clan_name']?.toString() : null;
     final matchId =
         payload is Map ? payload['match_id']?.toString() : null;
     final invitationId =
@@ -101,6 +103,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       context.push('/match/$matchId');
     } else if (conversationId != null && conversationId.isNotEmpty) {
       context.push('/chat/$conversationId');
+    } else if (clanId != null && clanId.isNotEmpty && notificationType == 'clan_message') {
+      final name = Uri.encodeComponent(clanName ?? 'گفت‌وگوی کلن');
+      context.push('/clan-chat/$clanId?name=$name');
     } else if (invitationId != null && invitationId.isNotEmpty) {
       context.push('/match-invitations');
     } else if (asyncChallengeId != null && asyncChallengeId.isNotEmpty) {
