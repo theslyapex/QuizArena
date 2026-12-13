@@ -700,7 +700,7 @@ class _BadgeTile extends StatelessWidget {
     return Tooltip(
       message: description,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 8),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(17),
           color: unlocked ? color.withValues(alpha: .12) : AppTheme.surface,
@@ -712,8 +712,8 @@ class _BadgeTile extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              width: 43,
-              height: 43,
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: color.withValues(alpha: unlocked ? .2 : .08),
@@ -724,20 +724,20 @@ class _BadgeTile extends StatelessWidget {
                 size: 23,
               ),
             ),
-            const SizedBox(height: 7),
+            const SizedBox(height: 5),
             Text(
               title,
               maxLines: 2,
               textAlign: TextAlign.center,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 11,
-                height: 1.3,
+                fontSize: 10,
+                height: 1.2,
                 fontWeight: FontWeight.bold,
                 color: unlocked ? AppTheme.textPrimary : AppTheme.textMuted,
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 4),
             if (unlocked)
               Text('آزاد شده', style: TextStyle(fontSize: 9, color: color))
             else ...[
@@ -750,7 +750,7 @@ class _BadgeTile extends StatelessWidget {
                   valueColor: AlwaysStoppedAnimation<Color>(color),
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 3),
               Text(
                 '$progress از $target',
                 style: const TextStyle(fontSize: 9, color: AppTheme.textMuted),
