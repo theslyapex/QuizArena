@@ -36,12 +36,14 @@ class _LobbyPlayerTile extends StatelessWidget {
     required this.isMe,
     required this.index,
     this.entranceEffectKey,
+    this.shamsEquipped = false,
   });
 
   final Map<String, dynamic> player;
   final bool isMe;
   final int index;
   final String? entranceEffectKey;
+  final bool shamsEquipped;
 
   @override
   Widget build(BuildContext context) {
@@ -86,10 +88,9 @@ class _LobbyPlayerTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    isMe ? '$name (شما)' : name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  ShamsName(
+                    name: isMe ? '$name (شما)' : name,
+                    equipped: shamsEquipped,
                     style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
                   ),
                   const SizedBox(height: 3),
@@ -1231,6 +1232,7 @@ class _MatchScreenState extends State<MatchScreen> {
           isMe: _players[i]['user_id'] == _uid,
           index: i,
           entranceEffectKey: _playerEntranceEffects[_players[i]['user_id']?.toString()],
+          shamsEquipped: _playerShams[_players[i]['user_id']?.toString()] == true,
         ),
       for (var i = 0; i < emptySlots; i++)
         _LobbyEmptySlot(index: _players.length + i + 1),
