@@ -735,7 +735,7 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
         size: 52,
         child: avatarUrl == null
             ? CircleAvatar(backgroundColor: AppTheme.primary.withValues(alpha: .2),
-                child: Text(displayName.isEmpty ? '؟' : displayName.characters.first.toUpperCase()))
+                child: Text(displayName.isEmpty ? '؟' : displayName.substring(0, 1).toUpperCase()))
             : Image.network(avatarUrl, fit: BoxFit.cover,
                 errorBuilder: (_, __, ___) => CircleAvatar(
                   backgroundColor: AppTheme.primary.withValues(alpha: .2),
