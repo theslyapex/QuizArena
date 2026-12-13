@@ -174,7 +174,6 @@ class _GameHistoryScreenState extends State<GameHistoryScreen> {
       if (a == b) return 'تساوی کلن‌ها';
       final myClan = item['clan_a_name']?.toString() ?? '';
       final otherClan = item['clan_b_name']?.toString() ?? '';
-      final won = item['winner_clan_id']?.toString();
       return 'برنده: ${a >= b ? myClan : otherClan}';
     }
     final won = _won(item);
