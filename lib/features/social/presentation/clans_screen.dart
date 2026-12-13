@@ -848,6 +848,9 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
     final isA = match['clan_a_id']?.toString() == myClanId;
     final myName = isA ? match['clan_a_name'] : match['clan_b_name'];
     final opponentName = isA ? match['clan_b_name'] : match['clan_a_name'];
+    final myTag = isA ? match['clan_a_tag'] : match['clan_b_tag'];
+    final opponentTag = isA ? match['clan_b_tag'] : match['clan_a_tag'];
+    final opponentClanId = isA ? match['clan_b_id'] : match['clan_a_id'];
     final myScore = isA ? match['clan_a_score'] : match['clan_b_score'];
     final opponentScore = isA ? match['clan_b_score'] : match['clan_a_score'];
     final matchId = match['match_id'].toString();
@@ -857,11 +860,19 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
         padding: const EdgeInsets.all(13),
         child: Column(children: [
           Row(children: [
-            Expanded(child: Text(myName.toString(), textAlign: TextAlign.center,
-              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12))),
-            const Text('VS', style: TextStyle(color: AppTheme.accent, fontWeight: FontWeight.w900)),
-            Expanded(child: Text(opponentName.toString(), textAlign: TextAlign.center,
-              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12))),
+            Expanded(child: Row(children: [
+              _publicClanEmblem(myClanId, myTag, size: 34),
+              const SizedBox(width: 6),
+              Expanded(child: Text(myName.toString(), textAlign: TextAlign.center, maxLines: 2,
+                overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 10))),
+            ])),
+            const Padding(padding:EdgeInsets.symmetric(horizontal:5),child:Text('VS', style: TextStyle(color: AppTheme.accent, fontWeight: FontWeight.w900))),
+            Expanded(child: Row(children: [
+              _publicClanEmblem(opponentClanId, opponentTag, size: 34),
+              const SizedBox(width: 6),
+              Expanded(child: Text(opponentName.toString(), textAlign: TextAlign.center, maxLines: 2,
+                overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 10))),
+            ])),
           ]),
           const SizedBox(height: 8),
           Text('ترکیب‌ها: ${_fa(myCount)} در برابر ${_fa(opponentCount)}  •  کد اتاق: ${match['room_code']}',
@@ -905,7 +916,7 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
 
   Widget _leaderRow(int rank,Map<String,dynamic> c) => Card(margin:const EdgeInsets.only(bottom:8),child:ListTile(
     leading:Container(width:38,height:38,alignment:Alignment.center,decoration:BoxDecoration(color:rank==1?const Color(0xFFFFD166).withValues(alpha:.2):AppTheme.primary.withValues(alpha:.16),borderRadius:BorderRadius.circular(12)),child:Text(_fa(rank),style:TextStyle(color:rank==1?const Color(0xFFFFD166):AppTheme.accent,fontWeight:FontWeight.w900))),
-    title:Row(children:[Expanded(child:Text('${c['name']}  [${c['tag']}]',maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.bold,fontSize:13))),if (_publicClanLooks[c['clan_id']?.toString()]?['banner_key'] != null) const Icon(Icons.workspace_premium_rounded,color:Color(0xFFFFD166),size:15)]),
+    title:Row(children:[_publicClanEmblem(c['clan_id'],c['tag'],size:30),const SizedBox(width:7),Expanded(child:Text('${c['name']}  [${c['tag']}]',maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.bold,fontSize:13))),if (_publicClanLooks[c['clan_id']?.toString()]?['entrance_key'] != null) const Icon(Icons.auto_awesome_rounded,color:Color(0xFFFFD166),size:14)]),
     subtitle:Text('${_fa(c['members'])} عضو  •  ${_fa(c['wins'])} برد از ${_fa(c['matches'])} مسابقه',style:const TextStyle(color:AppTheme.textMuted,fontSize:10)),
     trailing:Column(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.end,children:[Text(_fa(c['points']),style:const TextStyle(color:Color(0xFFFFD166),fontWeight:FontWeight.w900,fontSize:17)),const Text('امتیاز هفتگی',style:TextStyle(color:AppTheme.textMuted,fontSize:9)),const SizedBox(height:4),_reputationBadge(c['clan_id'],compact:true)]),
   ));
