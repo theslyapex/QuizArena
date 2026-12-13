@@ -58,7 +58,7 @@ class _PublicPlayerProfileScreenState
         final cosmetics = await _client.rpc('get_public_player_cosmetics',
           params: {'p_user_id': widget.userId});
         frameKey = (cosmetics as Map)['profile_frame_key']?.toString();
-        _shamsEquipped = (cosmetics as Map)['shams_badge_key']?.toString() == 'badge_shams';
+        _shamsEquipped = cosmetics['shams_badge_key']?.toString() == 'badge_shams';
       } catch (error) {
         debugPrint('Public player cosmetics unavailable: $error');
       }
