@@ -306,7 +306,12 @@ class _ClanChatScreenState extends State<ClanChatScreen> {
               decoration: BoxDecoration(color: accent.withValues(alpha: .14), borderRadius: BorderRadius.circular(10)),
               child: Icon(isMatch ? Icons.sports_esports_rounded : Icons.auto_awesome_rounded, color: accent, size: 18)),
             const SizedBox(width: 9),
-            Expanded(child: Text(title, style: TextStyle(color: accent, fontSize: 11, fontWeight: FontWeight.w900))),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: TextStyle(color: accent, fontSize: 11, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 2),
+              Text(m['sender_name']?.toString() ?? 'سامانه کلن',
+                style: const TextStyle(color: Color(0xFFB7BFD2), fontSize: 9)),
+            ])),
             Text(_time(m['created_at']), style: const TextStyle(color: AppTheme.textMuted, fontSize: 9)),
           ]),
           const SizedBox(height: 9),
