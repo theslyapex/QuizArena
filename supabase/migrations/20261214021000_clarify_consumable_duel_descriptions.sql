@@ -1,0 +1,3 @@
+update private.game_shop_items set description_fa='در تمرین آزاد و دوئل آنلاین، دو گزینه نادرست فقط از صفحه خودت حذف می‌شوند.' where item_key='remove_two_options';
+update private.game_shop_items set description_fa='در تمرین آزاد و دوئل آنلاین، یک گزینه نادرست فقط از صفحه خودت حذف می‌شود.' where item_key='question_hint';
+update private.game_shop_items set description_fa='در تمرین آزاد و دوئل آنلاین از سؤال فعلی عبور کن؛ برای این سؤال امتیازی نمی‌گیری.' where item_key='skip_question';
