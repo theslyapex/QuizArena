@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../store/presentation/premium_profile_frame.dart';
+import '../../store/presentation/shams_badge.dart';
 
 class SeasonLeagueScreen extends StatefulWidget {
   const SeasonLeagueScreen({super.key});
@@ -20,6 +21,7 @@ class _SeasonLeagueScreenState extends State<SeasonLeagueScreen> {
   String? _error;
   String? _selectedSeasonId;
   final Map<String, String?> _profileFrames = {};
+  final Map<String, bool> _profileShams = {};
 
   @override
   void initState() {
@@ -47,11 +49,17 @@ class _SeasonLeagueScreenState extends State<SeasonLeagueScreen> {
           return MapEntry<String, String?>(id, null);
         }
       }));
+
+      final shams = await Future.wait(ids.map((id) async {
+        try { final cosmetics = await _db.rpc('get_public_player_cosmetics', params: {'p_user_id': id}); return MapEntry(id, (cosmetics as Map)['shams_badge_key']?.toString() == 'badge_shams'); }
+        catch (_) { return MapEntry<String, bool>(id, false); }
+      }));
       if (!mounted) return;
       setState(() {
         _profileFrames
           ..clear()
           ..addEntries(frames);
+        _profileShams..clear()..addEntries(shams);
         _data = data;
         _rewardTrack = rewardTrack;
         _loading = false;
@@ -290,7 +298,7 @@ class _SeasonLeagueScreenState extends State<SeasonLeagueScreen> {
                   style: TextStyle(fontWeight: FontWeight.bold, color: rank <= 3 ? AppTheme.accent : AppTheme.textMuted))),
                 const SizedBox(width: 5), _avatar(p),
               ])),
-              title: Text(isMe ? '${p['display_name'] ?? 'بازیکن'} (تو)' : p['display_name']?.toString() ?? 'بازیکن',
+              title: ShamsName(name:isMe ? '${p['display_name'] ?? 'بازیکن'} (تو)' : p['display_name']?.toString() ?? 'بازیکن',equipped:_profileShams[p['user_id']?.toString()] == true,
                 maxLines: 1, overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
               subtitle: Row(children: [
