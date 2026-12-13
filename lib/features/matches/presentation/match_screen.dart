@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../store/presentation/cosmetic_showcase.dart';
 import '../../store/presentation/premium_profile_frame.dart';
 
 
@@ -144,47 +145,14 @@ class _PlayerEntranceEffect extends StatelessWidget {
   final String effectKey;
 
   @override
-  Widget build(BuildContext context) {
-    final color = effectKey.contains('thunder') ? const Color(0xFF63C9F2)
-        : effectKey.contains('rift') ? const Color(0xFFB78CFF)
-        : effectKey.contains('celestial') ? const Color(0xFFFFD978)
-        : const Color(0xFFFFC857);
-    final title = switch (effectKey) {
-      'entry_thunder_arrival' => 'ورود صاعقه‌ای',
-      'entry_rift_portal' => 'دروازه بُعد',
-      'entry_celestial_descent' => 'فرود آسمانی',
-      'entry_sovereign_entrance' => 'ورود امپراتور',
-      _ => 'افکت ورود ویژه',
-    };
-    return TweenAnimationBuilder<double>(
-      key: ValueKey(effectKey),
-      tween: Tween(begin: .65, end: 1),
-      duration: const Duration(milliseconds: 900),
-      curve: Curves.easeOutBack,
-      builder: (context, scale, child) => Opacity(
-        opacity: scale.clamp(0, 1),
-        child: Transform.scale(scale: scale, alignment: Alignment.centerRight, child: child),
-      ),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [color.withValues(alpha: .18), color.withValues(alpha: .045)],
-          ),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: color.withValues(alpha: .45)),
-          boxShadow: [BoxShadow(color: color.withValues(alpha: .12), blurRadius: 13)],
-        ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.auto_awesome_rounded, color: color, size: 15),
-          const SizedBox(width: 7),
-          Text(title, style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w900)),
-          const SizedBox(width: 5),
-          Icon(Icons.bolt_rounded, color: color, size: 14),
-        ]),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SizedBox(
+    width: 150,
+    child: CosmeticShowcase(
+      itemKey: effectKey,
+      slot: 'entrance_effect',
+      height: 66,
+    ),
+  );
 }
 
 class _LobbyEmptySlot extends StatelessWidget {
