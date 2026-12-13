@@ -247,6 +247,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   displayName: profile['display_name']?.toString() ?? 'بازیکن',
                   username: profile['username']?.toString() ?? '',
                   profileFrameKey: _profileFrameKey,
+                  shamsEquipped: _shamsEquipped,
                   avatarUrl: (profile['avatar_path']?.toString().isNotEmpty ?? false)
                       ? (profile['avatar_path'].toString().startsWith('http')
                           ? profile['avatar_path'].toString()
@@ -710,6 +711,7 @@ class _PlayerCard extends StatelessWidget {
   const _PlayerCard({
     required this.displayName, required this.username, required this.avatarUrl,
     required this.profileFrameKey,
+    required this.shamsEquipped,
     required this.level, required this.xp, required this.xpIntoLevel,
     required this.xpNeeded, required this.xpRemaining, required this.progress,
     required this.onTap,
@@ -719,6 +721,7 @@ class _PlayerCard extends StatelessWidget {
   final double progress;
   final String? avatarUrl;
   final String? profileFrameKey;
+  final bool shamsEquipped;
   final VoidCallback onTap;
 
   @override
@@ -749,7 +752,7 @@ class _PlayerCard extends StatelessWidget {
       const SizedBox(width: 13),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Expanded(child: ShamsName(name:displayName,equipped:_shamsEquipped, maxLines:1, overflow:TextOverflow.ellipsis,
+          Expanded(child: ShamsName(name:displayName,equipped:shamsEquipped, maxLines:1, overflow:TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900))),
           Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
             decoration: BoxDecoration(color: AppTheme.accent.withValues(alpha: .14), borderRadius: BorderRadius.circular(10),
