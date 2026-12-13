@@ -404,7 +404,9 @@ class _ClanChatScreenState extends State<ClanChatScreen> {
                 onPressed: () => canOpenChallenge
                     ? context.push('/clan-async-challenge/' + challengeId)
                     : isBattleRoom
-                        ? _joinSharedBattleRoom(payload['room_code'].toString())
+                        ? (m['sender_id']?.toString() == _uid
+                            ? context.push('/match/' + matchId)
+                            : _joinSharedBattleRoom(payload['room_code'].toString()))
                         : context.push('/match/' + matchId),
                 icon: Icon(canOpenChallenge ? Icons.play_circle_fill_rounded : Icons.login_rounded, size: 15),
                 label: Text(canOpenChallenge ? 'مشاهده و شرکت در چالش' : 'ورود به اتاق نبرد',
