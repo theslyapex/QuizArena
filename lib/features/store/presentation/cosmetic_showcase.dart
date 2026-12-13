@@ -370,7 +370,7 @@ class _EntrancePainter extends CustomPainter {
         final a = i * math.pi / 9;
         final start = c + Offset(math.cos(a) * r * .7, math.sin(a) * r * .7);
         final end = c + Offset(math.cos(a) * r * (1.35 + .18 * pulse), math.sin(a) * r * (1.35 + .18 * pulse));
-        canvas.drawLine(start, end, Paint()..strokeWidth: i % 3 == 0 ? 2.4 : 1.1..color = colors[i % colors.length].withValues(alpha: .62));
+        canvas.drawLine(start, end, Paint()..strokeWidth = (i % 3 == 0 ? 2.4 : 1.1)..color = colors[i % colors.length].withValues(alpha: .62));
       }
       final crown = Path()..moveTo(c.dx - 13, c.dy - r * 1.15)..lineTo(c.dx - 8, c.dy - r * 1.55)
         ..lineTo(c.dx, c.dy - r * 1.25)..lineTo(c.dx + 8, c.dy - r * 1.55)
