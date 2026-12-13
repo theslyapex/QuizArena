@@ -206,6 +206,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(width: 11),
                 Expanded(child: _GameModeCard(icon: Icons.storefront_rounded, title: 'فروشگاه', subtitle: 'سکه و آیتم ویژه', color: const Color(0xFFEF4444), onTap: () => context.push('/store'))),
               ]),
+              const SizedBox(height: 22),
+              const _SectionHeader(
+                title: 'خزانه ظاهرهای افسانه‌ای',
+                subtitle: 'ظاهرهای کمیاب و جلوه‌های ویژه برای متمایز شدن در میدان رقابت',
+              ),
+              const SizedBox(height: 12),
+              _LegendaryVaultCard(onTap: () => context.push('/legendary-vault')),
               const SizedBox(height: 26),
               const _SectionHeader(
                 title: 'کلن‌ها و رقابت تیمی',
@@ -252,6 +259,65 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 
+
+class _LegendaryVaultCard extends StatelessWidget {
+  const _LegendaryVaultCard({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.transparent,
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(23),
+      child: Ink(
+        padding: const EdgeInsets.all(17),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(23),
+          gradient: const LinearGradient(
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
+            colors: [Color(0xFF49316F), Color(0xFF292344), Color(0xFF171D32)],
+          ),
+          border: Border.all(color: const Color(0xFFFFD166).withValues(alpha: .55)),
+          boxShadow: [
+            BoxShadow(color: const Color(0xFFB87924).withValues(alpha: .16), blurRadius: 22, offset: const Offset(0, 8)),
+          ],
+        ),
+        child: Row(children: [
+          Container(
+            width: 60,
+            height: 60,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: const LinearGradient(colors: [Color(0xFFFFE6A0), Color(0xFFB87924), Color(0xFF7446A8)]),
+              boxShadow: [BoxShadow(color: const Color(0xFFFFD166).withValues(alpha: .25), blurRadius: 17)],
+            ),
+            child: const Icon(Icons.auto_awesome_rounded, color: Color(0xFF241A35), size: 31),
+          ),
+          const SizedBox(width: 14),
+          const Expanded(child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('خزانه ظاهرهای افسانه‌ای', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white)),
+              SizedBox(height: 5),
+              Text('قاب‌های پروفایل، جلوه‌های چت و افکت‌های ورود کمیاب', maxLines: 2,
+                style: TextStyle(fontSize: 10, height: 1.6, color: Color(0xFFE0D6F1))),
+              SizedBox(height: 8),
+              Row(children: [
+                Icon(Icons.workspace_premium_rounded, size: 13, color: Color(0xFFFFD166)),
+                SizedBox(width: 5),
+                Text('ظاهرهای خاص و ارزشمند', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: Color(0xFFFFD166))),
+              ]),
+            ],
+          )),
+          const SizedBox(width: 8),
+          const Icon(Icons.chevron_left_rounded, color: Color(0xFFFFD166), size: 22),
+        ]),
+      ),
+    ),
+  );
+}
 
 class _ClanAccessCard extends StatelessWidget {
   const _ClanAccessCard({required this.onTap});
