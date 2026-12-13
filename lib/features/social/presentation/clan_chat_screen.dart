@@ -330,14 +330,14 @@ class _ClanChatScreenState extends State<ClanChatScreen> {
             Row(children: [
               const Icon(Icons.meeting_room_rounded, color: Color(0xFFFFD166), size: 15),
               const SizedBox(width: 6),
-              Text('کد اتاق: \${payload['room_code']}', style: const TextStyle(color: Color(0xFFFFD166), fontSize: 10, fontWeight: FontWeight.w900)),
+              Text('کد اتاق: ' + payload['room_code'].toString(), style: const TextStyle(color: Color(0xFFFFD166), fontSize: 10, fontWeight: FontWeight.w900)),
             ]),
           ],
           if (canOpenMatch) ...[
             const SizedBox(height: 10),
             SizedBox(width: double.infinity, height: 36,
               child: OutlinedButton.icon(
-                onPressed: () => context.push('/match/\$matchId'),
+                onPressed: () => context.push('/match/' + matchId),
                 icon: const Icon(Icons.login_rounded, size: 15),
                 label: const Text('ورود به اتاق نبرد', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
                 style: OutlinedButton.styleFrom(
