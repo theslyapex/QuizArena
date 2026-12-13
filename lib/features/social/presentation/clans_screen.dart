@@ -72,6 +72,10 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
       final myClanId = (hubMap['my_clan'] as Map?)?['id']?.toString();
       if (myClanId != null) clanIds.add(myClanId);
       for (final row in _rows(hubMap['leaderboard'])) { if (row['clan_id'] != null) clanIds.add(row['clan_id'].toString()); }
+      for (final match in _rows(teamMatches)) {
+        if (match['clan_a_id'] != null) clanIds.add(match['clan_a_id'].toString());
+        if (match['clan_b_id'] != null) clanIds.add(match['clan_b_id'].toString());
+      }
       await _fetchReputations(clanIds.toList());
       await _fetchPublicClanLooks(clanIds.toList());
       if (mounted) setState(() {
