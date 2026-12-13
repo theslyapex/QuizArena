@@ -204,7 +204,7 @@ class _HomeScreenState extends State<HomeScreen> {
               Row(children: [
                 Expanded(child: _GameModeCard(icon: Icons.emoji_events_rounded, title: 'فصل و لیگ', subtitle: 'جدول قهرمانان', color: const Color(0xFFB69CFF), onTap: () => context.push('/season-league'))),
                 const SizedBox(width: 11),
-                Expanded(child: _GameModeCard(icon: Icons.storefront_rounded, title: 'فروشگاه', subtitle: 'سکه و آیتم ویژه', color: const Color(0xFFFFC857), onTap: () => context.push('/store'))),
+                Expanded(child: _GameModeCard(icon: Icons.storefront_rounded, title: 'فروشگاه', subtitle: 'سکه و آیتم ویژه', color: const Color(0xFFEF4444), onTap: () => context.push('/store'))),
               ]),
               const SizedBox(height: 26),
               const _SectionHeader(
