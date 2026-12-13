@@ -237,13 +237,7 @@ class _SocialScreenState extends State<SocialScreen>
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      final pair = [_userId, playerId]..sort();
-      await _client.from('friendships').insert({
-        'user_low': pair.first,
-        'user_high': pair.last,
-        'requested_by': _userId,
-        'status': 'pending',
-      });
+      await _client.rpc('send_friend_request', params: {'p_target_user_id': playerId});
       await _loadSocial();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
