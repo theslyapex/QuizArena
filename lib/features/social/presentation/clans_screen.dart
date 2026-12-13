@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../store/presentation/cosmetic_showcase.dart';
+import '../../store/presentation/premium_profile_frame.dart';
 
 class ClansScreen extends StatefulWidget {
   const ClansScreen({super.key});
@@ -717,11 +718,31 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
     );
   }
 
-  Widget _memberTile(Map<String, dynamic> m) => Card(
+  Widget _memberTile(Map<String, dynamic> m) {
+    final avatarPath = m['avatar_path']?.toString();
+    final avatarUrl = avatarPath == null || avatarPath.isEmpty
+        ? null
+        : avatarPath.startsWith('http')
+            ? avatarPath
+            : _db.storage.from('avatars').getPublicUrl(avatarPath);
+    final displayName = (m['display_name'] ?? m['username'] ?? 'بازیکن').toString();
+    final frameKey = (_clanStore['loadout'] as Map?)?['member_frame_key']?.toString();
+    return Card(
     margin: const EdgeInsets.only(bottom: 7),
     child: ListTile(
-      leading: Container(padding: const EdgeInsets.all(2), decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: ((_clanStore['loadout'] as Map?)?['member_frame_key']) == 'frame_clan_sovereign' ? const Color(0xFFFFD166) : const Color(0xFFB69AFF), width: 2)), child: CircleAvatar(backgroundColor: AppTheme.primary.withValues(alpha:.2),child: Text((m['display_name']??m['username']??'؟').toString().substring(0,1).toUpperCase())),),
-      title: Text((m['display_name']??m['username']??'بازیکن').toString(),style:const TextStyle(fontWeight:FontWeight.w700,fontSize:13)),
+      leading: PremiumProfileFrame(
+        frameKey: frameKey,
+        size: 52,
+        child: avatarUrl == null
+            ? CircleAvatar(backgroundColor: AppTheme.primary.withValues(alpha: .2),
+                child: Text(displayName.isEmpty ? '؟' : displayName.characters.first.toUpperCase()))
+            : Image.network(avatarUrl, fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => CircleAvatar(
+                  backgroundColor: AppTheme.primary.withValues(alpha: .2),
+                  child: Text(displayName.isEmpty ? '؟' : displayName.characters.first.toUpperCase()),
+                )),
+      ),
+      title: Text(displayName,style:const TextStyle(fontWeight:FontWeight.w700,fontSize:13)),
       subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('@${m['username']??''}  •  سطح ${_fa(m['level'])}',style:const TextStyle(color:AppTheme.textMuted,fontSize:10)),
         if (_clanBadges.any((b) => b['unlocked'] == true)) ...[
@@ -732,6 +753,7 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
       trailing: Text(_role(m['role']),style:const TextStyle(color:AppTheme.accent,fontSize:10,fontWeight:FontWeight.bold)),
     ),
   );
+  }
 
   Widget _invitationTile(Map<String, dynamic> invitation) => Card(
     margin: const EdgeInsets.only(bottom: 8),
