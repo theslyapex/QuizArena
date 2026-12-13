@@ -42,6 +42,12 @@ class PremiumProfileFrame extends StatelessWidget {
   }
 
   static List<Color> _colorsFor(String key) {
+    if (key == 'frame_clan_sigil') {
+      return const [Color(0xFFBDEBFF), Color(0xFF4BB9E8), Color(0xFF334D85)];
+    }
+    if (key == 'frame_clan_sovereign') {
+      return const [Color(0xFFFFF0A8), Color(0xFFFFB52E), Color(0xFF8A3F9D)];
+    }
     if (key.contains('season_champion') || key.contains('eternal')) {
       return const [Color(0xFFFFF0A8), Color(0xFFFFB52E), Color(0xFF8A4BDA)];
     }
@@ -130,6 +136,77 @@ class _PremiumFramePainter extends CustomPainter {
       canvas.drawPath(diamond, Paint()..style = PaintingStyle.stroke..strokeWidth = stroke * .75..color = colors[0]);
       canvas.drawArc(Rect.fromCircle(center: c, radius: r * 1.23), math.pi * .12, math.pi * .76, false,
         Paint()..style = PaintingStyle.stroke..strokeWidth = stroke * .45..color = colors[2]);
+    } else if (key == 'frame_clan_sigil') {
+      // Clan Sigil: a compact heraldic shield crest with a double steel ring.
+      canvas.drawCircle(c, r * .94, Paint()
+        ..style = PaintingStyle.stroke..strokeWidth = stroke * 1.8
+        ..color = const Color(0xFF243B68));
+      canvas.drawCircle(c, r * .94, base);
+      canvas.drawCircle(c, r * .80, Paint()
+        ..style = PaintingStyle.stroke..strokeWidth = stroke * .42
+        ..color = const Color(0xFFBDEBFF).withValues(alpha: .9));
+      final shield = Path()
+        ..moveTo(c.dx, c.dy - r * 1.22)
+        ..lineTo(c.dx + r * .34, c.dy - r * .92)
+        ..lineTo(c.dx + r * .29, c.dy - r * .57)
+        ..quadraticBezierTo(c.dx, c.dy - r * .32, c.dx - r * .29, c.dy - r * .57)
+        ..lineTo(c.dx - r * .34, c.dy - r * .92)
+        ..close();
+      canvas.drawPath(shield, Paint()..shader = LinearGradient(
+        colors: const [Color(0xFFBDEBFF), Color(0xFF368AC8), Color(0xFF253D78)],
+      ).createShader(Rect.fromCircle(center: c.translate(0, -r * .8), radius: r * .5)));
+      canvas.drawPath(shield, Paint()..style = PaintingStyle.stroke
+        ..strokeWidth = 1.1..color = const Color(0xFFE7F8FF));
+      canvas.drawCircle(c + Offset(-r * .94, 0), size.width * .035, Paint()..color = gold);
+      canvas.drawCircle(c + Offset(r * .94, 0), size.width * .035, Paint()..color = gold);
+      final sigil = Path()
+        ..moveTo(c.dx, c.dy - r * .91)
+        ..lineTo(c.dx + r * .12, c.dy - r * .72)
+        ..lineTo(c.dx, c.dy - r * .54)
+        ..lineTo(c.dx - r * .12, c.dy - r * .72)
+        ..close();
+      canvas.drawPath(sigil, Paint()..color = Colors.white);
+    } else if (key == 'frame_clan_sovereign') {
+      // Sovereign: a gold imperial diadem and laurel flourishes.
+      canvas.drawCircle(c, r * .94, Paint()
+        ..style = PaintingStyle.stroke..strokeWidth = stroke * 2.0
+        ..color = const Color(0xFF5C2C79));
+      canvas.drawCircle(c, r * .94, base);
+      final laurel = Paint()..style = PaintingStyle.stroke
+        ..strokeWidth = stroke * .72..strokeCap = StrokeCap.round
+        ..color = const Color(0xFFFFD166);
+      for (var side in [-1.0, 1.0]) {
+        final stem = Path()
+          ..moveTo(c.dx + side * r * .68, c.dy + r * .48)
+          ..quadraticBezierTo(c.dx + side * r * 1.13, c.dy + r * .08, c.dx + side * r * .72, c.dy - r * .55);
+        canvas.drawPath(stem, laurel);
+        for (var i = 0; i < 4; i++) {
+          final y = c.dy + r * (.28 - i * .2);
+          final x = c.dx + side * r * (.82 + .13 * math.sin(i * .7));
+          final leaf = Path()
+            ..moveTo(x, y)
+            ..quadraticBezierTo(x + side * r * .25, y - r * .1, x + side * r * .28, y - r * .28);
+          canvas.drawPath(leaf, laurel);
+        }
+      }
+      final crown = Path()
+        ..moveTo(c.dx - r * .43, c.dy - r * .86)
+        ..lineTo(c.dx - r * .35, c.dy - r * 1.28)
+        ..lineTo(c.dx - r * .08, c.dy - r * 1.02)
+        ..lineTo(c.dx, c.dy - r * 1.34)
+        ..lineTo(c.dx + r * .08, c.dy - r * 1.02)
+        ..lineTo(c.dx + r * .35, c.dy - r * 1.28)
+        ..lineTo(c.dx + r * .43, c.dy - r * .86)
+        ..close();
+      canvas.drawPath(crown, Paint()..shader = LinearGradient(
+        colors: const [Color(0xFFFFF0A8), Color(0xFFFFB52E), Color(0xFFB56BFF)],
+      ).createShader(Rect.fromCenter(center: c.translate(0, -r), width: r, height: r * .7)));
+      canvas.drawPath(crown, Paint()..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2..color = const Color(0xFFFFF0A8));
+      for (var i = -1; i <= 1; i++) {
+        canvas.drawCircle(Offset(c.dx + i * r * .27, c.dy - r * 1.13),
+          size.width * .035, Paint()..color = Colors.white);
+      }
     } else {
       // The champion frame has a crown and heraldic wings, not a recolored ring.
       canvas.drawCircle(c, r * .92, base);
