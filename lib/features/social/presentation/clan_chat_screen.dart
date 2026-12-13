@@ -402,7 +402,7 @@ class _ClanChatScreenState extends State<ClanChatScreen> {
             SizedBox(width: double.infinity, height: 36,
               child: OutlinedButton.icon(
                 onPressed: () => canOpenChallenge
-                    ? context.push('/clan-async-challenge/' + challengeId!)
+                    ? context.push('/clan-async-challenge/' + challengeId)
                     : isBattleRoom
                         ? _joinSharedBattleRoom(payload['room_code'].toString())
                         : context.push('/match/' + matchId),
