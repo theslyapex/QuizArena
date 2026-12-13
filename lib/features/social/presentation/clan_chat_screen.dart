@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../store/presentation/premium_profile_frame.dart';
+import '../../store/presentation/cosmetic_showcase.dart';
 
 class ClanChatScreen extends StatefulWidget {
   const ClanChatScreen({super.key, required this.clanId, required this.clanName, required this.clanTag});
@@ -21,7 +23,6 @@ class _ClanChatScreenState extends State<ClanChatScreen> {
   Timer? _typingTimer, _typingExpiry;
   String? _typing, _error;
   bool _loading = true, _sending = false, _typingSent = false;
-  String? _memberFrameKey;
   String get _uid => _db.auth.currentUser!.id;
 
   @override
@@ -61,10 +62,6 @@ class _ClanChatScreenState extends State<ClanChatScreen> {
       final clan = hub['my_clan'];
       if (clan is! Map || clan['id']?.toString() != widget.clanId) throw Exception();
       _members = (hub['members'] as List? ?? []).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
-      try {
-        final store = await _db.rpc('get_clan_store');
-        if (store is Map && store['loadout'] is Map) _memberFrameKey = (store['loadout'] as Map)['member_frame_key']?.toString();
-      } catch (_) {}
       await _loadMessages();
     } catch (_) {
       if (mounted) setState(() { _error = 'دسترسی به گفت‌وگوی این کلن امکان‌پذیر نیست.'; _loading = false; });
@@ -169,13 +166,14 @@ class _ClanChatScreenState extends State<ClanChatScreen> {
   }
 
   Widget _message(Map<String,dynamic> m) {
+    if (m['message_type'] == 'system_event') return _eventTile(m);
     final mine=m['sender_id']?.toString()==_uid, deleted=m['deleted_at']!=null;
     final name=m['sender_name']?.toString()??'عضو کلن';
     final member=_members.where((x)=>x['user_id']?.toString()==m['sender_id']?.toString()).firstOrNull;
     final path=member?['avatar_path']?.toString();
     final url=path==null||path.isEmpty?null:(path.startsWith('http')?path:_db.storage.from('avatars').getPublicUrl(path));
     final initial=name.trim().isEmpty?'؟':name.trim().substring(0,1);
-    final avatar=PremiumProfileFrame(frameKey:_memberFrameKey,size:34,child:SizedBox(width:34,height:34,
+    final avatar=PremiumProfileFrame(frameKey:m['profile_frame_key']?.toString(),size:34,child:SizedBox(width:34,height:34,
       child:ClipOval(child:url==null
         ?Container(color:const Color(0xFF453765),alignment:Alignment.center,child:Text(initial,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w900)))
         :Image.network(url,fit:BoxFit.cover,errorBuilder:(_,__,___)=>Container(color:const Color(0xFF453765),alignment:Alignment.center,
@@ -187,10 +185,7 @@ class _ClanChatScreenState extends State<ClanChatScreen> {
           Flexible(child:Container(constraints:BoxConstraints(maxWidth:MediaQuery.sizeOf(context).width*.76),
             margin:const EdgeInsets.symmetric(vertical:2),
             padding:const EdgeInsets.fromLTRB(13,9,13,8),
-            decoration:BoxDecoration(color:mine?const Color(0xFF5C438F):const Color(0xFF202A40),
-              borderRadius:BorderRadius.only(topLeft:const Radius.circular(17),topRight:const Radius.circular(17),
-                bottomLeft:Radius.circular(mine?17:5),bottomRight:Radius.circular(mine?5:17)),
-              border:Border.all(color:mine?const Color(0xFFB69AFF).withValues(alpha:.22):Colors.white.withValues(alpha:.05))),
+            decoration:_bubbleDecoration(m['chat_effect_key']?.toString(),mine),
             child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               if(!mine)Text(name,style:const TextStyle(color:Color(0xFFFFD166),fontSize:10,fontWeight:FontWeight.w900)),
               if(m['reply_body']!=null)Container(width:double.infinity,margin:const EdgeInsets.symmetric(vertical:5),
@@ -209,6 +204,150 @@ class _ClanChatScreenState extends State<ClanChatScreen> {
             ]))),
           if(mine) ...[const SizedBox(width:7),avatar],
         ])),
+    );
+  }
+
+
+  BoxDecoration _bubbleDecoration(String? key, bool mine) {
+    final fallback = BoxDecoration(
+      color: mine ? const Color(0xFF5C438F) : const Color(0xFF202A40),
+      borderRadius: BorderRadius.only(
+        topLeft: const Radius.circular(17), topRight: const Radius.circular(17),
+        bottomLeft: Radius.circular(mine ? 17 : 5),
+        bottomRight: Radius.circular(mine ? 5 : 17),
+      ),
+      border: Border.all(color: mine
+        ? const Color(0xFFB69AFF).withValues(alpha: .22)
+        : Colors.white.withValues(alpha: .05)),
+    );
+    switch (key) {
+      case 'chat_golden_ink':
+        return BoxDecoration(
+          gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+            colors: [Color(0xFF6D4A24), Color(0xFF3B2942), Color(0xFF241E35)]),
+          borderRadius: BorderRadius.only(
+            topLeft: Radius.circular(mine ? 7 : 22), topRight: Radius.circular(mine ? 22 : 7),
+            bottomLeft: const Radius.circular(22), bottomRight: const Radius.circular(22)),
+          border: Border.all(color: const Color(0xFFFFD978), width: 1.4),
+          boxShadow: [BoxShadow(color: const Color(0xFFFFC857).withValues(alpha: .16), blurRadius: 13)],
+        );
+      case 'chat_plasma_pulse':
+        return BoxDecoration(
+          gradient: const LinearGradient(colors: [Color(0xFF164D70), Color(0xFF342B72), Color(0xFF202A40)]),
+          borderRadius: BorderRadius.only(
+            topLeft: Radius.circular(mine ? 22 : 7), topRight: Radius.circular(mine ? 7 : 22),
+            bottomLeft: const Radius.circular(22), bottomRight: const Radius.circular(22)),
+          border: Border.all(color: const Color(0xFF63E7FF), width: 1.3),
+          boxShadow: [BoxShadow(color: const Color(0xFF55DFFF).withValues(alpha: .17), blurRadius: 15)],
+        );
+      case 'chat_nebula_trail':
+        return BoxDecoration(
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+            colors: [Color(0xFF543078), Color(0xFF29264F), Color(0xFF17233D)]),
+          borderRadius: BorderRadius.circular(23),
+          border: Border.all(color: const Color(0xFFC58AFF), width: 1.25),
+          boxShadow: [BoxShadow(color: const Color(0xFFAA75FF).withValues(alpha: .2), blurRadius: 17)],
+        );
+      case 'chat_royal_aura':
+        return BoxDecoration(
+          gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+            colors: [Color(0xFF63334F), Color(0xFF382746), Color(0xFF211F36)]),
+          borderRadius: BorderRadius.only(
+            topLeft: const Radius.circular(19), topRight: const Radius.circular(19),
+            bottomLeft: Radius.circular(mine ? 19 : 6), bottomRight: Radius.circular(mine ? 6 : 19)),
+          border: Border.all(color: const Color(0xFFFFD166), width: 1.5),
+          boxShadow: [BoxShadow(color: const Color(0xFFFFB84D).withValues(alpha: .16), blurRadius: 16)],
+        );
+      default:
+        return fallback;
+    }
+  }
+
+  Widget _eventTile(Map<String, dynamic> m) {
+    final payload = Map<String, dynamic>.from(m['event_payload'] as Map? ?? const {});
+    final type = m['event_type']?.toString() ?? '';
+    final itemKey = payload['item_key']?.toString();
+    final slot = payload['slot']?.toString();
+    final entranceKey = payload['entrance_effect_key']?.toString();
+    final previewKey = itemKey ?? entranceKey;
+    final previewSlot = slot ?? (entranceKey == null ? null : 'entrance_effect');
+    final title = switch (type) {
+      'cosmetic_equipped' => 'ظاهر جدید فعال شد',
+      'cosmetic_unequipped' => 'تغییر در ظاهر بازیکن',
+      'clan_match_opened' => 'اتاق نبرد کلنی ایجاد شد',
+      'clan_match_player_joined' => 'عضو جدید به ترکیب نبرد پیوست',
+      'clan_match_started' => 'نبرد کلنی آغاز شد',
+      'clan_match_completed' => 'نبرد کلنی به پایان رسید',
+      'clan_match_cancelled' => 'نبرد کلنی لغو شد',
+      _ => 'رویداد کلن',
+    };
+    final isMatch = type.startsWith('clan_match_');
+    final matchId = payload['match_id']?.toString();
+    final canOpenMatch = isMatch && matchId != null &&
+      (type == 'clan_match_opened' || type == 'clan_match_player_joined' || type == 'clan_match_started');
+    final accent = type == 'clan_match_cancelled'
+      ? const Color(0xFFFF7777)
+      : isMatch ? const Color(0xFFFFD166) : const Color(0xFFB69AFF);
+    return Center(
+      child: Container(
+        width: double.infinity,
+        margin: const EdgeInsets.symmetric(vertical: 9, horizontal: 5),
+        padding: const EdgeInsets.all(13),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+            colors: [Color(0xFF292442), Color(0xFF182238)]),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: accent.withValues(alpha: .42)),
+          boxShadow: [BoxShadow(color: accent.withValues(alpha: .08), blurRadius: 16)],
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Container(width: 31, height: 31,
+              decoration: BoxDecoration(color: accent.withValues(alpha: .14), borderRadius: BorderRadius.circular(10)),
+              child: Icon(isMatch ? Icons.sports_esports_rounded : Icons.auto_awesome_rounded, color: accent, size: 18)),
+            const SizedBox(width: 9),
+            Expanded(child: Text(title, style: TextStyle(color: accent, fontSize: 11, fontWeight: FontWeight.w900))),
+            Text(_time(m['created_at']), style: const TextStyle(color: AppTheme.textMuted, fontSize: 9)),
+          ]),
+          const SizedBox(height: 9),
+          Text(m['body']?.toString() ?? '', style: const TextStyle(color: Colors.white, fontSize: 11, height: 1.8)),
+          if (previewKey != null && previewSlot != null) ...[
+            const SizedBox(height: 9),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              decoration: BoxDecoration(color: Colors.black.withValues(alpha: .13), borderRadius: BorderRadius.circular(13)),
+              child: CosmeticShowcase(itemKey: previewKey, slot: previewSlot,
+                height: previewSlot == 'profile_frame' ? 100 : 92),
+            ),
+            if (payload['item_title'] != null || payload['entrance_effect_title'] != null)
+              Center(child: Text(
+                (payload['item_title'] ?? payload['entrance_effect_title']).toString(),
+                style: const TextStyle(color: Color(0xFFE6D9FF), fontSize: 10, fontWeight: FontWeight.w800))),
+          ],
+          if (isMatch && payload['room_code'] != null) ...[
+            const SizedBox(height: 8),
+            Row(children: [
+              const Icon(Icons.meeting_room_rounded, color: Color(0xFFFFD166), size: 15),
+              const SizedBox(width: 6),
+              Text('کد اتاق: \${payload['room_code']}', style: const TextStyle(color: Color(0xFFFFD166), fontSize: 10, fontWeight: FontWeight.w900)),
+            ]),
+          ],
+          if (canOpenMatch) ...[
+            const SizedBox(height: 10),
+            SizedBox(width: double.infinity, height: 36,
+              child: OutlinedButton.icon(
+                onPressed: () => context.push('/match/\$matchId'),
+                icon: const Icon(Icons.login_rounded, size: 15),
+                label: const Text('ورود به اتاق نبرد', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: accent, side: BorderSide(color: accent.withValues(alpha: .6)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+                ),
+              )),
+          ],
+        ]),
+      ),
     );
   }
 
