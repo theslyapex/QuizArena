@@ -371,7 +371,6 @@ class _GameItemShopScreenState extends State<GameItemShopScreen> {
     final price = (item['price'] as num?)?.toInt() ?? 0;
     final owned = (item['owned_quantity'] as num?)?.toInt() ?? 0;
     final currency = item['currency'] == 'gems' ? 'الماس' : 'سکه';
-    final canAfford = item['currency'] == 'gems' ? _gems >= price : _coins >= price;
     final key = item['item_key'].toString();
     final buying = _buying.contains(key);
     return Container(
