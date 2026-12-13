@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -114,11 +115,89 @@ class _HomeScreenState extends State<HomeScreen> {
     }).join();
   }
 
+  Future<void> _confirmExit() async {
+    if (!mounted) return;
+    final shouldExit = await showDialog<bool>(
+      context: context,
+      barrierDismissible: true,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: const Color(0xFF171E32),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(26),
+          side: BorderSide(color: const Color(0xFFFFC857).withValues(alpha: .38)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 24, 22, 18),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: const LinearGradient(
+                  colors: [Color(0xFFFFD978), Color(0xFFB87924)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                boxShadow: [BoxShadow(color: const Color(0xFFFFC857).withValues(alpha: .2), blurRadius: 24)],
+              ),
+              child: const Icon(Icons.exit_to_app_rounded, color: Color(0xFF241A35), size: 34),
+            ),
+            const SizedBox(height: 17),
+            const Text('قصد خروج از بازی را داری؟',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 9),
+            const Text('مطمئنی می‌خواهی از کوییز آرنا خارج شوی؟',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Color(0xFFB9C2D5), fontSize: 12, height: 1.8)),
+            const SizedBox(height: 22),
+            Row(children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                    foregroundColor: const Color(0xFFD8DEEA),
+                    side: BorderSide(color: Colors.white.withValues(alpha: .16)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                  ),
+                  child: const Text('نه، ادامه می‌دهم', style: TextStyle(fontWeight: FontWeight.w800)),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FilledButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(true),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                    backgroundColor: const Color(0xFFFFC857),
+                    foregroundColor: const Color(0xFF241A35),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                  ),
+                  child: const Text('آره، خارج می‌شوم', style: TextStyle(fontWeight: FontWeight.w900)),
+                ),
+              ),
+            ]),
+          ]),
+        ),
+      ),
+    );
+    if (shouldExit == true && mounted) {
+      await SystemNavigator.pop();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final profile = _profile;
     final wallet = _wallet;
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) _confirmExit();
+      },
+      child: Scaffold(
       appBar: AppBar(
         toolbarHeight: 76,
         titleSpacing: 20,
@@ -910,6 +989,7 @@ class _ModeTile extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }
