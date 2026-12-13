@@ -391,6 +391,9 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
     final challenges = _rows(_hub['challenges']);
     return RefreshIndicator(onRefresh: _load, child: ListView(padding: const EdgeInsets.all(16), children: [
       _clanHero(clan),
+      const SizedBox(height: 12),
+      _actionCard('گفت‌وگوی اختصاصی کلن', 'با اعضا صحبت کن، هماهنگ شو و پیام‌ها را زنده دریافت کن.', Icons.forum_rounded,
+        () => context.push('/clan-chat/${clan['id']}?name=${Uri.encodeComponent(clan['name']?.toString() ?? 'کلن')}&tag=${Uri.encodeComponent(clan['tag']?.toString() ?? '')}')),
       const SizedBox(height: 14),
       _clanBadgeSection(),
       const SizedBox(height: 12),
