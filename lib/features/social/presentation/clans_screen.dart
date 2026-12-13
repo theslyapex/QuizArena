@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../store/presentation/cosmetic_showcase.dart';
 import '../../store/presentation/premium_profile_frame.dart';
+import '../../store/presentation/shams_badge.dart';
 
 class ClansScreen extends StatefulWidget {
   const ClansScreen({super.key});
@@ -26,6 +27,7 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
   int _totalClanBadges = 0;
   Map<String, dynamic> _clanStore = {};
   final Map<String, Map<String, dynamic>> _publicClanLooks = {};
+  final Map<String, bool> _memberShams = {};
   final _search = TextEditingController();
   bool _loading = true;
   bool _searching = false;
@@ -71,6 +73,15 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
       try { hall = await _db.rpc('get_clan_hall_of_fame'); } catch (_) {}
       final hubMap = value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};
       final clanIds = <String>{};
+      final members = _rows(hubMap['members']);
+      final memberIds = members.map((m) => m['user_id']?.toString() ?? '').where((id) => id.isNotEmpty).toSet().toList();
+      final memberShams = await Future.wait(memberIds.map((id) async {
+        try {
+          final cosmetics = await _db.rpc('get_public_player_cosmetics', params: {'p_user_id': id});
+          return MapEntry(id, (cosmetics as Map)['shams_badge_key']?.toString() == 'badge_shams');
+        } catch (_) { return MapEntry<String, bool>(id, false); }
+      }));
+      _memberShams..clear()..addEntries(memberShams);
       final myClanId = (hubMap['my_clan'] as Map?)?['id']?.toString();
       if (myClanId != null) clanIds.add(myClanId);
       for (final row in _rows(hubMap['leaderboard'])) { if (row['clan_id'] != null) clanIds.add(row['clan_id'].toString()); }
@@ -854,7 +865,7 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
                 ),
         ),
       ),
-      title: Text(displayName,style:const TextStyle(fontWeight:FontWeight.w700,fontSize:13)),
+      title: ShamsName(name:displayName,equipped:_memberShams[m['user_id']?.toString()] == true,style:const TextStyle(fontWeight:FontWeight.w700,fontSize:13)),
       subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('@${m['username']??''}  •  سطح ${_fa(m['level'])}',style:const TextStyle(color:AppTheme.textMuted,fontSize:10)),
         if (_clanBadges.any((b) => b['unlocked'] == true)) ...[
