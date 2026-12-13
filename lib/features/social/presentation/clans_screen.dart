@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../store/presentation/cosmetic_showcase.dart';
 
 class ClansScreen extends StatefulWidget {
   const ClansScreen({super.key});
@@ -672,17 +673,33 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
       decoration: BoxDecoration(color: Colors.white.withValues(alpha: .035),
         borderRadius: BorderRadius.circular(14), border: Border.all(color: color.withValues(alpha: .23))),
       child: Row(children: [
-        Container(width: 40,height: 40,decoration: BoxDecoration(
-          color: color.withValues(alpha: .13), borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: color.withValues(alpha: .35))),
-          child: Icon(_storeItemIcon(item['slot']?.toString()), color: color, size: 21)),
-        const SizedBox(width: 10),
+        InkWell(
+          borderRadius: BorderRadius.circular(13),
+          onTap: () => showCosmeticShowcase(context,
+            itemKey: item['item_key'].toString(),
+            slot: item['slot'].toString(),
+            title: item['title']?.toString() ?? 'پیش‌نمایش ظاهر کلن'),
+          child: SizedBox(
+            width: 104,
+            child: CosmeticShowcase(
+              itemKey: item['item_key'].toString(),
+              slot: item['slot'].toString(),
+              height: 82,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(item['title']?.toString() ?? '', style: TextStyle(color: color, fontWeight: FontWeight.w900, fontSize: 11)),
           const SizedBox(height: 2),
           Text('$slotLabel • ${item['description'] ?? ''}',
             maxLines: 2, overflow: TextOverflow.ellipsis,
             style: const TextStyle(color: AppTheme.textMuted, fontSize: 8, height: 1.4)),
+          const SizedBox(height: 4),
+          InkWell(onTap: () => showCosmeticShowcase(context,
+            itemKey: item['item_key'].toString(), slot: item['slot'].toString(),
+            title: item['title']?.toString() ?? 'پیش‌نمایش ظاهر کلن'),
+            child: const Text('مشاهده پیش‌نمایش', style: TextStyle(color: Color(0xFF8FDFFF), fontSize: 8, fontWeight: FontWeight.w800))),
           const SizedBox(height: 4),
           Text(owned ? (equipped ? 'فعال روی کلن' : 'در مالکیت کلن') : '${_fa(item['price_points'])} امتیاز خزانه',
             style: TextStyle(color: owned ? const Color(0xFF8FD3A8) : const Color(0xFFFFD166), fontSize: 9, fontWeight: FontWeight.w800)),
