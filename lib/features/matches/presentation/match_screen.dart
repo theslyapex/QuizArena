@@ -401,6 +401,8 @@ class _MatchScreenState extends State<MatchScreen> {
   Map<String, Map<String, dynamic>> _teamClanLooks = {};
   String _teamClanLookSignature = '';
   bool _rewardLoaded = false;
+  Map<String, dynamic>? _powerupSummary;
+  bool _powerupSummaryLoaded = false;
   String _framesRosterSignature = '';
   Duration _serverOffset = Duration.zero;
   DateTime? _lastPresencePing;
@@ -517,6 +519,17 @@ class _MatchScreenState extends State<MatchScreen> {
           // Keep retrying on the next refresh if the reward summary is temporarily unavailable.
         }
       }
+      Map<String, dynamic>? powerupSummary;
+      if (matchStatus == 'completed' && value['mode'] == 'duel' && !_powerupSummaryLoaded) {
+        try {
+          final summaryResult = await _client.rpc('get_my_match_powerup_summary',
+              params: {'p_match_id': widget.matchId});
+          powerupSummary = Map<String, dynamic>.from(summaryResult as Map);
+          _powerupSummaryLoaded = true;
+        } catch (_) {
+          // Retry on a later refresh if the personal usage summary is unavailable.
+        }
+      }
       final now = DateTime.now();
       if ((matchStatus == 'countdown' || matchStatus == 'in_progress') &&
           (_lastPresencePing == null ||
@@ -539,6 +552,7 @@ class _MatchScreenState extends State<MatchScreen> {
         _teamMatchOverview = teamOverview;
         if (updatedClanLooks != null) _teamClanLooks = updatedClanLooks;
         if (reward != null) _matchReward = reward;
+        if (powerupSummary != null) _powerupSummary = powerupSummary;
         _loading = false;
         _error = null;
       });
@@ -1481,6 +1495,10 @@ class _MatchScreenState extends State<MatchScreen> {
           formatNumber: _fa,
         ),
       ],
+      if (_isDuel && _powerupSummary != null) ...[
+        const SizedBox(height: 13),
+        _buildPowerupUsageSummary(_powerupSummary!),
+      ],
       const SizedBox(height: 22),
       Row(children: [
         const Icon(Icons.military_tech_rounded, color: AppTheme.accent, size: 21),
@@ -1514,6 +1532,68 @@ class _MatchScreenState extends State<MatchScreen> {
       const SizedBox(height: 10),
       for (final result in results) _resultCard(result),
     ]);
+  }
+
+  Widget _buildPowerupUsageSummary(Map<String, dynamic> summary) {
+    final total = (summary['total_uses'] as num?)?.toInt() ?? 0;
+    final items = List<Map<String, dynamic>>.from(summary['items'] ?? const []);
+    String titleFor(String key) => switch (key) {
+      'remove_two_options' => 'حذف دو گزینه اشتباه',
+      'question_hint' => 'راهنمایی',
+      'skip_question' => 'عبور از سؤال',
+      _ => 'ابزار کمکی',
+    };
+    IconData iconFor(String key) => switch (key) {
+      'remove_two_options' => Icons.filter_2_rounded,
+      'question_hint' => Icons.lightbulb_rounded,
+      'skip_question' => Icons.skip_next_rounded,
+      _ => Icons.bolt_rounded,
+    };
+    return Container(
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFF8F7BFF).withValues(alpha: .35)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.inventory_2_rounded, color: AppTheme.accent, size: 19),
+          const SizedBox(width: 8),
+          const Expanded(child: Text('گزارش ابزارهای مصرف‌شده', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13))),
+          Text('${_fa(total)} مورد', style: const TextStyle(color: AppTheme.accent, fontWeight: FontWeight.w900, fontSize: 11)),
+        ]),
+        const SizedBox(height: 10),
+        if (items.isEmpty)
+          const Text('در این مسابقه از ابزار کمکی استفاده نکردی.', style: TextStyle(color: AppTheme.textMuted, fontSize: 11))
+        else
+          for (final item in items) ...[
+            Builder(builder: (context) {
+              final key = item['item_key']?.toString() ?? '';
+              final positions = List<dynamic>.from(item['question_positions'] ?? const []);
+              final count = (item['usage_count'] as num?)?.toInt() ?? positions.length;
+              return Padding(
+                padding: const EdgeInsets.only(top: 7),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Icon(iconFor(key), color: AppTheme.accent, size: 17),
+                  const SizedBox(width: 8),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(titleFor(key), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11)),
+                    const SizedBox(height: 3),
+                    Text(
+                      positions.isEmpty ? 'تعداد استفاده: ${_fa(count)}' : 'سؤال‌های ${positions.map(_fa).join('، ')}',
+                      style: const TextStyle(color: AppTheme.textMuted, fontSize: 10),
+                    ),
+                  ])),
+                  Text('× ${_fa(count)}', style: const TextStyle(color: AppTheme.accent, fontWeight: FontWeight.w900)),
+                ]),
+              );
+            }),
+          ],
+        const SizedBox(height: 7),
+        const Text('این گزارش فقط مصرف ابزارهای حساب خودت را نشان می‌دهد.', style: TextStyle(color: AppTheme.textMuted, fontSize: 9)),
+      ]),
+    );
   }
 
   Widget _rankingCard(Map<String, dynamic> player) {
