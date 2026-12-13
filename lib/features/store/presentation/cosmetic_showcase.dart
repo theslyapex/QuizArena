@@ -6,6 +6,8 @@ const _ink = Color(0xFF101629);
 List<Color> cosmeticColorsFor(String key) => _lookColors(key);
 
 List<Color> _lookColors(String key) {
+  if (key.contains('golden')) return const [Color(0xFFFFE08A), Color(0xFFB87924), Color(0xFF553A26)];
+  if (key.contains('plasma')) return const [Color(0xFF55E7FF), Color(0xFF5969F5), Color(0xFFFF72D2)];
   if (key.contains('obsidian') || key.contains('crimson')) {
     return const [Color(0xFFFFD36B), Color(0xFFB66A36), Color(0xFF272536)];
   }
