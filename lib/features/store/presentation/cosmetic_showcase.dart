@@ -4,6 +4,7 @@ import 'premium_profile_frame.dart';
 import 'shams_badge.dart';
 
 List<Color> cosmeticColorsFor(String key) {
+  if (key.contains('shams')) return const [Color(0xFF5AF5FF), Color(0xFF9B5BFF), Color(0xFFFF70D5)];
   if (key.contains('golden')) return const [Color(0xFFFFE08A), Color(0xFFB87924), Color(0xFF553A26)];
   if (key.contains('plasma')) return const [Color(0xFF55E7FF), Color(0xFF5969F5), Color(0xFFFF72D2)];
   if (key.contains('obsidian') || key.contains('crimson')) return const [Color(0xFFFFD36B), Color(0xFFB66A36), Color(0xFF272536)];
@@ -60,6 +61,7 @@ String _lookDescription(String slot) {
   if (slot == 'profile_frame') return 'این قاب با ساختار فلزی، قطعات تزئینی و فرم اختصاصی خودش روی تصویر واقعی پروفایل قرار می‌گیرد.';
   if (slot == 'chat_effect') return 'شکل حباب، لبه‌ها، تزئینات و حرکت نور این پیام با سایر جلوه‌های چت متفاوت است.';
   if (slot == 'entrance_effect' || slot == 'entrance') return 'این پیش‌نمایش، توالی ورود بازیکن به لابی را به‌شکل انیمیشن زنده نمایش می‌دهد.';
+  if (slot == 'name_badge') return 'گوی نورانی شمس با هاله‌های نئونی و تپش پیوسته، کنار نام بازیکن در پروفایل، مسابقه، کلن، چت و اعلان‌ها نمایش داده می‌شود.';
   if (slot == 'banner') return 'بنر اختصاصی کلن در سربرگ و کارت‌های معرفی کلن نمایش داده می‌شود.';
   if (slot == 'flag') return 'پرچم اختصاصی کلن در نشان و کارت‌های معرفی آن دیده می‌شود.';
   return 'پیش‌نمایش ظاهر انتخاب‌شده.';
