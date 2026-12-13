@@ -661,6 +661,17 @@ class _MatchScreenState extends State<MatchScreen> {
     );
   }
 
+  String? _clanIdForPlayer(Object? userId) {
+    final raw = _teamMatchOverview?['teams'];
+    if (raw is! List) return null;
+    for (final item in raw) {
+      if (item is Map && item['user_id']?.toString() == userId?.toString()) {
+        return item['clan_id']?.toString();
+      }
+    }
+    return null;
+  }
+
   String? _clanLabelForPlayer(Object? userId) {
     final raw = _teamMatchOverview?['teams'];
     if (raw is! List) return null;
@@ -705,6 +716,7 @@ class _MatchScreenState extends State<MatchScreen> {
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 10)),
         Text('${_fa(count)} بازیکن', style: const TextStyle(color: AppTheme.textMuted, fontSize: 8)),
+        if (look?['entrance_key'] == 'entrance_united') const Padding(padding:EdgeInsets.only(top:3),child:Text('ورود متحد',style:TextStyle(color:Color(0xFFFFD166),fontSize:8,fontWeight:FontWeight.w900))),
       ]),
     );
   }
@@ -796,13 +808,25 @@ class _MatchScreenState extends State<MatchScreen> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    PremiumProfileFrame(
-                      frameKey: _playerFrames[player['user_id']?.toString()],
-                      size: columns == 4 ? 36 : 44,
-                      child: CircleAvatar(
-                        radius: columns == 4 ? 17 : 21,
-                        backgroundColor: AppTheme.primary.withValues(alpha: .3),
-                        child: Text(_initial(player['display_name'])),
+                    Container(
+                      padding: EdgeInsets.all(_teamClanLooks[_clanIdForPlayer(player['user_id'])]?['member_frame_key'] == null ? 0 : 2),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: _teamClanLooks[_clanIdForPlayer(player['user_id'])]?['member_frame_key'] == null
+                            ? null
+                            : Border.all(
+                                color: _teamClanLooks[_clanIdForPlayer(player['user_id'])]?['member_frame_key'] == 'frame_clan_sovereign'
+                                    ? const Color(0xFFFFD166) : const Color(0xFFB69AFF),
+                                width: 2),
+                      ),
+                      child: PremiumProfileFrame(
+                        frameKey: _playerFrames[player['user_id']?.toString()],
+                        size: columns == 4 ? 36 : 44,
+                        child: CircleAvatar(
+                          radius: columns == 4 ? 17 : 21,
+                          backgroundColor: AppTheme.primary.withValues(alpha: .3),
+                          child: Text(_initial(player['display_name'])),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 6),
