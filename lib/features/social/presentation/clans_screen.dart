@@ -331,6 +331,22 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
   }
 
   Map<String, dynamic>? get _myClan => _hub['my_clan'] is Map ? Map<String, dynamic>.from(_hub['my_clan']) : null;
+
+  String? get _equippedClanMemberFrameKey {
+    final loadout = _clanStore['loadout'];
+    final fromLoadout = loadout is Map ? loadout['member_frame_key']?.toString() : null;
+    if (fromLoadout != null && fromLoadout.isNotEmpty) return fromLoadout;
+    final clanId = _myClan?['id']?.toString();
+    final fromPublicLook = _publicClanLooks[clanId]?['member_frame_key']?.toString();
+    if (fromPublicLook != null && fromPublicLook.isNotEmpty) return fromPublicLook;
+    for (final item in _rows(_clanStore['items'])) {
+      if (item['slot'] == 'member_frame' && item['equipped'] == true) {
+        return item['item_key']?.toString();
+      }
+    }
+    return null;
+  }
+
   bool get _canManage => ['leader', 'officer', 'owner'].contains(_myClan?['role']);
 
   @override
@@ -809,21 +825,31 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
             ? avatarPath
             : _db.storage.from('avatars').getPublicUrl(avatarPath);
     final displayName = (m['display_name'] ?? m['username'] ?? 'بازیکن').toString();
-    final frameKey = (_clanStore['loadout'] as Map?)?['member_frame_key']?.toString();
+    final frameKey = _equippedClanMemberFrameKey;
     return Card(
     margin: const EdgeInsets.only(bottom: 7),
     child: ListTile(
       leading: PremiumProfileFrame(
+        key: ValueKey('clan-member-frame-${frameKey}-${m['user_id']}'),
         frameKey: frameKey,
-        size: 52,
-        child: avatarUrl == null
-            ? CircleAvatar(backgroundColor: AppTheme.primary.withValues(alpha: .2),
-                child: Text(displayName.isEmpty ? '؟' : displayName.substring(0, 1).toUpperCase()))
-            : Image.network(avatarUrl, fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => CircleAvatar(
-                  backgroundColor: AppTheme.primary.withValues(alpha: .2),
-                  child: Text(displayName.isEmpty ? '؟' : displayName.characters.first.toUpperCase()),
-                )),
+        size: 58,
+        child: Container(
+          color: AppTheme.primary.withValues(alpha: .18),
+          alignment: Alignment.center,
+          child: avatarUrl == null
+              ? Text(displayName.isEmpty ? '؟' : displayName.substring(0, 1).toUpperCase(),
+                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17))
+              : Image.network(
+                  avatarUrl,
+                  width: 46,
+                  height: 46,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Text(
+                    displayName.isEmpty ? '؟' : displayName.substring(0, 1).toUpperCase(),
+                    style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17),
+                  ),
+                ),
+        ),
       ),
       title: Text(displayName,style:const TextStyle(fontWeight:FontWeight.w700,fontSize:13)),
       subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
