@@ -11,6 +11,7 @@ import '../features/profile/presentation/public_player_profile_screen.dart';
 import '../features/social/presentation/social_screen.dart';
 import '../features/social/presentation/clans_screen.dart';
 import '../features/social/presentation/clan_chat_screen.dart';
+import '../features/social/presentation/clan_async_challenge_screen.dart';
 import '../features/social/presentation/clan_championship_screen.dart';
 import '../features/social/presentation/clan_hall_of_fame_screen.dart';
 import '../features/chat/presentation/chat_list_screen.dart';
@@ -93,6 +94,12 @@ class QuizArenaApp extends StatelessWidget {
           clanId: state.pathParameters['clanId']!,
           clanName: state.uri.queryParameters['name'] ?? 'گفت‌وگوی کلن',
           clanTag: state.uri.queryParameters['tag'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '/clan-async-challenge/:challengeId',
+        builder: (context, state) => ClanAsyncChallengeScreen(
+          challengeId: state.pathParameters['challengeId']!,
         ),
       ),
       GoRoute(
