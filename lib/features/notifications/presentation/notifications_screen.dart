@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../store/presentation/shams_badge.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -14,6 +15,7 @@ class NotificationsScreen extends StatefulWidget {
 class _NotificationsScreenState extends State<NotificationsScreen> {
   final SupabaseClient _client = Supabase.instance.client;
   List<Map<String, dynamic>> _items = [];
+  final Map<String, bool> _senderShams = {};
   bool _loading = true;
   String? _error;
   RealtimeChannel? _channel;
@@ -59,9 +61,21 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           .select('id, notification_type, title_fa, body_fa, payload, is_read, created_at')
           .order('created_at', ascending: false)
           .limit(100);
+      final parsed = List<Map<String, dynamic>>.from(rows);
+      final senderIds = parsed.map((item) {
+        final payload = item['payload'];
+        return payload is Map ? (payload['sender_user_id'] ?? payload['from_user_id'])?.toString() ?? '' : '';
+      }).where((id) => id.isNotEmpty).toSet().toList();
+      final shams = await Future.wait(senderIds.map((id) async {
+        try {
+          final cosmetics = await _client.rpc('get_public_player_cosmetics', params: {'p_user_id': id});
+          return MapEntry(id, (cosmetics as Map)['shams_badge_key']?.toString() == 'badge_shams');
+        } catch (_) { return MapEntry<String, bool>(id, false); }
+      }));
       if (!mounted) return;
       setState(() {
-        _items = List<Map<String, dynamic>>.from(rows);
+        _senderShams..clear()..addEntries(shams);
+        _items = parsed;
         _loading = false;
       });
     } catch (_) {
@@ -200,11 +214,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                   color: AppTheme.accent,
                                 ),
                               ),
-                              title: Text(
-                                item['title_fa']?.toString() ?? 'اعلان جدید',
-                                style: TextStyle(
-                                  fontWeight: read ? FontWeight.normal : FontWeight.bold,
-                                ),
+                              title: ShamsName(
+                                name: item['title_fa']?.toString() ?? 'اعلان جدید',
+                                equipped: _senderShams[((item['payload'] is Map ? (item['payload'] as Map)['sender_user_id'] ?? (item['payload'] as Map)['from_user_id'] : null)?.toString())] == true,
+                                style: TextStyle(fontWeight: read ? FontWeight.normal : FontWeight.bold),
                               ),
                               subtitle: Text(
                                 item['body_fa']?.toString() ?? '',
