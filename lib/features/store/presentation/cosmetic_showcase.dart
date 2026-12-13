@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'premium_profile_frame.dart';
+import 'shams_badge.dart';
 
 List<Color> cosmeticColorsFor(String key) {
   if (key.contains('golden')) return const [Color(0xFFFFE08A), Color(0xFFB87924), Color(0xFF553A26)];
@@ -88,7 +89,7 @@ class _CosmeticShowcaseState extends State<CosmeticShowcase> with SingleTickerPr
   @override
   void initState() {
     super.initState();
-    if (widget.slot == 'entrance_effect' || widget.slot == 'entrance' || widget.slot == 'chat_effect') {
+    if (widget.slot == 'entrance_effect' || widget.slot == 'entrance' || widget.slot == 'chat_effect' || widget.slot == 'name_badge') {
       _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 3200))..repeat();
     }
   }
@@ -108,7 +109,17 @@ class _CosmeticShowcaseState extends State<CosmeticShowcase> with SingleTickerPr
     if (slot == 'entrance_effect' || slot == 'entrance') return _entrance(key);
     if (slot == 'banner') return _banner(key);
     if (slot == 'flag') return _flag(key);
+    if (slot == 'name_badge') return _shams();
     return _banner(key);
+  }
+
+  Widget _shams() {
+    final size = widget.expanded ? 54.0 : 30.0;
+    return SizedBox(height: widget.height, child: Center(child: Row(mainAxisSize: MainAxisSize.min, children: [
+      ShamsBadge(size: size),
+      const SizedBox(width: 8),
+      const Text('شمس', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17, shadows: [Shadow(color: Color(0xFF52EFFF), blurRadius: 12)])),
+    ])));
   }
 
   Widget _frame(String key) {
