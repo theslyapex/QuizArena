@@ -184,7 +184,7 @@ class _HomeScreenState extends State<HomeScreen> {
               Row(children: [
                 Expanded(child: _GameModeCard(icon: Icons.hourglass_bottom_rounded, title: 'چالش هم‌زمان‌نشده', subtitle: 'هر زمان که خواستی', color: const Color(0xFFFFA64D), onTap: () => context.push('/async-challenges'))),
                 const SizedBox(width: 11),
-                Expanded(child: _GameModeCard(icon: Icons.auto_awesome_rounded, title: 'تمرین آزاد', subtitle: 'بدون ریسک رتبه', color: const Color(0xFF63C9F2), onTap: () => context.push('/free-practice'))),
+                Expanded(child: _GameModeCard(icon: Icons.menu_book_rounded, title: 'تمرین آزاد', subtitle: 'بدون ریسک رتبه', color: const Color(0xFF63C9F2), onTap: () => context.push('/free-practice'))),
               ]),
               const SizedBox(height: 11),
               Row(children: [
