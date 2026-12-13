@@ -424,11 +424,13 @@ class _GameModeCard extends StatelessWidget {
           gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
             colors: [color.withValues(alpha: .10), AppTheme.surface]),
         ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
           Container(width: 42, height: 42, decoration: BoxDecoration(
             color: color.withValues(alpha: .15), borderRadius: BorderRadius.circular(14)),
             child: Icon(icon, color: color, size: 24)),
-          const Spacer(),
           const SizedBox(height: 12),
           Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
