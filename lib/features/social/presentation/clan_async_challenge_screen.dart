@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../store/presentation/shams_badge.dart';
 
 class ClanAsyncChallengeScreen extends StatefulWidget {
   const ClanAsyncChallengeScreen({super.key, required this.challengeId});
@@ -16,6 +17,7 @@ class _ClanAsyncChallengeScreenState extends State<ClanAsyncChallengeScreen> {
   Map<String, dynamic>? _state;
   bool _loading = true, _busy = false;
   String? _error;
+  final Map<String, bool> _participantShams = {};
 
   @override
   void initState() {
@@ -31,8 +33,15 @@ class _ClanAsyncChallengeScreenState extends State<ClanAsyncChallengeScreen> {
     try {
       final result = await _db.rpc('get_clan_async_challenge_state',
           params: {'p_challenge_id': widget.challengeId});
+      final state = Map<String, dynamic>.from(result as Map);
+      final participantIds = (state['participants'] as List? ?? const []).whereType<Map>().map((p) => p['user_id']?.toString() ?? '').where((id) => id.isNotEmpty).toSet();
+      final shams = await Future.wait(participantIds.map((id) async {
+        try { final cosmetics = await _db.rpc('get_public_player_cosmetics', params: {'p_user_id': id}); return MapEntry(id, (cosmetics as Map)['shams_badge_key']?.toString() == 'badge_shams'); }
+        catch (_) { return MapEntry<String, bool>(id, false); }
+      }));
       if (mounted) setState(() {
-        _state = Map<String, dynamic>.from(result as Map);
+        _participantShams..clear()..addEntries(shams);
+        _state = state;
         _loading = false; _error = null;
       });
     } on PostgrestException catch (e) {
@@ -196,7 +205,7 @@ class _ClanAsyncChallengeScreenState extends State<ClanAsyncChallengeScreen> {
           Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Row(children: [
             SizedBox(width: 25, child: Text(_fa(i + 1),
               style: const TextStyle(color: AppTheme.accent, fontWeight: FontWeight.w900))),
-            Expanded(child: Text(rows[i]['display_name']?.toString() ?? 'بازیکن',
+            Expanded(child: ShamsName(name:rows[i]['display_name']?.toString() ?? 'بازیکن',equipped:_participantShams[rows[i]['user_id']?.toString()] == true,
               maxLines: 1, overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12))),
             Text(rows[i]['status'] == 'completed' ? _fa(rows[i]['score']) + ' امتیاز'
