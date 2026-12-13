@@ -55,7 +55,7 @@ class _NotificationOverlayHostState extends State<NotificationOverlayHost> {
     var avatar = payload['sender_avatar_path']?.toString();
     var senderName = payload['sender_name']?.toString();
     var senderShams = payload['sender_shams_badge'] == true;
-    if ((avatar == null || avatar.isEmpty) && senderId != null) {
+    if (((avatar == null || avatar.isEmpty) || (senderName == null || senderName.isEmpty)) && senderId != null) {
       try {
         final row = await _db.from('profiles').select('avatar_path,display_name').eq('user_id', senderId).maybeSingle();
         avatar = row?['avatar_path']?.toString();
