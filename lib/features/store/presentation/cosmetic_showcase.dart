@@ -2,8 +2,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'premium_profile_frame.dart';
 
-const _ink = Color(0xFF101629);
-
 List<Color> cosmeticColorsFor(String key) {
   if (key.contains('golden')) return const [Color(0xFFFFE08A), Color(0xFFB87924), Color(0xFF553A26)];
   if (key.contains('plasma')) return const [Color(0xFF55E7FF), Color(0xFF5969F5), Color(0xFFFF72D2)];
@@ -176,7 +174,7 @@ class _CosmeticShowcaseState extends State<CosmeticShowcase> with SingleTickerPr
                   if (widget.expanded) ...[
                     const SizedBox(height: 5),
                     Text(golden ? 'با شکوه و مُهر طلایی' : plasma ? 'با رگه‌های انرژی و نور' : nebula ? 'با ذرات و مدارهای ستاره‌ای' : 'با نشان و حاشیه سلطنتی',
-                      style: const TextStyle(color: Colors.white.withValues(alpha: .82), fontSize: 10)),
+                      style: const TextStyle(color: Color.fromRGBO(255, 255, 255, .82), fontSize: 10)),
                   ],
                 ]),
               ),
@@ -187,7 +185,7 @@ class _CosmeticShowcaseState extends State<CosmeticShowcase> with SingleTickerPr
     );
   }
 
-  Animation<double> get _controllerForChat => _controller ?? const AlwaysStoppedAnimation(0);
+  Animation<double> get _controllerForChat => _controller ?? const AlwaysStoppedAnimation<double>(0);
 
   Widget _entrance(String key) {
     final colors = cosmeticColorsFor(key);
@@ -196,7 +194,7 @@ class _CosmeticShowcaseState extends State<CosmeticShowcase> with SingleTickerPr
     final celestial = key.contains('celestial');
     final title = thunder ? 'ورود صاعقه‌ای' : rift ? 'دروازه بُعد' : celestial ? 'فرود آسمانی' : 'ورود امپراتور';
     final icon = thunder ? Icons.bolt_rounded : rift ? Icons.blur_on_rounded : celestial ? Icons.flight_takeoff_rounded : Icons.workspace_premium_rounded;
-    final controller = _controller ?? const AlwaysStoppedAnimation(0);
+    final Animation<double> controller = _controller ?? const AlwaysStoppedAnimation<double>(0);
     return SizedBox(
       height: widget.height,
       child: Center(
