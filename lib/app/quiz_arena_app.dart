@@ -17,6 +17,8 @@ import '../features/social/presentation/clan_hall_of_fame_screen.dart';
 import '../features/chat/presentation/chat_list_screen.dart';
 import '../features/chat/presentation/chat_screen.dart';
 import '../features/notifications/presentation/notifications_screen.dart';
+import '../features/notifications/presentation/notification_overlay_host.dart';
+import '../features/notifications/presentation/notification_settings_screen.dart';
 import '../features/matches/presentation/match_invitations_screen.dart';
 import '../features/matches/presentation/match_screen.dart';
 import '../features/matches/presentation/quick_matchmaking_screen.dart';
@@ -171,6 +173,10 @@ class QuizArenaApp extends StatelessWidget {
         builder: (context, state) => const NotificationsScreen(),
       ),
       GoRoute(
+        path: '/notification-settings',
+        builder: (context, state) => const NotificationSettingsScreen(),
+      ),
+      GoRoute(
         path: '/chats',
         builder: (context, state) => const ChatListScreen(),
       ),
@@ -198,7 +204,7 @@ class QuizArenaApp extends StatelessWidget {
       routerConfig: _router,
       builder: (context, child) => Directionality(
         textDirection: TextDirection.rtl,
-        child: child ?? const SizedBox.shrink(),
+        child: NotificationOverlayHost(child: child ?? const SizedBox.shrink()),
       ),
     );
   }
