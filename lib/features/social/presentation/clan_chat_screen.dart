@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../store/presentation/premium_profile_frame.dart';
 import '../../store/presentation/cosmetic_showcase.dart';
+import '../../store/presentation/shams_badge.dart';
 
 class ClanChatScreen extends StatefulWidget {
   const ClanChatScreen({super.key, required this.clanId, required this.clanName, required this.clanTag});
@@ -239,7 +240,7 @@ class _ClanChatScreenState extends State<ClanChatScreen> {
             padding:const EdgeInsets.fromLTRB(13,9,13,8),
             decoration:_bubbleDecoration(m['chat_effect_key']?.toString(),mine),
             child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              if(!mine)Text(name,style:const TextStyle(color:Color(0xFFFFD166),fontSize:10,fontWeight:FontWeight.w900)),
+              if(!mine)ShamsName(name:name,equipped:m['shams_badge_key']?.toString()=='badge_shams',style:const TextStyle(color:Color(0xFFFFD166),fontSize:10,fontWeight:FontWeight.w900)),
               if(m['reply_body']!=null)Container(width:double.infinity,margin:const EdgeInsets.symmetric(vertical:5),
                 padding:const EdgeInsets.all(7),decoration:BoxDecoration(color:Colors.black.withValues(alpha:.15),
                   borderRadius:BorderRadius.circular(8),border:const Border(right:BorderSide(color:Color(0xFFFFC857),width:2))),
