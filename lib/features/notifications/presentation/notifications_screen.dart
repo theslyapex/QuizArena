@@ -226,7 +226,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               ),
                               title: ShamsName(
                                 name: item['title_fa']?.toString() ?? 'اعلان جدید',
-                                equipped: item['notification_type'] == 'direct_message' && _senderShams[((item['payload'] is Map ? (item['payload'] as Map)['sender_user_id'] ?? (item['payload'] as Map)['from_user_id'] : null)?.toString())] == true,
+                                equipped: item['notification_type'] == 'direct_message' && _senderShams[titleSenderId] == true,
                                 style: TextStyle(fontWeight: read ? FontWeight.normal : FontWeight.bold),
                               ),
                               subtitle: Builder(builder: (context) {
