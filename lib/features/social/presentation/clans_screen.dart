@@ -610,13 +610,6 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
     _ => const Color(0xFF61C6F2),
   };
 
-  IconData _storeItemIcon(String? slot) => switch (slot) {
-    'banner' => Icons.flag_rounded,
-    'flag' => Icons.outlined_flag_rounded,
-    'member_frame' => Icons.account_circle_rounded,
-    'entrance' => Icons.auto_awesome_rounded,
-    _ => Icons.stars_rounded,
-  };
 
   Widget _clanStoreSection() {
     final items = _rows(_clanStore['items']);
