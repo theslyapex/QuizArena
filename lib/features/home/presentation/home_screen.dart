@@ -333,6 +333,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       ),
+      ),
     );
   }
 }
@@ -989,7 +990,6 @@ class _ModeTile extends StatelessWidget {
             ],
           ),
         ),
-      ),
       ),
     );
   }
