@@ -930,10 +930,14 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
   }
 
   Widget _leaderRow(int rank,Map<String,dynamic> c) => Card(margin:const EdgeInsets.only(bottom:8),child:ListTile(
+    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
     leading:Container(width:38,height:38,alignment:Alignment.center,decoration:BoxDecoration(color:rank==1?const Color(0xFFFFD166).withValues(alpha:.2):AppTheme.primary.withValues(alpha:.16),borderRadius:BorderRadius.circular(12)),child:Text(_fa(rank),style:TextStyle(color:rank==1?const Color(0xFFFFD166):AppTheme.accent,fontWeight:FontWeight.w900))),
     title:Row(children:[_publicClanEmblem(c['clan_id'],c['tag'],size:30),const SizedBox(width:7),Expanded(child:Text('${c['name']}  [${c['tag']}]',maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.bold,fontSize:13))),if (_publicClanLooks[c['clan_id']?.toString()]?['entrance_key'] != null) const Icon(Icons.auto_awesome_rounded,color:Color(0xFFFFD166),size:14)]),
-    subtitle:Text('${_fa(c['members'])} عضو  •  ${_fa(c['wins'])} برد از ${_fa(c['matches'])} مسابقه',style:const TextStyle(color:AppTheme.textMuted,fontSize:10)),
-    trailing:Column(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.end,children:[Text(_fa(c['points']),style:const TextStyle(color:Color(0xFFFFD166),fontWeight:FontWeight.w900,fontSize:17)),const Text('امتیاز هفتگی',style:TextStyle(color:AppTheme.textMuted,fontSize:9)),const SizedBox(height:4),_reputationBadge(c['clan_id'],compact:true)]),
+    subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
+      Text('${_fa(c['members'])} عضو  •  ${_fa(c['wins'])} برد از ${_fa(c['matches'])} مسابقه',style:const TextStyle(color:AppTheme.textMuted,fontSize:10)),
+      const SizedBox(height:3), _reputationBadge(c['clan_id'],compact:true),
+    ]),
+    trailing:Column(mainAxisSize:MainAxisSize.min,mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.end,children:[Text(_fa(c['points']),style:const TextStyle(color:Color(0xFFFFD166),fontWeight:FontWeight.w900,fontSize:17)),const Text('امتیاز هفتگی',style:TextStyle(color:AppTheme.textMuted,fontSize:9))]),
   ));
 
   Widget _hero(String title,String subtitle,IconData icon)=>Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(borderRadius:BorderRadius.circular(21),gradient:const LinearGradient(colors:[Color(0xFF49366F),Color(0xFF22243D)])),child:Row(children:[Icon(icon,color:const Color(0xFFFFD166),size:34),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(fontWeight:FontWeight.w900,fontSize:15)),const SizedBox(height:5),Text(subtitle,style:const TextStyle(color:AppTheme.textMuted,fontSize:11,height:1.5))]))]));
