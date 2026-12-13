@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/theme/app_theme.dart';
 import 'cosmetic_showcase.dart';
@@ -56,7 +57,110 @@ class _GameItemShopScreenState extends State<GameItemShopScreen> {
     }
   }
 
+  Future<bool> _showInsufficientBalance({
+    required String currency,
+    required int requiredAmount,
+    required int availableAmount,
+  }) async {
+    if (!mounted) return false;
+    final isGem = currency == 'gems';
+    final label = isGem ? 'الماس' : 'سکه';
+    final color = isGem ? const Color(0xFF68CFF4) : const Color(0xFFFFC857);
+    final goToStore = await showDialog<bool>(
+      context: context,
+      barrierDismissible: true,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: const Color(0xFF171E32),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(26),
+          side: BorderSide(color: color.withValues(alpha: .45)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(21),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Container(
+              width: 68, height: 68,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: color.withValues(alpha: .13),
+                border: Border.all(color: color.withValues(alpha: .42)),
+                boxShadow: [BoxShadow(color: color.withValues(alpha: .15), blurRadius: 22)],
+              ),
+              child: Icon(Icons.account_balance_wallet_rounded, color: color, size: 34),
+            ),
+            const SizedBox(height: 15),
+            const Text('موجودی شما کافی نیست', textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Colors.white)),
+            const SizedBox(height: 8),
+            Text('برای خرید این آیتم به ${_digits(requiredAmount)} $label نیاز داری.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Color(0xFFB9C2D5), fontSize: 12, height: 1.7)),
+            const SizedBox(height: 15),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: const Color(0xFF252D45),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.white.withValues(alpha: .07)),
+              ),
+              child: Row(children: [
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('موجودی فعلی', style: TextStyle(color: Color(0xFF9BA7BE), fontSize: 10)),
+                  const SizedBox(height: 4),
+                  Text('${_digits(availableAmount)} $label',
+                    style: TextStyle(color: color, fontWeight: FontWeight.w900, fontSize: 15)),
+                ])),
+                Container(width: 1, height: 34, color: Colors.white.withValues(alpha: .10)),
+                const SizedBox(width: 13),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('مبلغ موردنیاز', style: TextStyle(color: Color(0xFF9BA7BE), fontSize: 10)),
+                  const SizedBox(height: 4),
+                  Text('${_digits(requiredAmount)} $label',
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15)),
+                ])),
+              ]),
+            ),
+            const SizedBox(height: 17),
+            SizedBox(width: double.infinity, height: 47,
+              child: FilledButton.icon(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                icon: const Icon(Icons.storefront_rounded, size: 19),
+                label: const Text('رفتن به فروشگاه', style: TextStyle(fontWeight: FontWeight.w900)),
+                style: FilledButton.styleFrom(
+                  backgroundColor: color,
+                  foregroundColor: const Color(0xFF172033),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+              )),
+            const SizedBox(height: 5),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('فعلاً نه', style: TextStyle(color: Color(0xFF9BA7BE))),
+            ),
+          ]),
+        ),
+      ),
+    );
+    if (goToStore == true && mounted) {
+      context.push('/store');
+      return true;
+    }
+    return false;
+  }
+
   Future<void> _buy(Map<String, dynamic> item, {int quantity = 1}) async {
+    final currencyCode = item['currency'] == 'gems' ? 'gems' : 'coins';
+    final unitPrice = (item['price'] as num?)?.toInt() ?? 0;
+    final available = currencyCode == 'gems' ? _gems : _coins;
+    final requiredAmount = unitPrice * quantity;
+    if (available < requiredAmount) {
+      await _showInsufficientBalance(
+        currency: currencyCode,
+        requiredAmount: requiredAmount,
+        availableAmount: available,
+      );
+      return;
+    }
     final key = item['item_key'].toString();
     if (_buying.contains(key)) return;
     setState(() => _buying.add(key));
@@ -72,11 +176,20 @@ class _GameItemShopScreenState extends State<GameItemShopScreen> {
       await _load();
     } on PostgrestException catch (error) {
       if (!mounted) return;
-      final message = error.code == '22003'
-        ? 'موجودی کافی نیست. ابتدا از مأموریت‌ها و پاداش‌ها ارز بیشتری جمع کن.'
-        : error.code == 'P0002' ? 'این آیتم دیگر در فروشگاه موجود نیست.'
-        : 'خرید انجام نشد. دوباره تلاش کن.';
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      if (error.code == '22003') {
+        await _load();
+        final freshAvailable = currencyCode == 'gems' ? _gems : _coins;
+        await _showInsufficientBalance(
+          currency: currencyCode,
+          requiredAmount: requiredAmount,
+          availableAmount: freshAvailable,
+        );
+      } else {
+        final message = error.code == 'P0002'
+          ? 'این آیتم دیگر در فروشگاه موجود نیست.'
+          : 'خرید انجام نشد. دوباره تلاش کن.';
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      }
     } catch (error) {
       debugPrint('Game item purchase failed: $error');
       if (!mounted) return;
@@ -286,7 +399,7 @@ class _GameItemShopScreenState extends State<GameItemShopScreen> {
             style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 11)),
           const SizedBox(height: 7),
           SizedBox(height: 34, child: FilledButton(
-            onPressed: buying ? null : (item['item_type'] == 'consumable' ? () => _chooseQuantity(item) : (!canAfford ? null : () => _buy(item))),
+            onPressed: buying ? null : (item['item_type'] == 'consumable' ? () => _chooseQuantity(item) : () => _buy(item)),
             style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12),
               backgroundColor: AppTheme.primary),
             child: buying
