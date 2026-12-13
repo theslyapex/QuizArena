@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../store/presentation/shams_badge.dart';
 
 class ChatListScreen extends StatefulWidget {
   const ChatListScreen({super.key});
@@ -16,6 +17,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
   bool _loading = true;
   String? _error;
   List<Map<String, dynamic>> _items = [];
+  final Map<String, bool> _playerShams = {};
   RealtimeChannel? _channel;
 
   String get _userId => _client.auth.currentUser!.id;
@@ -98,6 +100,13 @@ class _ChatListScreenState extends State<ChatListScreen> {
         for (final profile in profilesRows)
           profile['user_id'] as String: profile
       };
+      final shams = await Future.wait(otherIds.map((id) async {
+        try {
+          final cosmetics = await _client.rpc('get_public_player_cosmetics', params: {'p_user_id': id});
+          return MapEntry(id, (cosmetics as Map)['shams_badge_key']?.toString() == 'badge_shams');
+        } catch (_) { return MapEntry<String, bool>(id, false); }
+      }));
+      _playerShams..clear()..addEntries(shams);
 
       final messageRows = await _client
           .from('messages')
@@ -244,10 +253,9 @@ class _ChatListScreenState extends State<ChatListScreen> {
                             child: ListTile(
                               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                               leading: _avatar(player),
-                              title: Text(
-                                player?['display_name']?.toString() ?? 'بازیکن',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                              title: ShamsName(
+                                name: player?['display_name']?.toString() ?? 'بازیکن',
+                                equipped: _playerShams[player?['user_id']?.toString()] == true,
                                 style: const TextStyle(fontWeight: FontWeight.bold),
                               ),
                               subtitle: Text(
