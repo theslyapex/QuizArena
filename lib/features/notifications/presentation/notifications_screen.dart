@@ -16,6 +16,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   final SupabaseClient _client = Supabase.instance.client;
   List<Map<String, dynamic>> _items = [];
   final Map<String, bool> _senderShams = {};
+  final Map<String, String> _senderNames = {};
   bool _loading = true;
   String? _error;
   RealtimeChannel? _channel;
@@ -64,8 +65,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       final parsed = List<Map<String, dynamic>>.from(rows);
       final senderIds = parsed.map((item) {
         final payload = item['payload'];
-        return payload is Map ? (payload['sender_user_id'] ?? payload['from_user_id'])?.toString() ?? '' : '';
+        return payload is Map ? (payload['sender_user_id'] ?? payload['from_user_id'] ?? payload['user_id'])?.toString() ?? '' : '';
       }).where((id) => id.isNotEmpty).toSet().toList();
+      final names = <String, String>{};
+      if (senderIds.isNotEmpty) {
+        final profiles = await _client.from('profiles').select('user_id,display_name,username').inFilter('user_id', senderIds);
+        for (final profile in List<Map<String, dynamic>>.from(profiles)) {
+          final name = (profile['display_name'] ?? profile['username'])?.toString();
+          if (name != null && name.isNotEmpty) names[profile['user_id'].toString()] = name;
+        }
+      }
       final shams = await Future.wait(senderIds.map((id) async {
         try {
           final cosmetics = await _client.rpc('get_public_player_cosmetics', params: {'p_user_id': id});
@@ -75,6 +84,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       if (!mounted) return;
       setState(() {
         _senderShams..clear()..addEntries(shams);
+        _senderNames..clear()..addAll(names);
         _items = parsed;
         _loading = false;
       });
@@ -216,17 +226,18 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               ),
                               title: ShamsName(
                                 name: item['title_fa']?.toString() ?? 'اعلان جدید',
-                                equipped: ((item['payload'] is Map ? (item['payload'] as Map)['sender_name'] : null) == null) && _senderShams[((item['payload'] is Map ? (item['payload'] as Map)['sender_user_id'] ?? (item['payload'] as Map)['from_user_id'] : null)?.toString())] == true,
+                                equipped: item['notification_type'] == 'direct_message' && _senderShams[((item['payload'] is Map ? (item['payload'] as Map)['sender_user_id'] ?? (item['payload'] as Map)['from_user_id'] : null)?.toString())] == true,
                                 style: TextStyle(fontWeight: read ? FontWeight.normal : FontWeight.bold),
                               ),
                               subtitle: Builder(builder: (context) {
                                 final payload = item['payload'] is Map ? item['payload'] as Map : const <String, dynamic>{};
                                 final senderName = payload['sender_name']?.toString();
-                                final senderId = (payload['sender_user_id'] ?? payload['from_user_id'])?.toString();
+                                final senderId = (payload['sender_user_id'] ?? payload['from_user_id'] ?? payload['user_id'])?.toString();
+                                final senderLabel = payload['sender_name']?.toString() ?? _senderNames[senderId];
                                 final hasShams = _senderShams[senderId] == true;
                                 return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                                  if (senderName != null && senderName.isNotEmpty)
-                                    ShamsName(name:senderName,equipped:hasShams,style:const TextStyle(color:AppTheme.accent,fontSize:10,fontWeight:FontWeight.w800)),
+                                  if (senderLabel != null && senderLabel.isNotEmpty)
+                                    ShamsName(name:senderLabel,equipped:hasShams,style:const TextStyle(color:AppTheme.accent,fontSize:10,fontWeight:FontWeight.w800)),
                                   Text(item['body_fa']?.toString() ?? '',maxLines:2,overflow:TextOverflow.ellipsis),
                                 ]);
                               }),
