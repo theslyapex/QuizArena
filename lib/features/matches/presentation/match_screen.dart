@@ -1421,12 +1421,24 @@ class _MatchScreenState extends State<MatchScreen> {
                 style: const TextStyle(fontWeight: FontWeight.w900)),
           )),
           const SizedBox(width: 8),
-          PremiumProfileFrame(
-            frameKey: _playerFrames[player['user_id']?.toString()],
-            size: 42,
-            child: CircleAvatar(
-              backgroundColor: AppTheme.primary.withValues(alpha: .2),
-              child: Text(_initial(player['display_name'])),
+          Container(
+            padding: EdgeInsets.all(_teamClanLooks[_clanIdForPlayer(player['user_id'])]?['member_frame_key'] == null ? 0 : 2),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: _teamClanLooks[_clanIdForPlayer(player['user_id'])]?['member_frame_key'] == null
+                  ? null
+                  : Border.all(
+                      color: _teamClanLooks[_clanIdForPlayer(player['user_id'])]?['member_frame_key'] == 'frame_clan_sovereign'
+                          ? const Color(0xFFFFD166) : const Color(0xFFB69AFF),
+                      width: 2),
+            ),
+            child: PremiumProfileFrame(
+              frameKey: _playerFrames[player['user_id']?.toString()],
+              size: 42,
+              child: CircleAvatar(
+                backgroundColor: AppTheme.primary.withValues(alpha: .2),
+                child: Text(_initial(player['display_name'])),
+              ),
             ),
           ),
         ]),
@@ -1436,10 +1448,13 @@ class _MatchScreenState extends State<MatchScreen> {
               fontWeight: FontWeight.bold,
               color: isMe ? AppTheme.accent : null),
         ),
-        subtitle: Text(
-          _fa(player['correct_answers']) + ' پاسخ صحیح',
-          style: const TextStyle(color: AppTheme.textMuted, fontSize: 11),
-        ),
+        subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(_fa(player['correct_answers']) + ' پاسخ صحیح',
+            style: const TextStyle(color: AppTheme.textMuted, fontSize: 11)),
+          if (_teamMatchOverview != null && _clanLabelForPlayer(player['user_id']) != null)
+            Text(_clanLabelForPlayer(player['user_id'])!,
+              style: const TextStyle(color: Color(0xFFFFD166), fontSize: 9, fontWeight: FontWeight.w900)),
+        ]),
         trailing: Text(
           _fa(player['score']),
           style: const TextStyle(
