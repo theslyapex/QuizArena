@@ -51,7 +51,7 @@ class _NotificationOverlayHostState extends State<NotificationOverlayHost> {
 
   Future<void> _showNotification(Map<String, dynamic> item) async {
     final payload = item['payload'] is Map ? Map<String, dynamic>.from(item['payload']) : <String, dynamic>{};
-    final senderId = payload['sender_user_id']?.toString() ?? payload['from_user_id']?.toString();
+    final senderId = payload['sender_user_id']?.toString() ?? payload['from_user_id']?.toString() ?? payload['user_id']?.toString();
     var avatar = payload['sender_avatar_path']?.toString();
     var senderName = payload['sender_name']?.toString();
     var senderShams = payload['sender_shams_badge'] == true;
