@@ -396,6 +396,8 @@ class _MatchScreenState extends State<MatchScreen> {
   final Map<String, String?> _playerEntranceEffects = {};
   Map<String, dynamic>? _matchReward;
   Map<String, dynamic>? _teamMatchOverview;
+  Map<String, Map<String, dynamic>> _teamClanLooks = {};
+  String _teamClanLookSignature = '';
   bool _rewardLoaded = false;
   String _framesRosterSignature = '';
   Duration _serverOffset = Duration.zero;
@@ -430,6 +432,29 @@ class _MatchScreenState extends State<MatchScreen> {
         if (teamResult is Map) teamOverview = Map<String, dynamic>.from(teamResult);
       } catch (_) {
         teamOverview = null;
+      }
+      Map<String, Map<String, dynamic>>? updatedClanLooks;
+      if (teamOverview != null) {
+        final clanIds = [teamOverview['clan_a_id'], teamOverview['clan_b_id']]
+            .where((id) => id != null).map((id) => id.toString()).toSet().toList()..sort();
+        final clanSignature = clanIds.join('|');
+        if (clanSignature != _teamClanLookSignature) {
+          updatedClanLooks = {};
+          if (clanIds.isNotEmpty) {
+            try {
+              final looks = await _client.rpc('get_public_clan_cosmetics',
+                  params: {'p_clan_ids': clanIds});
+              if (looks is List) {
+                for (final raw in looks.whereType<Map>()) {
+                  final item = Map<String, dynamic>.from(raw);
+                  final id = item['clan_id']?.toString();
+                  if (id != null) updatedClanLooks[id] = item;
+                }
+              }
+            } catch (_) {}
+          }
+          _teamClanLookSignature = clanSignature;
+        }
       }
       final matchPlayers = List<Map<String, dynamic>>.from(value['players'] ?? const []);
       final rosterSignature = matchPlayers.map((p) => p['user_id']?.toString() ?? '').toList()..sort();
@@ -490,6 +515,7 @@ class _MatchScreenState extends State<MatchScreen> {
       if (mounted) setState(() {
         _data = value;
         _teamMatchOverview = teamOverview;
+        if (updatedClanLooks != null) _teamClanLooks = updatedClanLooks;
         if (reward != null) _matchReward = reward;
         _loading = false;
         _error = null;
@@ -652,6 +678,37 @@ class _MatchScreenState extends State<MatchScreen> {
     return null;
   }
 
+  List<Color> _teamClanBannerColors(Object? clanId) {
+    final key = _teamClanLooks[clanId?.toString()]?['banner_key']?.toString();
+    return switch (key) {
+      'banner_crimson_dynasty' => [const Color(0xFF8F2638), const Color(0xFF3D1D35)],
+      'banner_void_empire' => [const Color(0xFF522B86), const Color(0xFF211A45)],
+      'banner_celestial_reign' => [const Color(0xFF78602C), const Color(0xFF343052)],
+      _ => [const Color(0xFF343052), const Color(0xFF25233F)],
+    };
+  }
+
+  Widget _teamClanIdentity(String name, String tag, Object? clanId, int count) {
+    final look = _teamClanLooks[clanId?.toString()];
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        gradient: LinearGradient(colors: _teamClanBannerColors(clanId)),
+        border: Border.all(color: look?['banner_key'] != null
+            ? const Color(0xFFFFD166).withValues(alpha:.5)
+            : const Color(0xFF66708B).withValues(alpha:.25)),
+      ),
+      child: Column(children: [
+        if (look?['flag_key'] != null) const Icon(Icons.flag_rounded, color: Color(0xFFFFD166), size: 15),
+        Text('$name [$tag]', textAlign: TextAlign.center, maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 10)),
+        Text('${_fa(count)} بازیکن', style: const TextStyle(color: AppTheme.textMuted, fontSize: 8)),
+      ]),
+    );
+  }
+
   Widget _teamMatchBanner() {
     final team = _teamMatchOverview;
     if (team == null) return const SizedBox.shrink();
@@ -683,18 +740,12 @@ class _MatchScreenState extends State<MatchScreen> {
         ]),
         const SizedBox(height: 10),
         Row(children: [
-          Expanded(child: Column(children: [
-            Text('${team['clan_a_name']} [${team['clan_a_tag']}]',
-              textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11)),
-            Text('${_fa(aPlayers.length)} بازیکن', style: const TextStyle(color: AppTheme.textMuted, fontSize: 9)),
-          ])),
+          Expanded(child: _teamClanIdentity(team['clan_a_name']?.toString() ?? 'کلن اول',
+            team['clan_a_tag']?.toString() ?? '', aId, aPlayers.length)),
           Text('${_fa(aScore)} : ${_fa(bScore)}',
             style: const TextStyle(color: Color(0xFFFFD166), fontWeight: FontWeight.w900, fontSize: 20)),
-          Expanded(child: Column(children: [
-            Text('${team['clan_b_name']} [${team['clan_b_tag']}]',
-              textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11)),
-            Text('${_fa(bPlayers.length)} بازیکن', style: const TextStyle(color: AppTheme.textMuted, fontSize: 9)),
-          ])),
+          Expanded(child: _teamClanIdentity(team['clan_b_name']?.toString() ?? 'کلن دوم',
+            team['clan_b_tag']?.toString() ?? '', bId, bPlayers.length)),
         ]),
         if (_data?['status'] == 'completed') ...[
           const SizedBox(height: 8),
