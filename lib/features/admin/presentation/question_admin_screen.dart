@@ -412,8 +412,12 @@ class _QuestionEditorState extends State<QuestionEditor> {
       const Text('منبع و شواهد', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
       const SizedBox(height: 8),
       DropdownButtonFormField<String>(
+        isExpanded: true,
         value: sourceId, decoration: const InputDecoration(labelText: 'ناشر / منبع تأییدشده'),
-        items: widget.sources.map((s) => DropdownMenuItem(value: s['id'].toString(), child: Text(s['publisher'].toString() + ' (' + s['domain'].toString() + ')'))).toList(),
+        items: widget.sources.map((s) => DropdownMenuItem(
+          value: s['id'].toString(),
+          child: Text('${s['publisher']} (${s['domain']})', maxLines: 1, overflow: TextOverflow.ellipsis),
+        )).toList(),
         onChanged: (v) => setState(() => sourceId = v)),
       const SizedBox(height: 12),
       TextFormField(controller: url, validator: (v) => v == null || !v.startsWith('https://') ? 'نشانی معتبر HTTPS وارد کن.' : null,
