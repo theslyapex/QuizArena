@@ -430,7 +430,8 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
     final sticker = message['message_type'] == 'sticker';
     final image = message['message_type'] == 'image';
     final created = DateTime.parse(message['created_at'].toString()).toUtc();
-    final effectColor = _chatEffectColor(mine ? _myChatEffect : _otherChatEffect);
+    final effectKey = mine ? _myChatEffect : _otherChatEffect;
+    final effectColor = _chatEffectColor(effectKey);
     final read = mine &&
         _otherLastReadAt != null &&
         !_otherLastReadAt!.isBefore(created);
@@ -438,12 +439,18 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
     final baseColor = mine
         ? AppTheme.primary.withValues(alpha: .25)
         : AppTheme.surface;
-    final radius = BorderRadius.only(
+    final radius = effectKey == null ? BorderRadius.only(
       topLeft: const Radius.circular(18),
       topRight: const Radius.circular(18),
       bottomLeft: Radius.circular(mine ? 18 : 5),
       bottomRight: Radius.circular(mine ? 5 : 18),
-    );
+    ) : effectKey.contains('golden')
+      ? const BorderRadius.only(topLeft: Radius.circular(6), topRight: Radius.circular(22), bottomLeft: Radius.circular(22), bottomRight: Radius.circular(22))
+      : effectKey.contains('plasma')
+        ? const BorderRadius.only(topLeft: Radius.circular(22), topRight: Radius.circular(6), bottomLeft: Radius.circular(22), bottomRight: Radius.circular(22))
+        : effectKey.contains('nebula')
+          ? const BorderRadius.all(Radius.circular(28))
+          : const BorderRadius.only(topLeft: Radius.circular(22), topRight: Radius.circular(22), bottomLeft: Radius.circular(6), bottomRight: Radius.circular(22));
 
     return Align(
       alignment: mine ? Alignment.centerLeft : Alignment.centerRight,
@@ -529,7 +536,10 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
                       ),
                     ],
             ),
-            child: child,
+            child: effectKey == null ? child : CustomPaint(
+              foregroundPainter: _ChatEffectPainter(effectKey: effectKey, phase: phase),
+              child: child,
+            ),
           );
         },
       ),
@@ -672,4 +682,56 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
       ),
     );
   }
+}
+
+
+class _ChatEffectPainter extends CustomPainter {
+  const _ChatEffectPainter({required this.effectKey, required this.phase});
+  final String effectKey;
+  final double phase;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final white = Paint()..style = PaintingStyle.stroke..strokeWidth = 1.15
+      ..color = Colors.white.withValues(alpha: .34);
+    if (effectKey.contains('golden')) {
+      final path = Path()
+        ..moveTo(8, 8)..lineTo(8, size.height - 8)
+        ..quadraticBezierTo(8, size.height - 3, 15, size.height - 3)
+        ..lineTo(size.width - 16, size.height - 3);
+      canvas.drawPath(path, white);
+      canvas.drawCircle(Offset(size.width - 12, 12), 3.2,
+        Paint()..color = const Color(0xFFFFE7A8));
+      canvas.drawLine(Offset(size.width - 28, 8), Offset(size.width - 13, 8), white);
+    } else if (effectKey.contains('plasma')) {
+      final y = size.height * (.22 + .10 * math.sin(phase * math.pi * 2));
+      final path = Path()..moveTo(12, y)
+        ..lineTo(size.width * .28, y + 4)
+        ..lineTo(size.width * .43, y - 3)
+        ..lineTo(size.width * .68, y + 3)
+        ..lineTo(size.width - 12, y - 2);
+      canvas.drawPath(path, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.7
+        ..strokeCap = StrokeCap.round..color = const Color(0xFFBDFBFF).withValues(alpha: .8));
+    } else if (effectKey.contains('nebula')) {
+      for (var i = 0; i < 7; i++) {
+        final x = (i * 41.0 + phase * size.width) % size.width;
+        final y = 7.0 + (i % 3) * 7.0;
+        canvas.drawCircle(Offset(x, y), i.isEven ? 1.8 : 1.1,
+          Paint()..color = const Color(0xFFE7C8FF).withValues(alpha: .85));
+      }
+      canvas.drawArc(Rect.fromLTWH(7, 5, size.width - 14, size.height - 10),
+        math.pi, math.pi * .78, false, white);
+    } else {
+      final rect = Rect.fromLTWH(7, 7, size.width - 14, size.height - 14);
+      canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(14)), white);
+      final center = Offset(size.width - 16, 16);
+      canvas.drawCircle(center, 4, Paint()..color = const Color(0xFFFFE6A0));
+      canvas.drawCircle(center, 7, Paint()..style = PaintingStyle.stroke
+        ..strokeWidth = 1..color = const Color(0xFFFFE6A0).withValues(alpha: .5));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ChatEffectPainter oldDelegate) =>
+      oldDelegate.effectKey != effectKey || oldDelegate.phase != phase;
 }
