@@ -920,6 +920,7 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
         Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(c['name'].toString(),style:const TextStyle(fontWeight:FontWeight.w800,fontSize:14)),Text('${_fa(c['member_count'])} / ${_fa(c['member_limit'])} عضو  •  ${_fa(c['week_points'])} امتیاز هفتگی',style:const TextStyle(color:AppTheme.textMuted,fontSize:10))])),
         if(c['is_open']==true&&!inClan) FilledButton.tonal(onPressed:joined?null:()=>_act('join-${c['id']}',()async{await _db.rpc('request_clan_join',params:{'p_clan_id':c['id']});},success:'درخواست عضویت ارسال شد.'),child:Text(joined?'در انتظار':'درخواست عضویت',style:const TextStyle(fontSize:10))),
       ]),
+      const SizedBox(height: 9),
       _reputationBadge(c['id']),
       _honorBadges(c),
       if(c['is_open']!=true&&!inClan) const Padding(padding:EdgeInsets.only(top:7),child:Text('عضویت فقط با دعوت رهبر یا افسر کلن امکان‌پذیر است.',style:TextStyle(color:AppTheme.textMuted,fontSize:10))),
