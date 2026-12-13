@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../store/presentation/shams_badge.dart';
 
 class MatchInvitationsScreen extends StatefulWidget {
   const MatchInvitationsScreen({super.key});
@@ -18,6 +19,7 @@ class _MatchInvitationsScreenState extends State<MatchInvitationsScreen> {
   List<Map<String, dynamic>> _incoming = [];
   List<Map<String, dynamic>> _outgoing = [];
   Map<String, Map<String, dynamic>> _profiles = {};
+  final Map<String, bool> _profileShams = {};
   bool _loading = true;
   bool _busy = false;
   String? _error;
@@ -87,8 +89,13 @@ class _MatchInvitationsScreenState extends State<MatchInvitationsScreen> {
             row['user_id'] as String: row,
         };
       }
+      final shams = await Future.wait(ids.map((id) async {
+        try { final cosmetics = await _client.rpc('get_public_player_cosmetics', params: {'p_user_id': id}); return MapEntry(id, (cosmetics as Map)['shams_badge_key']?.toString() == 'badge_shams'); }
+        catch (_) { return MapEntry<String, bool>(id, false); }
+      }));
       if (!mounted) return;
       setState(() {
+        _profileShams..clear()..addEntries(shams);
         _incoming = incoming;
         _outgoing = outgoing;
         _profiles = profiles;
@@ -228,7 +235,7 @@ class _MatchInvitationsScreenState extends State<MatchInvitationsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(name,
+                ShamsName(name:name,equipped:_profileShams[profile?['user_id']?.toString()] == true,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontWeight: FontWeight.bold)),
