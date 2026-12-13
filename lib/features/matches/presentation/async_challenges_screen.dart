@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../store/presentation/shams_badge.dart';
 
 class AsyncChallengesScreen extends StatefulWidget {
   const AsyncChallengesScreen({super.key});
@@ -15,6 +16,7 @@ class _AsyncChallengesScreenState extends State<AsyncChallengesScreen> {
   final _db = Supabase.instance.client;
   List<Map<String,dynamic>> _friends = [], _challenges = [];
   Map<String,Map<String,dynamic>> _profiles = {};
+  final Map<String, bool> _profileShams = {};
   bool _loading = true, _busy = false;
   String? _error;
   String get _uid => _db.auth.currentUser!.id;
@@ -47,8 +49,13 @@ class _AsyncChallengesScreenState extends State<AsyncChallengesScreen> {
         final data = await _db.from('profiles').select('user_id,username,display_name,avatar_path,level').inFilter('user_id',ids.toList());
         profiles = {for(final p in List<Map<String,dynamic>>.from(data)) p['user_id'] as String:p};
       }
+      final shams = await Future.wait(ids.map((id) async {
+        try { final cosmetics = await _db.rpc('get_public_player_cosmetics', params: {'p_user_id': id}); return MapEntry(id, (cosmetics as Map)['shams_badge_key']?.toString() == 'badge_shams'); }
+        catch (_) { return MapEntry<String, bool>(id, false); }
+      }));
       if (!mounted) return;
       setState(() {
+        _profileShams..clear()..addEntries(shams);
         _friends = friendIds.where((id) => !challenges.any((c) =>
           (['pending','accepted'].contains(c['status']) && ((c['challenger_user_id']==_uid && c['challenged_user_id']==id) ||
           (c['challenged_user_id']==_uid && c['challenger_user_id']==id)))))
@@ -113,7 +120,7 @@ class _AsyncChallengesScreenState extends State<AsyncChallengesScreen> {
       Row(children:[
         _avatar(p),const SizedBox(width:10),
         Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Text(p?['display_name']?.toString()??'بازیکن',style:const TextStyle(fontWeight:FontWeight.bold)),
+          ShamsName(name:p?['display_name']?.toString()??'بازیکن',equipped:_profileShams[p?['user_id']?.toString()] == true,style:const TextStyle(fontWeight:FontWeight.bold)),
           Text('@' + (p?['username']?.toString()??'') + ' • ' + _status(status),
             style:const TextStyle(color:AppTheme.textMuted,fontSize:11)),
         ])),
@@ -156,7 +163,7 @@ class _AsyncChallengesScreenState extends State<AsyncChallengesScreen> {
         if(_friends.isEmpty) const Card(child:Padding(padding:EdgeInsets.all(16),
           child:Text('برای ارسال چالش باید دوستی تأییدشده داشته باشی.')))
         else ..._friends.map((p)=>Card(child:ListTile(
-          leading:_avatar(p),title:Text(p['display_name']?.toString()??'بازیکن'),
+          leading:_avatar(p),title:ShamsName(name:p['display_name']?.toString()??'بازیکن',equipped:_profileShams[p['user_id']?.toString()] == true),
           subtitle:Text('@'+(p['username']?.toString()??'')),
           trailing:IconButton(onPressed:_busy?null:()=>_create(p),tooltip:'ارسال چالش',
             icon:const Icon(Icons.send_rounded,color:AppTheme.accent))))),
