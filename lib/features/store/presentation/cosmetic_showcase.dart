@@ -90,7 +90,7 @@ class _CosmeticShowcaseState extends State<CosmeticShowcase> with SingleTickerPr
   @override
   void initState() {
     super.initState();
-    if (widget.slot == 'entrance_effect' || widget.slot == 'entrance') {
+    if (widget.slot == 'entrance_effect' || widget.slot == 'entrance' || widget.slot == 'chat_effect') {
       _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 3200))..repeat();
     }
   }
