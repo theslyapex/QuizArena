@@ -30,6 +30,7 @@ import '../features/admin/presentation/question_admin_screen.dart';
 import '../features/admin/presentation/match_integrity_screen.dart';
 import '../features/practice/presentation/free_practice_screen.dart';
 import '../features/store/presentation/store_screen.dart';
+import '../features/store/presentation/game_item_shop_screen.dart';
 import '../features/auth/presentation/reset_password_screen.dart';
 
 class QuizArenaApp extends StatelessWidget {
@@ -60,6 +61,10 @@ class QuizArenaApp extends StatelessWidget {
       GoRoute(
         path: '/store',
         builder: (context, state) => const StoreScreen(),
+      ),
+      GoRoute(
+        path: '/legendary-vault',
+        builder: (context, state) => const GameItemShopScreen(),
       ),
       GoRoute(
         path: '/store/product/:productId',
