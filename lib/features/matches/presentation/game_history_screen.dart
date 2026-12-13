@@ -355,8 +355,9 @@ class _GameHistoryScreenState extends State<GameHistoryScreen> {
               ]),
               const SizedBox(height: 7),
               Wrap(spacing: 10, runSpacing: 4, children: [
-                for (final player in players.take(4)) Text(
-                  player['display_name']?.toString() ?? 'بازیکن',
+                for (final player in players.take(4)) ShamsName(
+                  name: player['display_name']?.toString() ?? 'بازیکن',
+                  equipped: _looks[player['user_id']?.toString()]?['shams_badge_key']?.toString() == 'badge_shams',
                   style: const TextStyle(color: Color(0xFFD8D1EC), fontSize: 9, fontWeight: FontWeight.w700)),
               ]),
             ] else
