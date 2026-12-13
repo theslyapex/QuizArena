@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../store/presentation/premium_profile_frame.dart';
+import '../../store/presentation/shams_badge.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -19,6 +20,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Map<String, dynamic>? _wallet;
   Map<String, dynamic>? _progression;
   String? _profileFrameKey;
+  bool _shamsEquipped = false;
   bool _isLoading = true;
   bool _isQuestionAdmin = false;
   String? _error;
@@ -75,6 +77,7 @@ class _HomeScreenState extends State<HomeScreen> {
         final cosmetics = await _client.rpc('get_my_cosmetic_loadout');
         if (cosmetics is Map) {
           profileFrameKey = cosmetics['profile_frame_key']?.toString();
+          _shamsEquipped = cosmetics['shams_badge_key']?.toString() == 'badge_shams';
         }
       } catch (_) {
         // Cosmetic loading must not block the home dashboard.
@@ -738,7 +741,7 @@ class _PlayerCard extends StatelessWidget {
       const SizedBox(width: 13),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Expanded(child: Text(displayName, maxLines: 1, overflow: TextOverflow.ellipsis,
+          Expanded(child: ShamsName(name:displayName,equipped:_shamsEquipped, maxLines:1, overflow:TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900))),
           Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
             decoration: BoxDecoration(color: AppTheme.accent.withValues(alpha: .14), borderRadius: BorderRadius.circular(10),
