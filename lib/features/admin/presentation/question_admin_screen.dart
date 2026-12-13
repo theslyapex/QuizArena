@@ -92,7 +92,13 @@ class _QuestionAdminScreenState extends State<QuestionAdminScreen> {
       for (final raw in (page['questions'] as List? ?? const [])) {
         final q = Map<String, dynamic>.from(raw as Map);
         final id = q['id'].toString();
-        if (selectedIds.contains(id) && q['status'] == (targetStatus == 'review' ? 'draft' : 'review')) ids.add(id);
+        final status = q['status']?.toString();
+        final eligible = targetStatus == 'review'
+            ? status == 'draft'
+            : targetStatus == 'published'
+                ? status == 'draft' || status == 'review'
+                : false;
+        if (selectedIds.contains(id) && eligible) ids.add(id);
       }
     }
     if (ids.isEmpty) {
@@ -102,13 +108,27 @@ class _QuestionAdminScreenState extends State<QuestionAdminScreen> {
     setState(() => bulkWorking = true);
     var succeeded = 0;
     final failures = <String>[];
-    for (final id in ids) {
-      try {
-        await client.rpc('set_question_admin_status', params: {
-          'p_question_id': id, 'p_status': targetStatus, 'p_review_notes': null,
-        });
-        succeeded++;
-      } catch (e) { failures.add(id); }
+    // Process in bounded parallel batches so selecting thousands of questions
+    // does not require thousands of sequential network round-trips.
+    for (var start = 0; start < ids.length; start += 25) {
+      final batch = ids.skip(start).take(25);
+      final results = await Future.wait(batch.map((id) async {
+        try {
+          await client.rpc('set_question_admin_status', params: {
+            'p_question_id': id, 'p_status': targetStatus, 'p_review_notes': null,
+          });
+          return (id: id, ok: true);
+        } catch (_) {
+          return (id: id, ok: false);
+        }
+      }));
+      for (final result in results) {
+        if (result.ok) {
+          succeeded++;
+        } else {
+          failures.add(result.id);
+        }
+      }
     }
     if (!mounted) return;
     setState(() { bulkWorking = false; selectedIds.removeAll(ids); });
@@ -219,9 +239,9 @@ class _QuestionAdminScreenState extends State<QuestionAdminScreen> {
                     if (filter == 'all' || filter == 'draft') FilledButton.tonalIcon(
                       onPressed: bulkWorking ? null : () => bulkChangeStatus('review'),
                       icon: const Icon(Icons.fact_check_outlined), label: const Text('ارسال انتخاب‌شده‌ها به بازبینی')),
-                    if (filter == 'all' || filter == 'review') FilledButton.icon(
+                    if (filter == 'all' || filter == 'draft' || filter == 'review') FilledButton.icon(
                       onPressed: bulkWorking ? null : () => bulkChangeStatus('published'),
-                      icon: const Icon(Icons.publish_rounded), label: const Text('انتشار انتخاب‌شده‌ها')),
+                      icon: const Icon(Icons.publish_rounded), label: const Text('انتشار انتخاب‌شده‌ها (پیش‌نویس و بازبینی)')),
                     TextButton(onPressed: bulkWorking ? null : () => setState(selectedIds.clear), child: const Text('لغو انتخاب')),
                   ]),
                   if (bulkWorking) const LinearProgressIndicator(),
