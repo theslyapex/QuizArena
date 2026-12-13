@@ -231,7 +231,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               ),
                               subtitle: Builder(builder: (context) {
                                 final payload = item['payload'] is Map ? item['payload'] as Map : const <String, dynamic>{};
-                                final senderName = payload['sender_name']?.toString();
                                 final senderId = (payload['sender_user_id'] ?? payload['from_user_id'] ?? payload['user_id'])?.toString();
                                 final senderLabel = payload['sender_name']?.toString() ?? _senderNames[senderId];
                                 final hasShams = _senderShams[senderId] == true;
