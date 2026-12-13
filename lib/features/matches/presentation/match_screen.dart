@@ -357,6 +357,9 @@ class MatchScreen extends StatefulWidget {
 class _MatchScreenState extends State<MatchScreen> {
   final _client = Supabase.instance.client;
   Timer? _timer;
+  Timer? _socialMessageTimer;
+  Map<String, dynamic>? _incomingSocialMessage;
+  bool _socialSending = false;
   Map<String, dynamic>? _data;
   bool _loading = true, _busy = false, _refreshing = false;
   String? _powerupQuestionId;
@@ -388,6 +391,7 @@ class _MatchScreenState extends State<MatchScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    _socialMessageTimer?.cancel();
     super.dispose();
   }
 
@@ -458,6 +462,15 @@ class _MatchScreenState extends State<MatchScreen> {
         _framesRosterSignature = signature;
       }
       final matchStatus = value['status']?.toString();
+      Map<String, dynamic>? incomingSocialMessage;
+      if (value['mode'] == 'duel' && matchStatus == 'in_progress') {
+        try {
+          final socialResult = await _client.rpc('get_my_duel_social_messages', params: {'p_match_id': widget.matchId});
+          if (socialResult is List && socialResult.isNotEmpty && socialResult.last is Map) {
+            incomingSocialMessage = Map<String, dynamic>.from(socialResult.last as Map);
+          }
+        } catch (_) {}
+      }
       final currentQuestion = value['current_question'];
       final currentQuestionId = currentQuestion is Map ? currentQuestion['id']?.toString() : null;
       Map<String, dynamic>? updatedPowerupState;
@@ -516,6 +529,13 @@ class _MatchScreenState extends State<MatchScreen> {
       }
       if (mounted) setState(() {
         _data = value;
+        if (incomingSocialMessage != null) {
+          _incomingSocialMessage = incomingSocialMessage;
+          _socialMessageTimer?.cancel();
+          _socialMessageTimer = Timer(const Duration(seconds: 8), () {
+            if (mounted) setState(() => _incomingSocialMessage = null);
+          });
+        }
         if (updatedPowerupState != null) _powerupState = updatedPowerupState;
         _teamMatchOverview = teamOverview;
         if (updatedClanLooks != null) _teamClanLooks = updatedClanLooks;
@@ -647,6 +667,100 @@ class _MatchScreenState extends State<MatchScreen> {
     return name.isEmpty ? '؟' : name.substring(0, 1);
   }
 
+  Future<void> _openDuelSocialMessage(Map<String, dynamic> opponent) async {
+    if (!_isDuel || _data?['status'] != 'in_progress' || _socialSending) return;
+    final targetId = opponent['user_id']?.toString();
+    if (targetId == null || targetId.isEmpty || targetId == _uid) return;
+    final controller = TextEditingController();
+    final message = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          backgroundColor: const Color(0xFF1B2038),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          title: const Text('ارتباط با حریف', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('برای ' + (opponent['display_name']?.toString() ?? 'حریف') + ' درخواست دوستی بفرست و یک پیام کوتاه ۲۵ حرفی همراهش کن.',
+              style: const TextStyle(color: Color(0xFFB8C0D8), fontSize: 12, height: 1.8)),
+            const SizedBox(height: 14),
+            TextField(controller: controller, autofocus: true, maxLength: 25,
+              maxLengthEnforcement: MaxLengthEnforcement.enforced,
+              onChanged: (_) => setDialogState(() {}),
+              decoration: InputDecoration(hintText: 'مثلاً بازی خوبی بود!',
+                counterText: controller.text.characters.length.toString() + ' از ۲۵',
+                filled: true, fillColor: Colors.white.withValues(alpha: .055),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFF9D8BFF))))),
+            const SizedBox(height: 4),
+            const Text('درخواست دوستی و پیام با هم ارسال می‌شوند.',
+              style: TextStyle(color: Color(0xFF7CE3C9), fontSize: 10, fontWeight: FontWeight.w700)),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('انصراف')),
+            FilledButton.icon(onPressed: controller.text.trim().isEmpty ? null : () => Navigator.pop(dialogContext, controller.text.trim()),
+              icon: const Icon(Icons.send_rounded, size: 16), label: const Text('ارسال برای حریف')),
+          ],
+        ),
+      ),
+    );
+    if (message == null || message.isEmpty || !mounted) { controller.dispose(); return; }
+    setState(() => _socialSending = true);
+    try {
+      final result = await _client.rpc('send_duel_social_message', params: {
+        'p_match_id': widget.matchId, 'p_target_user_id': targetId, 'p_message': message,
+      });
+      final data = result is Map ? Map<String, dynamic>.from(result) : <String, dynamic>{};
+      final feedback = switch (data['friend_status']?.toString()) {
+        'already_friends' => 'پیامت ارسال شد. شما از قبل دوست هستید.',
+        'request_pending' => 'پیامت ارسال شد. درخواست دوستی قبلاً فرستاده شده بود.',
+        'accepted' => 'پیامت ارسال شد و درخواست دوستی متقابل پذیرفته شد.',
+        _ => 'درخواست دوستی و پیام برای حریف ارسال شد.',
+      };
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(feedback)));
+    } on PostgrestException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(e.code == '23505' ? 'در این مسابقه قبلاً برای این حریف پیام فرستاده‌ای.' : 'ارسال درخواست و پیام انجام نشد.')));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('ارتباط با سرور برقرار نشد.')));
+    } finally {
+      controller.dispose();
+      if (mounted) setState(() => _socialSending = false);
+    }
+  }
+
+  Widget _incomingSocialMessageCard() {
+    final item = _incomingSocialMessage;
+    if (item == null) return const SizedBox.shrink();
+    return AnimatedSwitcher(duration: const Duration(milliseconds: 420),
+      transitionBuilder: (child, animation) => FadeTransition(opacity: animation,
+        child: SlideTransition(position: Tween<Offset>(begin: const Offset(0, -.12), end: Offset.zero).animate(animation), child: child)),
+      child: Container(key: ValueKey(item['id']?.toString() ?? item['created_at']?.toString()),
+        margin: const EdgeInsets.only(bottom: 13), padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(19),
+          gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+            colors: [Color(0xFF59448D), Color(0xFF263D62), Color(0xFF18243B)]),
+          border: Border.all(color: const Color(0xFFD4B5FF).withValues(alpha: .7), width: 1.2),
+          boxShadow: [BoxShadow(color: const Color(0xFF9D8BFF).withValues(alpha: .24), blurRadius: 24, spreadRadius: 1),
+            BoxShadow(color: const Color(0xFF55D9C0).withValues(alpha: .10), blurRadius: 12)]),
+        child: Row(children: [
+          Container(width: 43, height: 43, decoration: const BoxDecoration(shape: BoxShape.circle,
+            gradient: LinearGradient(colors: [Color(0xFFFFD166), Color(0xFFB47AFF)])),
+            child: const Icon(Icons.mark_chat_unread_rounded, color: Color(0xFF241B3B), size: 22)),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [const Icon(Icons.auto_awesome_rounded, color: Color(0xFFFFD166), size: 13),
+              const SizedBox(width: 5), const Text('پیام ویژه حریف',
+                style: TextStyle(color: Color(0xFFFFDFA0), fontSize: 10, fontWeight: FontWeight.w900)),
+              const Spacer(), Text(item['sender_name']?.toString() ?? 'حریف',
+                style: const TextStyle(color: Colors.white70, fontSize: 10))]),
+            const SizedBox(height: 5),
+            Text(item['message']?.toString() ?? '', style: const TextStyle(color: Colors.white, fontSize: 15, height: 1.6, fontWeight: FontWeight.w900)),
+          ])),
+          const SizedBox(width: 5), const Icon(Icons.bolt_rounded, color: Color(0xFFFFD166), size: 19),
+        ])),
+    );
+  }
+
   List<Map<String, dynamic>> get _players =>
       List<Map<String, dynamic>>.from(_data?['players'] ?? const []);
   Map<String, dynamic>? get _me {
@@ -684,6 +798,7 @@ class _MatchScreenState extends State<MatchScreen> {
                   onRefresh: _refresh,
                   child: ListView(padding: const EdgeInsets.all(16), children: [
                     _scoreboard(),
+                     if (_incomingSocialMessage != null) _incomingSocialMessageCard(),
                     if (_teamMatchOverview != null) ...[
                       const SizedBox(height: 12),
                       _teamMatchBanner(),
@@ -897,6 +1012,23 @@ class _MatchScreenState extends State<MatchScreen> {
                       _fa(player['correct_answers']) + ' پاسخ صحیح',
                       style: const TextStyle(color: AppTheme.textMuted, fontSize: 9),
                     ),
+                    if (_isDuel && _data?['status'] == 'in_progress' && player['user_id']?.toString() != _uid)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 7),
+                        child: SizedBox(height: 29,
+                          child: OutlinedButton.icon(
+                            onPressed: _socialSending ? null : () => _openDuelSocialMessage(player),
+                            icon: const Icon(Icons.person_add_alt_1_rounded, size: 12),
+                            label: const Text('دوستی + پیام', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800)),
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(horizontal: 7),
+                              foregroundColor: const Color(0xFFFFD166),
+                              side: BorderSide(color: const Color(0xFFFFD166).withValues(alpha: .45)),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            ),
+                          ),
+                        ),
+                      ),
                     if (_data?['status'] == 'waiting')
                       Padding(
                         padding: const EdgeInsets.only(top: 3),
