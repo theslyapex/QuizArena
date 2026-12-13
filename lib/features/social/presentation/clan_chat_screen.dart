@@ -103,6 +103,23 @@ class _ClanChatScreenState extends State<ClanChatScreen> {
     finally { if (mounted) setState(() => _sending = false); }
   }
 
+  Future<void> _joinSharedBattleRoom(String roomCode) async {
+    try {
+      final result = await _db.rpc('join_battle_room', params: {'p_room_code': roomCode});
+      final matchId = result?.toString();
+      if (matchId == null || matchId.isEmpty) throw Exception();
+      if (mounted) context.push('/match/' + matchId);
+    } on PostgrestException catch (e) {
+      _toast(e.code == '54000'
+          ? 'ظرفیت این اتاق تکمیل شده است.'
+          : e.code == '55000'
+              ? 'در حال حاضر امکان ورود به این اتاق را نداری.'
+              : 'ورود به اتاق نبرد انجام نشد.');
+    } catch (_) {
+      _toast('اتاق نبرد دیگر در دسترس نیست یا کد آن منقضی شده است.');
+    }
+  }
+
   Future<void> _createClanAsyncChallenge() async {
     if (_sending) return;
     final confirm = await showDialog<bool>(
@@ -386,7 +403,9 @@ class _ClanChatScreenState extends State<ClanChatScreen> {
               child: OutlinedButton.icon(
                 onPressed: () => canOpenChallenge
                     ? context.push('/clan-async-challenge/' + challengeId!)
-                    : context.push('/match/' + matchId!),
+                    : isBattleRoom
+                        ? _joinSharedBattleRoom(payload['room_code'].toString())
+                        : context.push('/match/' + matchId!),
                 icon: Icon(canOpenChallenge ? Icons.play_circle_fill_rounded : Icons.login_rounded, size: 15),
                 label: Text(canOpenChallenge ? 'مشاهده و شرکت در چالش' : 'ورود به اتاق نبرد',
                   style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
