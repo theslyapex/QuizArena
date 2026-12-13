@@ -55,10 +55,15 @@ class _GameHistoryScreenState extends State<GameHistoryScreen> {
         'p_limit': 50,
         'p_offset': append ? _history.length : 0,
       });
-      final ownProfileRaw = await _client.from('profiles')
-          .select('display_name,avatar_path')
-          .eq('user_id', _client.auth.currentUser!.id)
-          .maybeSingle();
+      Map<String, dynamic>? ownProfileRaw;
+      try {
+        ownProfileRaw = await _client.from('profiles')
+            .select('display_name,avatar_path')
+            .eq('user_id', _client.auth.currentUser!.id)
+            .maybeSingle();
+      } catch (_) {
+        ownProfileRaw = null;
+      }
       final rows = (raw as List)
           .whereType<Map>()
           .map((item) => Map<String, dynamic>.from(item))
@@ -99,8 +104,13 @@ class _GameHistoryScreenState extends State<GameHistoryScreen> {
       setState(() {
         _loading = false;
         _loadingMore = false;
-        _error = 'دریافت تاریخچه بازی‌ها انجام نشد. اتصال را بررسی و دوباره تلاش کن.';
+        if (!append) _error = 'دریافت تاریخچه بازی‌ها انجام نشد. اتصال را بررسی و دوباره تلاش کن.';
       });
+      if (append) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('دریافت بازی‌های بیشتر انجام نشد. دوباره تلاش کن.')),
+        );
+      }
     }
   }
 
