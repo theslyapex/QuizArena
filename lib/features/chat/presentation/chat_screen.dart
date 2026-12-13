@@ -118,7 +118,6 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
         _otherProfile = profile;
         _myChatEffect = myEffect;
         _otherChatEffect = otherEffect;
-        _otherShamsEquipped = _otherShamsEquipped;
         _otherLastReadAt = other.first['last_read_at'] == null
             ? null
             : DateTime.parse(other.first['last_read_at'].toString()).toUtc();
