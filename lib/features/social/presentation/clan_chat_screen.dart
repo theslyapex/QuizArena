@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../store/presentation/premium_profile_frame.dart';
 
 class ClanChatScreen extends StatefulWidget {
   const ClanChatScreen({super.key, required this.clanId, required this.clanName, required this.clanTag});
@@ -20,6 +21,7 @@ class _ClanChatScreenState extends State<ClanChatScreen> {
   Timer? _typingTimer, _typingExpiry;
   String? _typing, _error;
   bool _loading = true, _sending = false, _typingSent = false;
+  String? _memberFrameKey;
   String get _uid => _db.auth.currentUser!.id;
 
   @override
@@ -59,6 +61,10 @@ class _ClanChatScreenState extends State<ClanChatScreen> {
       final clan = hub['my_clan'];
       if (clan is! Map || clan['id']?.toString() != widget.clanId) throw Exception();
       _members = (hub['members'] as List? ?? []).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+      try {
+        final store = await _db.rpc('get_clan_store');
+        if (store is Map && store['loadout'] is Map) _memberFrameKey = (store['loadout'] as Map)['member_frame_key']?.toString();
+      } catch (_) {}
       await _loadMessages();
     } catch (_) {
       if (mounted) setState(() { _error = 'دسترسی به گفت‌وگوی این کلن امکان‌پذیر نیست.'; _loading = false; });
@@ -165,31 +171,44 @@ class _ClanChatScreenState extends State<ClanChatScreen> {
   Widget _message(Map<String,dynamic> m) {
     final mine=m['sender_id']?.toString()==_uid, deleted=m['deleted_at']!=null;
     final name=m['sender_name']?.toString()??'عضو کلن';
+    final member=_members.where((x)=>x['user_id']?.toString()==m['sender_id']?.toString()).firstOrNull;
+    final path=member?['avatar_path']?.toString();
+    final url=path==null||path.isEmpty?null:(path.startsWith('http')?path:_db.storage.from('avatars').getPublicUrl(path));
+    final initial=name.trim().isEmpty?'؟':name.trim().substring(0,1);
+    final avatar=PremiumProfileFrame(frameKey:_memberFrameKey,size:34,child:SizedBox(width:34,height:34,
+      child:ClipOval(child:url==null
+        ?Container(color:const Color(0xFF453765),alignment:Alignment.center,child:Text(initial,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w900)))
+        :Image.network(url,fit:BoxFit.cover,errorBuilder:(_,__,___)=>Container(color:const Color(0xFF453765),alignment:Alignment.center,
+          child:Text(initial,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w900)))))));
     return GestureDetector(onLongPress:mine&&!deleted?()=>_delete(m):null,
-      child:Align(alignment:mine?Alignment.centerLeft:Alignment.centerRight,
-        child:Container(constraints:BoxConstraints(maxWidth:MediaQuery.sizeOf(context).width*.82),
-          margin:const EdgeInsets.symmetric(vertical:5),
-          padding:const EdgeInsets.fromLTRB(13,9,13,8),
-          decoration:BoxDecoration(color:mine?const Color(0xFF5C438F):const Color(0xFF202A40),
-            borderRadius:BorderRadius.only(topLeft:const Radius.circular(17),topRight:const Radius.circular(17),
-              bottomLeft:Radius.circular(mine?5:17),bottomRight:Radius.circular(mine?17:5)),
-            border:Border.all(color:mine?const Color(0xFFB69AFF).withValues(alpha:.22):Colors.white.withValues(alpha:.05))),
-          child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            if(!mine) Text(name,style:const TextStyle(color:Color(0xFFFFD166),fontSize:10,fontWeight:FontWeight.w900)),
-            if(m['reply_body']!=null) Container(width:double.infinity,margin:const EdgeInsets.symmetric(vertical:5),
-              padding:const EdgeInsets.all(7),decoration:BoxDecoration(color:Colors.black.withValues(alpha:.15),
-                borderRadius:BorderRadius.circular(8),border:const Border(right:BorderSide(color:Color(0xFFFFC857),width:2))),
-              child:Text(m['reply_body'].toString(),maxLines:2,overflow:TextOverflow.ellipsis,
-                style:const TextStyle(color:Color(0xFFC8C2D8),fontSize:10))),
-            Text(deleted?'این پیام حذف شده است.':m['body']?.toString()??'',
-              style:TextStyle(color:deleted?AppTheme.textMuted:Colors.white,fontSize:12,height:1.7)),
-            Row(mainAxisSize:MainAxisSize.min,children:[
-              Text(_time(m['created_at']),style:const TextStyle(color:Color(0xFFB9C1D3),fontSize:9)),
-              if(!deleted) IconButton(visualDensity:VisualDensity.compact,constraints:const BoxConstraints.tightFor(width:25,height:22),
-                padding:EdgeInsets.zero,onPressed:()=>setState(()=>_reply=m),
-                icon:const Icon(Icons.reply_rounded,size:15,color:Color(0xFFFFD166))),
-            ]),
-          ]))),
+      child:Padding(padding:const EdgeInsets.symmetric(vertical:5),
+        child:Row(mainAxisAlignment:mine?MainAxisAlignment.end:MainAxisAlignment.start,crossAxisAlignment:CrossAxisAlignment.end,children:[
+          if(!mine) ...[avatar,const SizedBox(width:7)],
+          Flexible(child:Container(constraints:BoxConstraints(maxWidth:MediaQuery.sizeOf(context).width*.76),
+            margin:const EdgeInsets.symmetric(vertical:2),
+            padding:const EdgeInsets.fromLTRB(13,9,13,8),
+            decoration:BoxDecoration(color:mine?const Color(0xFF5C438F):const Color(0xFF202A40),
+              borderRadius:BorderRadius.only(topLeft:const Radius.circular(17),topRight:const Radius.circular(17),
+                bottomLeft:Radius.circular(mine?17:5),bottomRight:Radius.circular(mine?5:17)),
+              border:Border.all(color:mine?const Color(0xFFB69AFF).withValues(alpha:.22):Colors.white.withValues(alpha:.05))),
+            child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              if(!mine)Text(name,style:const TextStyle(color:Color(0xFFFFD166),fontSize:10,fontWeight:FontWeight.w900)),
+              if(m['reply_body']!=null)Container(width:double.infinity,margin:const EdgeInsets.symmetric(vertical:5),
+                padding:const EdgeInsets.all(7),decoration:BoxDecoration(color:Colors.black.withValues(alpha:.15),
+                  borderRadius:BorderRadius.circular(8),border:const Border(right:BorderSide(color:Color(0xFFFFC857),width:2))),
+                child:Text(m['reply_body'].toString(),maxLines:2,overflow:TextOverflow.ellipsis,
+                  style:const TextStyle(color:Color(0xFFC8C2D8),fontSize:10))),
+              Text(deleted?'این پیام حذف شده است.':m['body']?.toString()??'',
+                style:TextStyle(color:deleted?AppTheme.textMuted:Colors.white,fontSize:12,height:1.7)),
+              Row(mainAxisSize:MainAxisSize.min,children:[
+                Text(_time(m['created_at']),style:const TextStyle(color:Color(0xFFB9C1D3),fontSize:9)),
+                if(!deleted)IconButton(visualDensity:VisualDensity.compact,constraints:const BoxConstraints.tightFor(width:25,height:22),
+                  padding:EdgeInsets.zero,onPressed:()=>setState(()=>_reply=m),
+                  icon:const Icon(Icons.reply_rounded,size:15,color:Color(0xFFFFD166))),
+              ]),
+            ]))),
+          if(mine) ...[const SizedBox(width:7),avatar],
+        ])),
     );
   }
 
