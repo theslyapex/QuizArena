@@ -401,13 +401,19 @@ class _ClanChatScreenState extends State<ClanChatScreen> {
             const SizedBox(height: 10),
             SizedBox(width: double.infinity, height: 36,
               child: OutlinedButton.icon(
-                onPressed: () => canOpenChallenge
-                    ? context.push('/clan-async-challenge/' + challengeId)
-                    : isBattleRoom
-                        ? (m['sender_id']?.toString() == _uid
-                            ? context.push('/match/' + matchId)
-                            : _joinSharedBattleRoom(payload['room_code'].toString()))
-                        : context.push('/match/' + matchId),
+                onPressed: () {
+                  if (canOpenChallenge && challengeId != null) {
+                    context.push('/clan-async-challenge/' + challengeId);
+                  } else if (isBattleRoom && payload['room_code'] != null) {
+                    if (m['sender_id']?.toString() == _uid) {
+                      if (matchId != null) context.push('/match/' + matchId);
+                    } else {
+                      _joinSharedBattleRoom(payload['room_code'].toString());
+                    }
+                  } else if (matchId != null) {
+                    context.push('/match/' + matchId);
+                  }
+                },
                 icon: Icon(canOpenChallenge ? Icons.play_circle_fill_rounded : Icons.login_rounded, size: 15),
                 label: Text(canOpenChallenge ? 'مشاهده و شرکت در چالش' : 'ورود به اتاق نبرد',
                   style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
