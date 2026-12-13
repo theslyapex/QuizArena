@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 const _ink = Color(0xFF101629);
@@ -108,29 +109,67 @@ class CosmeticShowcase extends StatelessWidget {
   }
 
   Widget _frame(List<Color> colors, double h) {
-    final size = h * (expanded ? .82 : .82);
-    final gold = itemKey.contains('eternal') || itemKey.contains('sovereign') ||
-        itemKey.contains('obsidian') || itemKey.contains('champion');
+    final size = h * .82;
+    final key = itemKey;
+    final isObsidian = key.contains('obsidian');
+    final isCelestial = key.contains('celestial');
+    final isNebula = key.contains('nebula') || key.contains('royal');
+    final isAurora = key.contains('aurora');
+    final isChampion = key.contains('eternal') || key.contains('champion') || key.contains('sovereign');
+    final clanSigil = key.contains('sigil');
+    final emblem = isObsidian ? Icons.shield_rounded
+      : isCelestial ? Icons.auto_awesome_rounded
+      : isNebula ? Icons.blur_on_rounded
+      : isAurora ? Icons.wb_twilight_rounded
+      : clanSigil ? Icons.military_tech_rounded
+      : Icons.workspace_premium_rounded;
     return SizedBox(height: h, child: Center(
       child: SizedBox(width: size, height: size,
         child: Stack(alignment: Alignment.center, children: [
-          Container(decoration: BoxDecoration(shape: BoxShape.circle,
-            gradient: SweepGradient(colors: [...colors, colors.first]),
-            boxShadow: [BoxShadow(color: colors.first.withValues(alpha: .48), blurRadius: h * .18)])),
-          Padding(padding: EdgeInsets.all(size * .09), child: Container(
+          if (isNebula)
+            Container(width: size * .96, height: size * .96,
+              decoration: BoxDecoration(shape: BoxShape.circle,
+                border: Border.all(color: colors[1].withValues(alpha: .85), width: size * .075))),
+          Container(
             decoration: BoxDecoration(shape: BoxShape.circle,
-              border: Border.all(color: gold ? const Color(0xFFFFE6A0) : Colors.white.withValues(alpha: .8), width: 1.5),
+              gradient: SweepGradient(startAngle: isAurora ? 1.2 : 0,
+                colors: [...colors, colors.first, ...colors.reversed]),
+              boxShadow: [BoxShadow(color: colors.first.withValues(alpha: .48), blurRadius: h * .18)]),
+          ),
+          Padding(padding: EdgeInsets.all(size * .085), child: Container(
+            decoration: BoxDecoration(shape: BoxShape.circle,
+              border: Border.all(color: isObsidian || isChampion
+                ? const Color(0xFFFFE6A0) : Colors.white.withValues(alpha: .8),
+                width: isChampion ? 2.4 : 1.3),
               gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-                colors: [const Color(0xFF25213F), const Color(0xFF090F20)])),
+                colors: [const Color(0xFF292342), const Color(0xFF080D1A)])),
             child: Stack(alignment: Alignment.center, children: [
-              Positioned(top: size * .10, child: Icon(Icons.auto_awesome, color: colors[0], size: size * .13)),
-              Icon(Icons.person_rounded, color: Colors.white, size: size * .43),
-              Positioned(bottom: size * .09, child: Container(width: size * .34, height: 2,
+              if (isNebula || isAurora)
+                Container(width: size * .48, height: size * .48,
+                  decoration: BoxDecoration(shape: BoxShape.circle,
+                    border: Border.all(color: colors[0].withValues(alpha: .42), width: 1.2))),
+              Icon(Icons.person_rounded, color: Colors.white, size: size * .42),
+              Positioned(bottom: size * .08, child: Container(width: size * .32, height: 2,
                 decoration: BoxDecoration(color: colors[0], borderRadius: BorderRadius.circular(4)))),
             ]),
           )),
-          if (gold) Positioned(top: 0, child: Icon(Icons.workspace_premium_rounded,
-            color: const Color(0xFFFFE08A), size: size * .22)),
+          if (isObsidian || isChampion)
+            Positioned(top: -1, child: Icon(emblem,
+              color: const Color(0xFFFFE08A), size: size * .25)),
+          if (isCelestial || isAurora)
+            Positioned(top: size * .10, right: size * .05,
+              child: Icon(emblem, color: colors[0], size: size * .18)),
+          if (isNebula)
+            Positioned(bottom: size * .06, left: size * .12,
+              child: Icon(Icons.star_rounded, color: colors[2], size: size * .16)),
+          if (clanSigil)
+            Positioned(top: size * .08, child: Icon(emblem, color: colors[0], size: size * .18)),
+          if (isChampion)
+            Positioned(bottom: size * .04, right: size * .12,
+              child: Icon(Icons.diamond_rounded, color: const Color(0xFFFFD166), size: size * .16)),
+          if (isAurora)
+            Positioned(bottom: size * .03, right: size * .12,
+              child: Icon(Icons.star_rounded, color: colors[1], size: size * .16)),
         ]),
       ),
     ));
@@ -167,29 +206,39 @@ class CosmeticShowcase extends StatelessWidget {
   }
 
   Widget _entrance(List<Color> colors, double h) {
-    return SizedBox(height: h, child: Center(child: Container(
-      height: h * .86, width: expanded ? 285 : 116,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        gradient: RadialGradient(colors: [colors[0].withValues(alpha: .48), _ink, const Color(0xFF080D1A)]),
-        border: Border.all(color: colors[0].withValues(alpha: .7)),
-        boxShadow: [BoxShadow(color: colors[1].withValues(alpha: .3), blurRadius: 18)],
+    final title = itemKey.contains('thunder') ? 'ورود صاعقه‌ای' :
+      itemKey.contains('rift') ? 'دروازه بُعد' :
+      itemKey.contains('celestial') ? 'فرود آسمانی' :
+      itemKey.contains('united') ? 'ورود متحد' : 'ورود امپراتور';
+    final icon = itemKey.contains('thunder') ? Icons.bolt_rounded :
+      itemKey.contains('rift') ? Icons.blur_on_rounded :
+      itemKey.contains('celestial') ? Icons.flight_takeoff_rounded :
+      itemKey.contains('united') ? Icons.groups_rounded : Icons.workspace_premium_rounded;
+    return SizedBox(height: h, child: Center(child: TweenAnimationBuilder<double>(
+      tween: Tween(begin: .72, end: 1),
+      duration: const Duration(milliseconds: 850),
+      curve: Curves.elasticOut,
+      builder: (context, scale, child) => Transform.scale(scale: scale, child: child),
+      child: Container(
+        height: h * .86, width: expanded ? 285 : 116,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          gradient: RadialGradient(colors: [colors[0].withValues(alpha: .52), _ink, const Color(0xFF080D1A)]),
+          border: Border.all(color: colors[0].withValues(alpha: .8)),
+          boxShadow: [BoxShadow(color: colors[1].withValues(alpha: .4), blurRadius: 22)],
+        ),
+        child: Stack(alignment: Alignment.center, children: [
+          Positioned.fill(child: CustomPaint(painter: _RaysPainter(colors: colors))),
+          Container(width: h * .36, height: h * .36,
+            decoration: BoxDecoration(shape: BoxShape.circle,
+              gradient: LinearGradient(colors: colors),
+              border: Border.all(color: Colors.white.withValues(alpha: .75), width: 1.5),
+              boxShadow: [BoxShadow(color: colors[0].withValues(alpha: .85), blurRadius: 24)]),
+            child: Icon(icon, color: Colors.white, size: h * .22)),
+          Positioned(bottom: 7, child: Text(title,
+            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: expanded ? 11 : 8))),
+        ]),
       ),
-      child: Stack(alignment: Alignment.center, children: [
-        Positioned.fill(child: CustomPaint(painter: _RaysPainter(colors: colors))),
-        Container(width: h * .34, height: h * .34,
-          decoration: BoxDecoration(shape: BoxShape.circle,
-            gradient: LinearGradient(colors: colors),
-            boxShadow: [BoxShadow(color: colors[0].withValues(alpha: .8), blurRadius: 20)]),
-          child: Icon(itemKey.contains('thunder') ? Icons.bolt_rounded :
-            itemKey.contains('rift') ? Icons.blur_on_rounded :
-            itemKey.contains('celestial') ? Icons.flight_takeoff_rounded : Icons.workspace_premium_rounded,
-            color: Colors.white, size: h * .22)),
-        Positioned(bottom: 7, child: Text(itemKey.contains('thunder') ? 'ورود صاعقه‌ای' :
-          itemKey.contains('rift') ? 'دروازه بُعد' :
-          itemKey.contains('celestial') ? 'فرود آسمانی' : 'ورود امپراتور',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: expanded ? 11 : 8))),
-      ]),
     )));
   }
 
@@ -245,23 +294,14 @@ class _RaysPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    for (var i = 0; i < 12; i++) {
-      final angle = i * 3.141592653589793 / 6;
-      final paint = Paint()..color = colors[i % colors.length].withValues(alpha: .28)
-        ..strokeWidth = 1.3;
-      final start = center + Offset(_cos(angle) * size.width * .19, _sin(angle) * size.height * .19);
-      final end = center + Offset(_cos(angle) * size.width * .47, _sin(angle) * size.height * .42);
+    for (var i = 0; i < 16; i++) {
+      final angle = i * math.pi / 8;
+      final paint = Paint()..color = colors[i % colors.length].withValues(alpha: .32)
+        ..strokeWidth = i.isEven ? 1.8 : 1;
+      final start = center + Offset(math.cos(angle) * size.width * .19, math.sin(angle) * size.height * .19);
+      final end = center + Offset(math.cos(angle) * size.width * .47, math.sin(angle) * size.height * .42);
       canvas.drawLine(start, end, paint);
     }
-  }
-  double _cos(double v) => _trig(v, true);
-  double _sin(double v) => _trig(v, false);
-  double _trig(double v, bool cosine) => cosine
-      ? (v == 0 ? 1 : v == 3.141592653589793 ? -1 : _approx(v, true))
-      : _approx(v, false);
-  double _approx(double v, bool cosine) {
-    // Smooth deterministic ray placement without platform-specific assets.
-    return cosine ? (v < 1.57 ? 1 - v * .36 : -0.5) : (v < 3.14 ? .5 : -.5);
   }
   @override
   bool shouldRepaint(covariant _RaysPainter oldDelegate) => oldDelegate.colors != colors;
