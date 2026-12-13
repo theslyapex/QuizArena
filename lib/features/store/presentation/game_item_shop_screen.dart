@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/theme/app_theme.dart';
+import 'cosmetic_showcase.dart';
 
 class GameItemShopScreen extends StatefulWidget {
   const GameItemShopScreen({super.key});
@@ -131,23 +132,6 @@ class _GameItemShopScreenState extends State<GameItemShopScreen> {
     final owned = (item['owned_quantity'] as num?)?.toInt() ?? 0;
     final equipped = _equipped(slot) == key;
     final price = (item['price'] as num?)?.toInt() ?? 0;
-    final preview = slot == 'profile_frame'
-      ? Container(width: 68, height: 68, padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(shape: BoxShape.circle,
-            gradient: SweepGradient(colors: [...colors, colors.first]),
-            boxShadow: [BoxShadow(color: colors.first.withValues(alpha: .3), blurRadius: 16)]),
-          child: Container(padding: const EdgeInsets.all(3),
-            decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF171525)),
-            child: const CircleAvatar(backgroundColor: Color(0xFF39315F),
-              child: Icon(Icons.person_rounded, color: Colors.white, size: 29))))
-      : Container(width: 68, height: 62,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(colors: colors),
-            borderRadius: BorderRadius.circular(15),
-            border: Border.all(color: Colors.white.withValues(alpha: .3)),
-            boxShadow: [BoxShadow(color: colors.first.withValues(alpha: .25), blurRadius: 13)]),
-          child: Icon(slot == 'chat_effect' ? Icons.chat_bubble_rounded : Icons.bolt_rounded,
-            color: Colors.white, size: 30));
     return Container(
       margin: const EdgeInsets.only(bottom: 10), padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
@@ -157,10 +141,17 @@ class _GameItemShopScreenState extends State<GameItemShopScreen> {
         border: Border.all(color: equipped ? AppTheme.accent : colors[1].withValues(alpha: .42),
           width: equipped ? 1.8 : 1)),
       child: Row(children: [
-        preview, const SizedBox(width: 12),
+        InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => showCosmeticShowcase(context, itemKey: key, slot: slot, title: item['title_fa'].toString()),
+          child: CosmeticShowcase(itemKey: key, slot: slot, height: 94),
+        ), const SizedBox(width: 12),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (equipped) const Text('در حال استفاده', style: TextStyle(color: AppTheme.accent, fontSize: 9, fontWeight: FontWeight.w900)),
           Text(item['title_fa'].toString(), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
+          const SizedBox(height: 3),
+          InkWell(onTap: () => showCosmeticShowcase(context, itemKey: key, slot: slot, title: item['title_fa'].toString()),
+            child: const Text('مشاهده پیش‌نمایش کامل', style: TextStyle(color: Color(0xFF8FDFFF), fontSize: 9, fontWeight: FontWeight.w800))),
           const SizedBox(height: 4),
           Text(item['description_fa'].toString(), style: const TextStyle(color: AppTheme.textMuted, fontSize: 10, height: 1.5)),
           const SizedBox(height: 6),
