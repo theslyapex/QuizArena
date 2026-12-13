@@ -89,42 +89,17 @@ class _GameItemShopScreenState extends State<GameItemShopScreen> {
   }
 
   Future<void> _chooseQuantity(Map<String, dynamic> item) async {
-    final controller = TextEditingController(text: '1');
     final unitPrice = (item['price'] as num?)?.toInt() ?? 0;
-    int quantity = 0;
-    await showDialog<void>(
+    final quantity = await showDialog<int>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(builder: (context, refresh) {
-        final parsed = int.tryParse(controller.text.trim()) ?? 0;
-        final valid = parsed >= 1 && parsed <= 1000;
-        return AlertDialog(
-          title: Text('خرید ${item['title_fa']}'),
-          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('تعداد موردنظر را وارد کن. حداکثر خرید در هر سفارش ۱۰۰۰ عدد است.'),
-            const SizedBox(height: 14),
-            TextField(controller: controller, keyboardType: TextInputType.number, textAlign: TextAlign.center,
-              decoration: const InputDecoration(labelText: 'تعداد', hintText: 'مثلاً ۱۰۰'),
-              onChanged: (_) => refresh(() {})),
-            const SizedBox(height: 12),
-            Container(width: double.infinity, padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: AppTheme.primary.withValues(alpha: .12), borderRadius: BorderRadius.circular(12)),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('قیمت هر عدد: ${_digits(unitPrice)} ${item['currency'] == 'gems' ? 'الماس' : 'سکه'}'),
-                const SizedBox(height: 5),
-                Text('مبلغ کل: ${valid ? _digits(unitPrice * parsed) : '---'} ${item['currency'] == 'gems' ? 'الماس' : 'سکه'}',
-                  style: const TextStyle(fontWeight: FontWeight.w900, color: AppTheme.accent)),
-              ]),
-            ),
-          ]),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('انصراف')),
-            FilledButton(onPressed: valid ? () { quantity = parsed; Navigator.pop(dialogContext); } : null, child: const Text('تأیید تعداد')),
-          ],
-        );
-      }),
+      builder: (_) => _ConsumableQuantityDialog(
+        title: item['title_fa'].toString(),
+        unitPrice: unitPrice,
+        currency: item['currency'] == 'gems' ? 'الماس' : 'سکه',
+        formatDigits: _digits,
+      ),
     );
-    controller.dispose();
-    if (!mounted || quantity < 1 || quantity > 1000) return;
+    if (!mounted || quantity == null || quantity < 1 || quantity > 1000) return;
     await _buy(item, quantity: quantity);
   }
   Future<void> _equip(Map<String, dynamic> item) async {
@@ -345,4 +320,102 @@ class _BalanceTile extends StatelessWidget {
       ])),
     ]),
   );
+}
+
+class _ConsumableQuantityDialog extends StatefulWidget {
+  const _ConsumableQuantityDialog({
+    required this.title,
+    required this.unitPrice,
+    required this.currency,
+    required this.formatDigits,
+  });
+
+  final String title;
+  final int unitPrice;
+  final String currency;
+  final String Function(Object?) formatDigits;
+
+  @override
+  State<_ConsumableQuantityDialog> createState() => _ConsumableQuantityDialogState();
+}
+
+class _ConsumableQuantityDialogState extends State<_ConsumableQuantityDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: '1');
+  }
+
+  int _quantityFromInput(String value) {
+    const persian = '۰۱۲۳۴۵۶۷۸۹';
+    const arabic = '٠١٢٣٤٥٦٧٨٩';
+    final normalized = value.trim().replaceAllMapped(RegExp('[۰-۹٠-٩]'), (match) {
+      final char = match.group(0)!;
+      final index = persian.indexOf(char);
+      return (index >= 0 ? index : arabic.indexOf(char)).toString();
+    });
+    return int.tryParse(normalized) ?? 0;
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final quantity = _quantityFromInput(_controller.text);
+    final valid = quantity >= 1 && quantity <= 1000;
+    return AlertDialog(
+      title: Text('خرید ${widget.title}'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('تعداد موردنظر را وارد کن. حداکثر خرید در هر سفارش ۱۰۰۰ عدد است.'),
+          const SizedBox(height: 14),
+          TextField(
+            controller: _controller,
+            keyboardType: TextInputType.number,
+            textAlign: TextAlign.center,
+            decoration: const InputDecoration(labelText: 'تعداد', hintText: 'مثلاً ۱۰۰'),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppTheme.primary.withValues(alpha: .12),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('قیمت هر عدد: ${widget.formatDigits(widget.unitPrice)} ${widget.currency}'),
+                const SizedBox(height: 5),
+                Text(
+                  'مبلغ کل: ${valid ? widget.formatDigits(widget.unitPrice * quantity) : '---'} ${widget.currency}',
+                  style: const TextStyle(fontWeight: FontWeight.w900, color: AppTheme.accent),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('انصراف'),
+        ),
+        FilledButton(
+          onPressed: valid ? () => Navigator.of(context).pop(quantity) : null,
+          child: const Text('تأیید تعداد'),
+        ),
+      ],
+    );
+  }
 }
