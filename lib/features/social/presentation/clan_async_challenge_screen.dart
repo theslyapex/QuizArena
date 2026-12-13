@@ -70,7 +70,7 @@ class _ClanAsyncChallengeScreenState extends State<ClanAsyncChallengeScreen> {
         'p_challenge_id': widget.challengeId,
         'p_question_id': questionId, 'p_option_id': optionId,
       });
-      if (mounted) await _refresh();
+      if (mounted) await _refresh(force: true);
     } on PostgrestException catch (e) {
       if (mounted) _toast(e.code == '57014'
           ? 'زمان این سؤال تمام شده است. سؤال بعدی بارگذاری می‌شود.'
