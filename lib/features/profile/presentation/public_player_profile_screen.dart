@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../store/presentation/premium_profile_frame.dart';
+import '../../store/presentation/shams_badge.dart';
 
 class PublicPlayerProfileScreen extends StatefulWidget {
   const PublicPlayerProfileScreen({super.key, required this.userId});
@@ -21,6 +22,7 @@ class _PublicPlayerProfileScreenState
   Map<String, dynamic>? _profile;
   List<Map<String, dynamic>> _badges = [];
   String? _profileFrameKey;
+  bool _shamsEquipped = false;
   bool _loading = true;
   String? _error;
 
@@ -56,6 +58,7 @@ class _PublicPlayerProfileScreenState
         final cosmetics = await _client.rpc('get_public_player_cosmetics',
           params: {'p_user_id': widget.userId});
         frameKey = (cosmetics as Map)['profile_frame_key']?.toString();
+        _shamsEquipped = (cosmetics as Map)['shams_badge_key']?.toString() == 'badge_shams';
       } catch (error) {
         debugPrint('Public player cosmetics unavailable: $error');
       }
@@ -77,6 +80,7 @@ class _PublicPlayerProfileScreenState
         _profile = data;
         _badges = badges;
         _profileFrameKey = frameKey;
+        _shamsEquipped = _shamsEquipped;
         _loading = false;
       });
     } catch (_) {
@@ -181,8 +185,9 @@ class _PublicPlayerProfileScreenState
                                           )),
                                 ),
                                 const SizedBox(height: 14),
-                                Text(
-                                  profile['display_name']?.toString() ?? 'بازیکن',
+                                ShamsName(
+                                  name: profile['display_name']?.toString() ?? 'بازیکن',
+                                  equipped: _shamsEquipped,
                                   style: const TextStyle(
                                     fontSize: 22,
                                     fontWeight: FontWeight.bold,
