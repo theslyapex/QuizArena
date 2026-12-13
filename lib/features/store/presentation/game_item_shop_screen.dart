@@ -265,13 +265,15 @@ class _GameItemShopScreenState extends State<GameItemShopScreen> {
             const SizedBox(height: 18),
             const Text('ابزارهای تمرین آزاد', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
             const SizedBox(height: 5),
-            const Text('این ابزارها فقط در تمرین آزاد قابل استفاده‌اند و در مسابقات رتبه‌بندی‌شده اثری ندارند.',
+            const Text('ابزارهای مصرفی برای تمرین آزاد و دوئل دوستانه؛ استفاده از آن‌ها امتیاز رتبه‌بندی را تغییر نمی‌دهد.',
               style: TextStyle(color: AppTheme.textMuted, fontSize: 11, height: 1.8)),
             const SizedBox(height: 13),
-            if (_items.isEmpty)
+            if (_items.where((item) => item['item_type'] == 'consumable').isEmpty)
               const Center(child: Padding(padding: EdgeInsets.all(24),
-                child: Text('فعلاً آیتمی در فروشگاه وجود ندارد.')))
-            else ..._items.map(_itemCard),
+                child: Text('فعلاً ابزار مصرفی فعالی وجود ندارد.')))
+            else ..._items
+                .where((item) => item['item_type'] == 'consumable')
+                .map(_itemCard),
           ],
         ),
       ),
