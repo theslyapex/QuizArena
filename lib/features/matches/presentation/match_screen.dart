@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../store/presentation/cosmetic_showcase.dart';
 import '../../store/presentation/premium_profile_frame.dart';
+import '../../store/presentation/shams_badge.dart';
 
 
 
@@ -366,6 +367,7 @@ class _MatchScreenState extends State<MatchScreen> {
   Map<String, dynamic> _powerupState = {};
   String? _error;
   final Map<String, String?> _playerFrames = {};
+  final Map<String, bool> _playerShams = {};
   final Map<String, String?> _playerEntranceEffects = {};
   Map<String, dynamic>? _matchReward;
   Map<String, dynamic>? _teamMatchOverview;
@@ -448,6 +450,13 @@ class _MatchScreenState extends State<MatchScreen> {
         _playerFrames
           ..clear()
           ..addEntries(frames);
+        final shams = await Future.wait(rosterSignature.where((id) => id.isNotEmpty).map((id) async {
+          try {
+            final cosmetics = await _client.rpc('get_public_player_cosmetics', params: {'p_user_id': id});
+            return MapEntry(id, (cosmetics as Map)['shams_badge_key']?.toString() == 'badge_shams');
+          } catch (_) { return MapEntry<String, bool>(id, false); }
+        }));
+        _playerShams..clear()..addEntries(shams);
         final entranceEffects = await Future.wait(rosterSignature.where((id) => id.isNotEmpty).map((id) async {
           try {
             final cosmetics = await _client.rpc('get_public_player_cosmetics', params: {'p_user_id': id});
@@ -989,10 +998,9 @@ class _MatchScreenState extends State<MatchScreen> {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    Text(
-                      player['display_name']?.toString() ?? 'بازیکن',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    ShamsName(
+                      name: player['display_name']?.toString() ?? 'بازیکن',
+                      equipped: _playerShams[player['user_id']?.toString()] == true,
                       style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
                     ),
                     if (_teamMatchOverview != null) Text(
@@ -1777,11 +1785,10 @@ class _MatchScreenState extends State<MatchScreen> {
             ),
           ),
         ]),
-        title: Text(
-          player['display_name']?.toString() ?? 'بازیکن',
-          style: TextStyle(
-              fontWeight: FontWeight.bold,
-              color: isMe ? AppTheme.accent : null),
+        title: ShamsName(
+          name: player['display_name']?.toString() ?? 'بازیکن',
+          equipped: _playerShams[player['user_id']?.toString()] == true,
+          style: TextStyle(fontWeight: FontWeight.bold, color: isMe ? AppTheme.accent : null),
         ),
         subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(_fa(player['correct_answers']) + ' پاسخ صحیح',
