@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../store/presentation/premium_profile_frame.dart';
+import '../../store/presentation/shams_badge.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -26,6 +27,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   int _unlockedBadges = 0;
   int _totalBadges = 0;
   String? _profileFrameKey;
+  bool _shamsEquipped = false;
   bool _loading = true;
   bool _saving = false;
   bool _avatarUploading = false;
@@ -79,6 +81,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       try {
         final cosmetics = await _client.rpc('get_my_cosmetic_loadout');
         profileFrameKey = (cosmetics as Map)['profile_frame_key']?.toString();
+        _shamsEquipped = (cosmetics as Map)['shams_badge_key']?.toString() == 'badge_shams';
       } catch (error) {
         debugPrint('Profile cosmetics unavailable: $error');
       }
@@ -381,13 +384,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     label: const Text('تغییر تصویر پروفایل'),
                                   ),
                                   const SizedBox(height: 14),
-                                  Text(
-                                    profile['display_name']?.toString() ??
-                                        'بازیکن',
-                                    style: const TextStyle(
-                                      fontSize: 22,
-                                      fontWeight: FontWeight.bold,
-                                    ),
+                                  ShamsName(
+                                    name: profile['display_name']?.toString() ?? 'بازیکن',
+                                    equipped: _shamsEquipped,
+                                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
