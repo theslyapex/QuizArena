@@ -21,6 +21,7 @@ import '../features/notifications/presentation/notification_overlay_host.dart';
 import '../features/notifications/presentation/notification_settings_screen.dart';
 import '../features/matches/presentation/match_invitations_screen.dart';
 import '../features/matches/presentation/match_screen.dart';
+import '../features/matches/presentation/game_history_screen.dart';
 import '../features/matches/presentation/quick_matchmaking_screen.dart';
 import '../features/matches/presentation/battle_mode_screen.dart';
 import '../features/matches/presentation/async_challenges_screen.dart';
@@ -157,6 +158,10 @@ class QuizArenaApp extends StatelessWidget {
       GoRoute(
         path: '/quick-matchmaking',
         builder: (context, state) => const QuickMatchmakingScreen(),
+      ),
+      GoRoute(
+        path: '/game-history',
+        builder: (context, state) => const GameHistoryScreen(),
       ),
       GoRoute(
         path: '/match/:matchId',
