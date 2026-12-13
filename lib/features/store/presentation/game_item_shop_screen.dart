@@ -241,6 +241,7 @@ class _GameItemShopScreenState extends State<GameItemShopScreen> {
   String _equipped(String slot) {
     if (slot == 'profile_frame') return _loadout['profile_frame_key']?.toString() ?? '';
     if (slot == 'chat_effect') return _loadout['chat_effect_key']?.toString() ?? '';
+    if (slot == 'name_badge') return _loadout['shams_badge_key']?.toString() ?? '';
     return _loadout['entrance_effect_key']?.toString() ?? '';
   }
 
@@ -350,6 +351,11 @@ class _GameItemShopScreenState extends State<GameItemShopScreen> {
             const Text('ورودهای نمایشی و پرجلوه برای لابی مسابقات.', style: TextStyle(color: AppTheme.textMuted, fontSize: 11)),
             const SizedBox(height: 10),
             ..._cosmetics('entrance_effect').map((item) => _cosmeticCard(item, 'entrance_effect')),
+            const SizedBox(height: 18),
+            const Text('نشان‌های ویژه نام', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+            const Text('نشان‌های کمیاب که کنار نام بازیکن در سراسر بازی دیده می‌شوند.', style: TextStyle(color: AppTheme.textMuted, fontSize: 11)),
+            const SizedBox(height: 10),
+            ..._cosmetics('name_badge').map((item) => _cosmeticCard(item, 'name_badge')),
             const SizedBox(height: 18),
             const Text('ابزارهای تمرین آزاد', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
             const SizedBox(height: 5),
