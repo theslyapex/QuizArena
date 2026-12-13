@@ -45,18 +45,8 @@ class _NotificationOverlayHostState extends State<NotificationOverlayHost> {
     super.dispose();
   }
 
-  String _category(String type) {
-    if (type == 'direct_message' || type == 'duel_social_message') return 'direct_messages';
-    if (type == 'clan_message') return 'clan_messages';
-    if (type.contains('friend')) return 'friend_requests';
-    if (type.contains('invitation') || type.contains('challenge') || type.contains('battle')) return 'game_requests';
-    if (type.startsWith('clan_')) return 'clan_events';
-    if (['mission_reward','daily_login_reward','level_up','season_reward'].contains(type)) return 'rewards';
-    return 'system';
-  }
 
   Future<void> _showNotification(Map<String, dynamic> item) async {
-    final type = item['notification_type']?.toString() ?? '';
     final payload = item['payload'] is Map ? Map<String, dynamic>.from(item['payload']) : <String, dynamic>{};
     final senderId = payload['sender_user_id']?.toString() ?? payload['from_user_id']?.toString();
     var avatar = payload['sender_avatar_path']?.toString();
