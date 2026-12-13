@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../store/presentation/shams_badge.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key, required this.conversationId});
@@ -25,6 +26,7 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
   Map<String, dynamic>? _otherProfile;
   String? _myChatEffect;
   String? _otherChatEffect;
+  bool _otherShamsEquipped = false;
   DateTime? _otherLastReadAt;
   bool _loading = true;
   bool _sending = false;
@@ -106,6 +108,7 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
         ]);
         myEffect = (effects[0] as Map)['chat_effect_key']?.toString();
         otherEffect = (effects[1] as Map)['chat_effect_key']?.toString();
+        _otherShamsEquipped = (effects[1] as Map)['shams_badge_key']?.toString() == 'badge_shams';
       } catch (error) {
         debugPrint('Chat cosmetics unavailable: $error');
       }
@@ -115,6 +118,7 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
         _otherProfile = profile;
         _myChatEffect = myEffect;
         _otherChatEffect = otherEffect;
+        _otherShamsEquipped = _otherShamsEquipped;
         _otherLastReadAt = other.first['last_read_at'] == null
             ? null
             : DateTime.parse(other.first['last_read_at'].toString()).toUtc();
@@ -560,8 +564,7 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                  ShamsName(name:title,equipped:_otherShamsEquipped,style:const TextStyle(fontSize:15,fontWeight:FontWeight.bold)),
                   Text(
                     '@${_otherProfile?['username'] ?? ''}',
                     textDirection: TextDirection.ltr,
