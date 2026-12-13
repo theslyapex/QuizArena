@@ -172,7 +172,7 @@ class _NotificationOverlayHostState extends State<NotificationOverlayHost> {
                           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                             Row(children: [
                               if (isGame) const Padding(padding: EdgeInsetsDirectional.only(end: 5), child: Icon(Icons.sports_esports_rounded, size: 15, color: Color(0xFFFFD166))),
-                              Expanded(child: Text(isClanMessage ? 'پیام از کلن توسط ${title.replaceFirst('پیام از کلن ', '')}' : title,
+                              Expanded(child: Text(title,
                                 maxLines: 1, overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.white, fontSize: 13))),
                             ]),
