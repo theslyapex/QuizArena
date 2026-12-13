@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../store/presentation/premium_profile_frame.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -16,6 +17,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Map<String, dynamic>? _profile;
   Map<String, dynamic>? _wallet;
   Map<String, dynamic>? _progression;
+  String? _profileFrameKey;
   bool _isLoading = true;
   bool _isQuestionAdmin = false;
   String? _error;
@@ -67,6 +69,16 @@ class _HomeScreenState extends State<HomeScreen> {
         // The home dashboard remains usable if progression data is temporarily unavailable.
       }
 
+      String? profileFrameKey;
+      try {
+        final cosmetics = await _client.rpc('get_my_cosmetic_loadout');
+        if (cosmetics is Map) {
+          profileFrameKey = cosmetics['profile_frame_key']?.toString();
+        }
+      } catch (_) {
+        // Cosmetic loading must not block the home dashboard.
+      }
+
       var isQuestionAdmin = false;
       try {
         final adminAccess = await _client.rpc('has_question_admin_access');
@@ -79,6 +91,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _profile = results[0];
         _wallet = results[1];
         _progression = progression;
+        _profileFrameKey = profileFrameKey;
         _isQuestionAdmin = isQuestionAdmin;
         _isLoading = false;
       });
@@ -151,6 +164,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 _PlayerCard(
                   displayName: profile['display_name']?.toString() ?? 'بازیکن',
                   username: profile['username']?.toString() ?? '',
+                  profileFrameKey: _profileFrameKey,
                   avatarUrl: (profile['avatar_path']?.toString().isNotEmpty ?? false)
                       ? (profile['avatar_path'].toString().startsWith('http')
                           ? profile['avatar_path'].toString()
@@ -538,6 +552,7 @@ class _GameModeCard extends StatelessWidget {
 class _PlayerCard extends StatelessWidget {
   const _PlayerCard({
     required this.displayName, required this.username, required this.avatarUrl,
+    required this.profileFrameKey,
     required this.level, required this.xp, required this.xpIntoLevel,
     required this.xpNeeded, required this.xpRemaining, required this.progress,
     required this.onTap,
@@ -546,6 +561,7 @@ class _PlayerCard extends StatelessWidget {
   final int xpIntoLevel, xpNeeded, xpRemaining;
   final double progress;
   final String? avatarUrl;
+  final String? profileFrameKey;
   final VoidCallback onTap;
 
   @override
@@ -559,13 +575,19 @@ class _PlayerCard extends StatelessWidget {
       boxShadow: [BoxShadow(color: AppTheme.primary.withValues(alpha: .12), blurRadius: 22, offset: const Offset(0, 8))],
     ),
     child: Row(children: [
-      Container(
-        padding: const EdgeInsets.all(3),
-        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: AppTheme.accent, width: 2)),
-        child: ClipOval(child: SizedBox(width: 58, height: 58, child: avatarUrl == null
+      PremiumProfileFrame(
+        frameKey: profileFrameKey,
+        size: 70,
+        child: avatarUrl == null
           ? const ColoredBox(color: Color(0xFF35365F), child: Icon(Icons.person_rounded, color: Colors.white, size: 32))
-          : Image.network(avatarUrl!, fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF35365F), child: Icon(Icons.person_rounded, color: Colors.white, size: 32))))),
+          : Image.network(
+              avatarUrl!,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => const ColoredBox(
+                color: Color(0xFF35365F),
+                child: Icon(Icons.person_rounded, color: Colors.white, size: 32),
+              ),
+            ),
       ),
       const SizedBox(width: 13),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
