@@ -30,7 +30,15 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _loadAccount() async {
     final user = _client.auth.currentUser;
-    if (user == null) return;
+    if (user == null) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _error = 'نشست کاربری پیدا نشد. یک بار دوباره وارد حساب شو.';
+        });
+      }
+      return;
+    }
 
     setState(() {
       _isLoading = true;
@@ -61,7 +69,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
       var isQuestionAdmin = false;
       try {
-        isQuestionAdmin = await _client.rpc('has_question_admin_access') as bool;
+        final adminAccess = await _client.rpc('has_question_admin_access');
+        isQuestionAdmin = adminAccess == true;
       } catch (_) {
         // Admin visibility must never block normal player account loading.
       }
@@ -149,10 +158,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       : null,
                   level: _digits(_progression?['level'] ?? profile['level'] ?? 1),
                   xp: _digits(_progression?['total_xp'] ?? profile['xp'] ?? 0),
-                  xpIntoLevel: (_progression?['xp_into_level'] as num?)?.toInt() ?? 0,
-                  xpNeeded: (_progression?['xp_needed'] as num?)?.toInt() ?? 0,
-                  xpRemaining: (_progression?['xp_remaining'] as num?)?.toInt() ?? 0,
-                  progress: (_progression?['progress'] as num?)?.toDouble() ?? 0,
+                  xpIntoLevel: _safeInt(_progression?['xp_into_level']),
+                  xpNeeded: _safeInt(_progression?['xp_needed']),
+                  xpRemaining: _safeInt(_progression?['xp_remaining']),
+                  progress: _safeDouble(_progression?['progress']),
                   onTap: () async {
                     await context.push('/progression');
                     if (mounted) await _loadAccount();
@@ -532,6 +541,16 @@ class _PlayerCard extends StatelessWidget {
       ])),
     ]),
   );
+}
+
+int _safeInt(Object? value) {
+  if (value is num) return value.toInt();
+  return int.tryParse(value?.toString() ?? '') ?? 0;
+}
+
+double _safeDouble(Object? value) {
+  if (value is num) return value.toDouble();
+  return double.tryParse(value?.toString() ?? '') ?? 0;
 }
 
 String _formatDigits(Object? value) {
