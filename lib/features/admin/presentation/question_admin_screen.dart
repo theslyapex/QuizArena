@@ -17,6 +17,9 @@ class _QuestionAdminScreenState extends State<QuestionAdminScreen> {
   int offset = 0;
   int totalCount = 0;
   Map<String, dynamic> counts = const {};
+  final Set<String> selectedIds = <String>{};
+  bool selectingAll = false;
+  bool bulkWorking = false;
   static const int pageSize = 50;
 
   @override
@@ -51,6 +54,69 @@ class _QuestionAdminScreenState extends State<QuestionAdminScreen> {
 
   List<Map<String, dynamic>> items(String key) =>
       ((data?[key] as List?) ?? const []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+
+  bool get allVisibleSelected => items('questions').isNotEmpty &&
+      items('questions').every((q) => selectedIds.contains(q['id'].toString()));
+
+  Future<void> selectAllMatching() async {
+    if (selectingAll || totalCount == 0) return;
+    setState(() => selectingAll = true);
+    try {
+      final ids = <String>{};
+      for (var start = 0; start < totalCount; start += 100) {
+        final result = await client.rpc('get_question_admin_page', params: {
+          'p_status': filter, 'p_limit': 100, 'p_offset': start,
+        });
+        final page = Map<String, dynamic>.from(result as Map);
+        final questions = (page['questions'] as List? ?? const []);
+        ids.addAll(questions.map((q) => (q as Map)['id'].toString()));
+      }
+      if (!mounted) return;
+      setState(() { selectedIds..clear()..addAll(ids); selectingAll = false; });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${ids.length} سؤال از فیلتر فعلی انتخاب شد.')));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => selectingAll = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('انتخاب همه سؤال‌ها انجام نشد: $e')));
+    }
+  }
+
+  Future<void> bulkChangeStatus(String targetStatus) async {
+    if (selectedIds.isEmpty || bulkWorking) return;
+    final ids = <String>[];
+    for (var start = 0; start < totalCount; start += 100) {
+      final result = await client.rpc('get_question_admin_page', params: {
+        'p_status': filter, 'p_limit': 100, 'p_offset': start,
+      });
+      final page = Map<String, dynamic>.from(result as Map);
+      for (final raw in (page['questions'] as List? ?? const [])) {
+        final q = Map<String, dynamic>.from(raw as Map);
+        final id = q['id'].toString();
+        if (selectedIds.contains(id) && q['status'] == (targetStatus == 'review' ? 'draft' : 'review')) ids.add(id);
+      }
+    }
+    if (ids.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('سؤال واجد شرایطی برای این عملیات انتخاب نشده است.')));
+      return;
+    }
+    setState(() => bulkWorking = true);
+    var succeeded = 0;
+    final failures = <String>[];
+    for (final id in ids) {
+      try {
+        await client.rpc('set_question_admin_status', params: {
+          'p_question_id': id, 'p_status': targetStatus, 'p_review_notes': null,
+        });
+        succeeded++;
+      } catch (e) { failures.add(id); }
+    }
+    if (!mounted) return;
+    setState(() { bulkWorking = false; selectedIds.removeAll(ids); });
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(
+      '$succeeded سؤال با موفقیت ${targetStatus == 'review' ? 'به بازبینی ارسال شد' : 'منتشر شد'}${failures.isEmpty ? '.' : '، ${failures.length} مورد ناموفق بود.'}',
+    )));
+    await load();
+  }
 
   Future<void> edit([Map<String, dynamic>? question]) async {
     final isPublished = question?['status'] == 'published';
@@ -129,10 +195,39 @@ class _QuestionAdminScreenState extends State<QuestionAdminScreen> {
               ],
               selected: {filter}, showSelectedIcon: false,
               onSelectionChanged: (v) {
-                setState(() { filter = v.first; offset = 0; });
+                setState(() { filter = v.first; offset = 0; selectedIds.clear(); });
                 load();
               }),
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
+            if (shown.isNotEmpty) ...[
+              Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(color: AppTheme.surface, borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFF27314D))),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Checkbox(value: allVisibleSelected, onChanged: bulkWorking ? null : (v) => setState(() {
+                      if (v == true) { selectedIds.addAll(shown.map((q) => q['id'].toString())); }
+                      else { selectedIds.removeAll(shown.map((q) => q['id'].toString())); }
+                    })),
+                    const Expanded(child: Text('انتخاب همه سؤال‌های این صفحه')),
+                    Text('${selectedIds.length} انتخاب', style: const TextStyle(color: AppTheme.accent, fontWeight: FontWeight.bold)),
+                  ]),
+                  TextButton.icon(onPressed: selectingAll || bulkWorking ? null : selectAllMatching,
+                    icon: selectingAll ? const SizedBox(width: 16,height: 16,child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.select_all_rounded),
+                    label: Text(selectingAll ? 'در حال انتخاب همه...' : 'انتخاب تمام ${countFor(filter)} سؤال در این فیلتر')),
+                  if (selectedIds.isNotEmpty) Wrap(spacing: 8, runSpacing: 8, children: [
+                    if (filter == 'all' || filter == 'draft') FilledButton.tonalIcon(
+                      onPressed: bulkWorking ? null : () => bulkChangeStatus('review'),
+                      icon: const Icon(Icons.fact_check_outlined), label: const Text('ارسال انتخاب‌شده‌ها به بازبینی')),
+                    if (filter == 'all' || filter == 'review') FilledButton.icon(
+                      onPressed: bulkWorking ? null : () => bulkChangeStatus('published'),
+                      icon: const Icon(Icons.publish_rounded), label: const Text('انتشار انتخاب‌شده‌ها')),
+                    TextButton(onPressed: bulkWorking ? null : () => setState(selectedIds.clear), child: const Text('لغو انتخاب')),
+                  ]),
+                  if (bulkWorking) const LinearProgressIndicator(),
+                ])),
+              const SizedBox(height: 12),
+            ],
             if (shown.isEmpty) const Padding(padding: EdgeInsets.all(35), child: Center(child: Text('سؤالی در این بخش وجود ندارد.'))),
             ...shown.map((q) {
               final s = q['status'].toString();
@@ -140,6 +235,9 @@ class _QuestionAdminScreenState extends State<QuestionAdminScreen> {
               return Card(margin: const EdgeInsets.only(bottom: 10), child: Padding(
                 padding: const EdgeInsets.all(15), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
+                    Checkbox(value: selectedIds.contains(q['id'].toString()), onChanged: bulkWorking ? null : (v) => setState(() {
+                      if (v == true) selectedIds.add(q['id'].toString()); else selectedIds.remove(q['id'].toString());
+                    })),
                     Expanded(child: Text(q['category_title']?.toString() ?? 'بدون دسته', style: const TextStyle(color: AppTheme.textMuted, fontSize: 11))),
                     Text(statusLabel(s), style: TextStyle(color: color, fontSize: 11)),
                   ]),
