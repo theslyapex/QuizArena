@@ -56,18 +56,18 @@ class _GameItemShopScreenState extends State<GameItemShopScreen> {
     }
   }
 
-  Future<void> _buy(Map<String, dynamic> item) async {
+  Future<void> _buy(Map<String, dynamic> item, {int quantity = 1}) async {
     final key = item['item_key'].toString();
     if (_buying.contains(key)) return;
     setState(() => _buying.add(key));
     try {
-      final raw = await _client.rpc('purchase_game_shop_item', params: {'p_item_key': key});
+      final raw = await _client.rpc('purchase_game_shop_item', params: {'p_item_key': key, 'p_quantity': quantity});
       final result = Map<String, dynamic>.from(raw as Map);
       if (!mounted) return;
       final currency = result['currency'] == 'gems' ? 'الماس' : 'سکه';
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(item['title_fa'].toString() + ' خریداری شد. ' +
-          _digits(result['price']) + ' ' + currency + ' پرداخت شد.'),
+          _digits(result['price']) + ' ' + currency + ' پرداخت شد. (' + _digits(result['quantity_added']) + ' عدد)'),
       ));
       await _load();
     } on PostgrestException catch (error) {
@@ -88,6 +88,45 @@ class _GameItemShopScreenState extends State<GameItemShopScreen> {
     }
   }
 
+  Future<void> _chooseQuantity(Map<String, dynamic> item) async {
+    final controller = TextEditingController(text: '1');
+    final unitPrice = (item['price'] as num?)?.toInt() ?? 0;
+    int quantity = 0;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(builder: (context, refresh) {
+        final parsed = int.tryParse(controller.text.trim()) ?? 0;
+        final valid = parsed >= 1 && parsed <= 1000;
+        return AlertDialog(
+          title: Text('خرید ${item['title_fa']}'),
+          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('تعداد موردنظر را وارد کن. حداکثر خرید در هر سفارش ۱۰۰۰ عدد است.'),
+            const SizedBox(height: 14),
+            TextField(controller: controller, keyboardType: TextInputType.number, textAlign: TextAlign.center,
+              decoration: const InputDecoration(labelText: 'تعداد', hintText: 'مثلاً ۱۰۰'),
+              onChanged: (_) => refresh(() {})),
+            const SizedBox(height: 12),
+            Container(width: double.infinity, padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: AppTheme.primary.withValues(alpha: .12), borderRadius: BorderRadius.circular(12)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('قیمت هر عدد: ${_digits(unitPrice)} ${item['currency'] == 'gems' ? 'الماس' : 'سکه'}'),
+                const SizedBox(height: 5),
+                Text('مبلغ کل: ${valid ? _digits(unitPrice * parsed) : '---'} ${item['currency'] == 'gems' ? 'الماس' : 'سکه'}',
+                  style: const TextStyle(fontWeight: FontWeight.w900, color: AppTheme.accent)),
+              ]),
+            ),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('انصراف')),
+            FilledButton(onPressed: valid ? () { quantity = parsed; Navigator.pop(dialogContext); } : null, child: const Text('تأیید تعداد')),
+          ],
+        );
+      }),
+    );
+    controller.dispose();
+    if (!mounted || quantity < 1 || quantity > 1000) return;
+    await _buy(item, quantity: quantity);
+  }
   Future<void> _equip(Map<String, dynamic> item) async {
     final key = item['item_key'].toString();
     try {
@@ -270,12 +309,12 @@ class _GameItemShopScreenState extends State<GameItemShopScreen> {
             style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 11)),
           const SizedBox(height: 7),
           SizedBox(height: 34, child: FilledButton(
-            onPressed: buying || !canAfford ? null : () => _buy(item),
+            onPressed: buying ? null : (item['item_type'] == 'consumable' ? () => _chooseQuantity(item) : (!canAfford ? null : () => _buy(item))),
             style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12),
               backgroundColor: AppTheme.primary),
             child: buying
               ? const SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2))
-              : const Text('خرید', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+              : Text(item['item_type'] == 'consumable' ? 'انتخاب تعداد' : 'خرید', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
           )),
         ]),
       ]),
