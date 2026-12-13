@@ -117,12 +117,6 @@ class _GameItemShopScreenState extends State<GameItemShopScreen> {
     return _loadout['entrance_effect_key']?.toString() ?? '';
   }
 
-  List<Color> _cosmeticColors(String style) {
-    if (style.contains('obsidian')) return const [Color(0xFF171923), Color(0xFFFFC857), Color(0xFF6D5A36)];
-    if (style.contains('celestial') || style.contains('aurora')) return const [Color(0xFF38BFEA), Color(0xFF9B83FF), Color(0xFFFFD978)];
-    if (style.contains('nebula') || style.contains('rift')) return const [Color(0xFF6B43B8), Color(0xFF2B8FC4), Color(0xFFE6A7FF)];
-    return const [Color(0xFFFFD36B), Color(0xFF8C5AE8), Color(0xFF2C2456)];
-  }
 
   Widget _cosmeticCard(Map<String, dynamic> item, String slot) {
     final key = item['item_key'].toString();
