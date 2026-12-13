@@ -18,6 +18,7 @@ class _ClanAsyncChallengeScreenState extends State<ClanAsyncChallengeScreen> {
   bool _loading = true, _busy = false;
   String? _error;
   final Map<String, bool> _participantShams = {};
+  String _participantSignature = '';
 
   @override
   void initState() {
@@ -34,13 +35,18 @@ class _ClanAsyncChallengeScreenState extends State<ClanAsyncChallengeScreen> {
       final result = await _db.rpc('get_clan_async_challenge_state',
           params: {'p_challenge_id': widget.challengeId});
       final state = Map<String, dynamic>.from(result as Map);
-      final participantIds = (state['participants'] as List? ?? const []).whereType<Map>().map((p) => p['user_id']?.toString() ?? '').where((id) => id.isNotEmpty).toSet();
-      final shams = await Future.wait(participantIds.map((id) async {
-        try { final cosmetics = await _db.rpc('get_public_player_cosmetics', params: {'p_user_id': id}); return MapEntry(id, (cosmetics as Map)['shams_badge_key']?.toString() == 'badge_shams'); }
-        catch (_) { return MapEntry<String, bool>(id, false); }
-      }));
+      final participantIds = (state['participants'] as List? ?? const []).whereType<Map>().map((p) => p['user_id']?.toString() ?? '').where((id) => id.isNotEmpty).toSet().toList()..sort();
+      final signature = participantIds.join('|');
+      List<MapEntry<String, bool>>? shams;
+      if (signature != _participantSignature) {
+        shams = await Future.wait(participantIds.map((id) async {
+          try { final cosmetics = await _db.rpc('get_public_player_cosmetics', params: {'p_user_id': id}); return MapEntry(id, (cosmetics as Map)['shams_badge_key']?.toString() == 'badge_shams'); }
+          catch (_) { return MapEntry<String, bool>(id, false); }
+        }));
+        _participantSignature = signature;
+      }
       if (mounted) setState(() {
-        _participantShams..clear()..addEntries(shams);
+        if (shams != null) _participantShams..clear()..addEntries(shams);
         _state = state;
         _loading = false; _error = null;
       });
