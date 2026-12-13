@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../store/presentation/shams_badge.dart';
 import '../../store/presentation/premium_profile_frame.dart';
 
 class SocialScreen extends StatefulWidget {
@@ -27,6 +28,7 @@ class _SocialScreenState extends State<SocialScreen>
   List<Map<String, dynamic>> _searchResults = [];
   Set<String> _onlineUsers = {};
   final Map<String, String?> _profileFrames = {};
+  final Map<String, bool> _profileShams = {};
   bool _loading = true;
   bool _searching = false;
   bool _busy = false;
@@ -145,6 +147,13 @@ class _SocialScreenState extends State<SocialScreen>
       _profileFrames
         ..clear()
         ..addEntries(frameResults);
+      final shamsResults = await Future.wait(ids.map((id) async {
+        try {
+          final cosmetics = await _client.rpc('get_public_player_cosmetics', params: {'p_user_id': id});
+          return MapEntry(id, (cosmetics as Map)['shams_badge_key']?.toString() == 'badge_shams');
+        } catch (_) { return MapEntry<String, bool>(id, false); }
+      }));
+      _profileShams..clear()..addEntries(shamsResults);
 
       List<Map<String, dynamic>> attachProfiles(
         List<Map<String, dynamic>> source,
@@ -446,10 +455,9 @@ class _SocialScreenState extends State<SocialScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      player['display_name']?.toString() ?? 'بازیکن',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    ShamsName(
+                      name: player['display_name']?.toString() ?? 'بازیکن',
+                      equipped: _profileShams[player['user_id']?.toString()] == true,
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 3),
