@@ -956,6 +956,39 @@ class _MatchScreenState extends State<MatchScreen> {
     }
   }
 
+  Future<void> _shareBattleRoomToClan() async {
+    if (!_isBattle || _data?['status'] != 'waiting' || _busy) return;
+    setState(() => _busy = true);
+    try {
+      final result = await _client.rpc('share_battle_room_to_clan',
+          params: {'p_match_id': widget.matchId});
+      final data = result is Map ? Map<String, dynamic>.from(result) : <String, dynamic>{};
+      if (mounted) {
+        final clanName = data['clan_name']?.toString() ?? 'کلن';
+        final already = data['already_shared'] == true;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(already
+              ? 'دعوت این اتاق قبلاً در چت $clanName منتشر شده است.'
+              : 'دعوت اتاق با موفقیت در چت $clanName منتشر شد.'),
+        ));
+      }
+    } on PostgrestException catch (e) {
+      if (mounted) {
+        final message = e.code == 'P0002'
+            ? 'برای اشتراک‌گذاری باید عضو یک کلن باشی.'
+            : e.code == '42501'
+                ? 'فقط سازنده اتاق می‌تواند آن را در کلن منتشر کند.'
+                : 'اشتراک‌گذاری اتاق انجام نشد.';
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      }
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('ارتباط با سرور برقرار نشد.')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Widget _lobby() {
     final ready = _me?['is_ready'] == true;
     final readyCount = _players.where((p) => p['is_ready'] == true).length;
@@ -1014,6 +1047,19 @@ class _MatchScreenState extends State<MatchScreen> {
                   style: TextStyle(color: Color(0xFF9EABC5), fontSize: 10)),
               ]),
             ),
+            const SizedBox(height: 10),
+            SizedBox(width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: _busy ? null : _shareBattleRoomToClan,
+                icon: const Icon(Icons.forum_rounded, size: 17),
+                label: const Text('اشتراک‌گذاری اتاق در چت کلن'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFFFFD166),
+                  side: BorderSide(color: const Color(0xFFFFD166).withValues(alpha: .55)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                ),
+              )),
           ] else ...[
             const SizedBox(height: 14),
             Text('این مسابقه شامل ${_fa(_data?['question_count'])} سؤال است.',
