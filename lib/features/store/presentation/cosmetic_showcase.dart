@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 
 const _ink = Color(0xFF101629);
 
+List<Color> cosmeticColorsFor(String key) => _lookColors(key);
+
 List<Color> _lookColors(String key) {
   if (key.contains('obsidian') || key.contains('crimson')) {
     return const [Color(0xFFFFD36B), Color(0xFFB66A36), Color(0xFF272536)];
