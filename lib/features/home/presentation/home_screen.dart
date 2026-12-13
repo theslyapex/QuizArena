@@ -193,6 +193,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 Expanded(child: _GameModeCard(icon: Icons.storefront_rounded, title: 'فروشگاه', subtitle: 'سکه و آیتم ویژه', color: const Color(0xFFFFC857), onTap: () => context.push('/store'))),
               ]),
               const SizedBox(height: 26),
+              const _SectionHeader(
+                title: 'کلن‌ها و رقابت تیمی',
+                subtitle: 'تیمت را بساز، عضوگیری کن و برای افتخار کلن بجنگ',
+              ),
+              const SizedBox(height: 12),
+              _ClanAccessCard(onTap: () => context.push('/clans')),
+              const SizedBox(height: 26),
               const _SectionHeader(title: 'مأموریت و پیشرفت', subtitle: 'هر روز بازی کن، جایزه بگیر'),
               const SizedBox(height: 12),
               _ModeTile(
@@ -230,6 +237,91 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
+
+
+class _ClanAccessCard extends StatelessWidget {
+  const _ClanAccessCard({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(22),
+          child: Ink(
+            padding: const EdgeInsets.all(17),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              gradient: const LinearGradient(
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+                colors: [Color(0xFF30265F), Color(0xFF19233F), Color(0xFF111A2D)],
+              ),
+              border: Border.all(color: const Color(0xFF8F7BFF).withValues(alpha: .48)),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF755CE8).withValues(alpha: .14),
+                  blurRadius: 22,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 58,
+                  height: 58,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFFFD978), Color(0xFFB88BFF), Color(0xFF7058D8)],
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF9C7BFF).withValues(alpha: .3),
+                        blurRadius: 16,
+                      ),
+                    ],
+                  ),
+                  child: const Icon(Icons.shield_rounded, color: Color(0xFF17162D), size: 31),
+                ),
+                const SizedBox(width: 14),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'ورود به دنیای کلن‌ها',
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white),
+                      ),
+                      SizedBox(height: 5),
+                      Text(
+                        'کشف کلن‌ها، ساخت تیم، رقابت رودررو و قهرمانی تیمی',
+                        maxLines: 2,
+                        style: TextStyle(fontSize: 10, height: 1.5, color: Color(0xFFD0CBEA)),
+                      ),
+                      SizedBox(height: 9),
+                      Row(
+                        children: [
+                          Icon(Icons.groups_rounded, size: 13, color: Color(0xFFFFD978)),
+                          SizedBox(width: 5),
+                          Text('اتحاد  •  رقابت  •  افتخار', style: TextStyle(
+                            fontSize: 9, fontWeight: FontWeight.w800, color: Color(0xFFFFD978))),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFFE2D9FF), size: 17),
+              ],
+            ),
+          ),
+        ),
+      );
+}
 
 class _SectionHeader extends StatelessWidget {
   const _SectionHeader({required this.title, required this.subtitle});
