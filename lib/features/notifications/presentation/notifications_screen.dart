@@ -216,14 +216,20 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               ),
                               title: ShamsName(
                                 name: item['title_fa']?.toString() ?? 'اعلان جدید',
-                                equipped: _senderShams[((item['payload'] is Map ? (item['payload'] as Map)['sender_user_id'] ?? (item['payload'] as Map)['from_user_id'] : null)?.toString())] == true,
+                                equipped: ((item['payload'] is Map ? (item['payload'] as Map)['sender_name'] : null) == null) && _senderShams[((item['payload'] is Map ? (item['payload'] as Map)['sender_user_id'] ?? (item['payload'] as Map)['from_user_id'] : null)?.toString())] == true,
                                 style: TextStyle(fontWeight: read ? FontWeight.normal : FontWeight.bold),
                               ),
-                              subtitle: Text(
-                                item['body_fa']?.toString() ?? '',
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
+                              subtitle: Builder(builder: (context) {
+                                final payload = item['payload'] is Map ? item['payload'] as Map : const <String, dynamic>{};
+                                final senderName = payload['sender_name']?.toString();
+                                final senderId = (payload['sender_user_id'] ?? payload['from_user_id'])?.toString();
+                                final hasShams = _senderShams[senderId] == true;
+                                return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                                  if (senderName != null && senderName.isNotEmpty)
+                                    ShamsName(name:senderName,equipped:hasShams,style:const TextStyle(color:AppTheme.accent,fontSize:10,fontWeight:FontWeight.w800)),
+                                  Text(item['body_fa']?.toString() ?? '',maxLines:2,overflow:TextOverflow.ellipsis),
+                                ]);
+                              }),
                               trailing: Text(
                                 _time(item['created_at']),
                                 style: const TextStyle(fontSize: 10, color: AppTheme.textMuted),
