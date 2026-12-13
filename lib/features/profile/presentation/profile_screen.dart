@@ -81,7 +81,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       try {
         final cosmetics = await _client.rpc('get_my_cosmetic_loadout');
         profileFrameKey = (cosmetics as Map)['profile_frame_key']?.toString();
-        _shamsEquipped = (cosmetics as Map)['shams_badge_key']?.toString() == 'badge_shams';
+        _shamsEquipped = cosmetics['shams_badge_key']?.toString() == 'badge_shams';
       } catch (error) {
         debugPrint('Profile cosmetics unavailable: $error');
       }
