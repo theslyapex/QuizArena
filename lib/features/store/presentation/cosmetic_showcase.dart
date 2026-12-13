@@ -1,28 +1,17 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'premium_profile_frame.dart';
 
 const _ink = Color(0xFF101629);
 
-List<Color> cosmeticColorsFor(String key) => _lookColors(key);
-
-List<Color> _lookColors(String key) {
+List<Color> cosmeticColorsFor(String key) {
   if (key.contains('golden')) return const [Color(0xFFFFE08A), Color(0xFFB87924), Color(0xFF553A26)];
   if (key.contains('plasma')) return const [Color(0xFF55E7FF), Color(0xFF5969F5), Color(0xFFFF72D2)];
-  if (key.contains('obsidian') || key.contains('crimson')) {
-    return const [Color(0xFFFFD36B), Color(0xFFB66A36), Color(0xFF272536)];
-  }
-  if (key.contains('celestial') || key.contains('aurora') || key.contains('phoenix')) {
-    return const [Color(0xFF67E6F5), Color(0xFF8C72F5), Color(0xFFFFD889)];
-  }
-  if (key.contains('nebula') || key.contains('rift') || key.contains('void')) {
-    return const [Color(0xFFB66CFF), Color(0xFF5267E8), Color(0xFF17234A)];
-  }
-  if (key.contains('eternal') || key.contains('sovereign') || key.contains('royal')) {
-    return const [Color(0xFFFFD166), Color(0xFF9A55E8), Color(0xFF34204F)];
-  }
-  if (key.contains('thunder') || key.contains('united')) {
-    return const [Color(0xFF72F2E2), Color(0xFF3B8FE8), Color(0xFF28245A)];
-  }
+  if (key.contains('obsidian') || key.contains('crimson')) return const [Color(0xFFFFD36B), Color(0xFFB66A36), Color(0xFF272536)];
+  if (key.contains('celestial') || key.contains('aurora') || key.contains('phoenix')) return const [Color(0xFF67E6F5), Color(0xFF8C72F5), Color(0xFFFFD889)];
+  if (key.contains('nebula') || key.contains('rift') || key.contains('void')) return const [Color(0xFFB66CFF), Color(0xFF5267E8), Color(0xFF17234A)];
+  if (key.contains('eternal') || key.contains('sovereign') || key.contains('royal')) return const [Color(0xFFFFD166), Color(0xFF9A55E8), Color(0xFF34204F)];
+  if (key.contains('thunder') || key.contains('united')) return const [Color(0xFF72F2E2), Color(0xFF3B8FE8), Color(0xFF28245A)];
   return const [Color(0xFFFFD36B), Color(0xFF8959E8), Color(0xFF30265A)];
 }
 
@@ -36,10 +25,10 @@ Future<void> showCosmeticShowcase(
     context: context,
     builder: (context) => Dialog(
       backgroundColor: const Color(0xFF171D30),
-      insetPadding: const EdgeInsets.symmetric(horizontal: 22, vertical: 28),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(26),
-        side: BorderSide(color: _lookColors(itemKey)[0].withValues(alpha: .55)),
+        side: BorderSide(color: cosmeticColorsFor(itemKey)[0].withValues(alpha: .55)),
       ),
       child: Padding(
         padding: const EdgeInsets.all(18),
@@ -49,20 +38,18 @@ Future<void> showCosmeticShowcase(
             Row(children: [
               const Icon(Icons.visibility_rounded, color: Color(0xFFFFD166)),
               const SizedBox(width: 8),
-              Expanded(child: Text(title, style: const TextStyle(
-                fontWeight: FontWeight.w900, fontSize: 16))),
-              IconButton(onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.close_rounded)),
+              Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
+              IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
             ]),
             const SizedBox(height: 12),
-            CosmeticShowcase(itemKey: itemKey, slot: slot, height: 190, expanded: true),
+            CosmeticShowcase(itemKey: itemKey, slot: slot, height: 220, expanded: true),
             const SizedBox(height: 12),
-            Text(_lookDescription(itemKey, slot), textAlign: TextAlign.center,
+            Text(_lookDescription(slot), textAlign: TextAlign.center,
               style: const TextStyle(color: Color(0xFFB8C0D4), height: 1.8, fontSize: 11)),
-            const SizedBox(height: 10),
-            const Text('پیش‌نمایش نمایشی است و پیش از خرید می‌توانی ظاهر را بررسی کنی.',
+            const SizedBox(height: 8),
+            const Text('برای افکت ورود، انیمیشن به‌صورت پیوسته پخش می‌شود؛ قاب و پیام نیز با جزئیات واقعی نمایش داده می‌شوند.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Color(0xFF7F8AA6), fontSize: 9)),
+              style: TextStyle(color: Color(0xFF8F9AB2), fontSize: 9, height: 1.7)),
           ],
         ),
       ),
@@ -70,22 +57,16 @@ Future<void> showCosmeticShowcase(
   );
 }
 
-String _lookDescription(String key, String slot) {
-  if (slot == 'profile_frame' || slot == 'member_frame') {
-    return 'جزئیات حلقه، لایه‌های فلزی و هاله نور این قاب در نمای پروفایل و کنار نام بازیکن دیده می‌شود.';
-  }
-  if (slot == 'chat_effect') {
-    return 'این نمونه، حباب پیام را با رنگ، درخشش و حرکت مخصوص همین جلوه نمایش می‌دهد.';
-  }
-  if (slot == 'entrance_effect' || slot == 'entrance') {
-    return 'این صحنه نمونه ورود بازیکن به لابی مسابقه است؛ افکت انتخابی با همین هویت بصری نمایش داده می‌شود.';
-  }
+String _lookDescription(String slot) {
+  if (slot == 'profile_frame') return 'این قاب با ساختار فلزی، قطعات تزئینی و فرم اختصاصی خودش روی تصویر واقعی پروفایل قرار می‌گیرد.';
+  if (slot == 'chat_effect') return 'شکل حباب، لبه‌ها، تزئینات و حرکت نور این پیام با سایر جلوه‌های چت متفاوت است.';
+  if (slot == 'entrance_effect' || slot == 'entrance') return 'این پیش‌نمایش، توالی ورود بازیکن به لابی را به‌شکل انیمیشن زنده نمایش می‌دهد.';
   if (slot == 'banner') return 'بنر اختصاصی کلن در سربرگ و کارت‌های معرفی کلن نمایش داده می‌شود.';
   if (slot == 'flag') return 'پرچم اختصاصی کلن در نشان و کارت‌های معرفی آن دیده می‌شود.';
   return 'پیش‌نمایش ظاهر انتخاب‌شده.';
 }
 
-class CosmeticShowcase extends StatelessWidget {
+class CosmeticShowcase extends StatefulWidget {
   const CosmeticShowcase({
     super.key,
     required this.itemKey,
@@ -100,155 +81,175 @@ class CosmeticShowcase extends StatelessWidget {
   final bool expanded;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = _lookColors(itemKey);
-    if (slot == 'profile_frame' || slot == 'member_frame') {
-      return _frame(colors, height);
+  State<CosmeticShowcase> createState() => _CosmeticShowcaseState();
+}
+
+class _CosmeticShowcaseState extends State<CosmeticShowcase> with SingleTickerProviderStateMixin {
+  AnimationController? _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.slot == 'entrance_effect' || widget.slot == 'entrance') {
+      _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 3200))..repeat();
     }
-    if (slot == 'chat_effect') return _chat(colors, height);
-    if (slot == 'entrance_effect' || slot == 'entrance') return _entrance(colors, height);
-    if (slot == 'banner') return _banner(colors, height);
-    if (slot == 'flag') return _flag(colors, height);
-    return _banner(colors, height);
   }
 
-  Widget _frame(List<Color> colors, double h) {
-    final size = h * .82;
-    final key = itemKey;
-    final isObsidian = key.contains('obsidian');
-    final isCelestial = key.contains('celestial');
-    final isNebula = key.contains('nebula') || key.contains('royal');
-    final isAurora = key.contains('aurora');
-    final isChampion = key.contains('eternal') || key.contains('champion') || key.contains('sovereign');
-    final clanSigil = key.contains('sigil');
-    final emblem = isObsidian ? Icons.shield_rounded
-      : isCelestial ? Icons.auto_awesome_rounded
-      : isNebula ? Icons.blur_on_rounded
-      : isAurora ? Icons.wb_twilight_rounded
-      : clanSigil ? Icons.military_tech_rounded
-      : Icons.workspace_premium_rounded;
-    return SizedBox(height: h, child: Center(
-      child: SizedBox(width: size, height: size,
-        child: Stack(alignment: Alignment.center, children: [
-          if (isNebula)
-            Container(width: size * .96, height: size * .96,
-              decoration: BoxDecoration(shape: BoxShape.circle,
-                border: Border.all(color: colors[1].withValues(alpha: .85), width: size * .075))),
-          Container(
-            decoration: BoxDecoration(shape: BoxShape.circle,
-              gradient: SweepGradient(startAngle: isAurora ? 1.2 : 0,
-                colors: [...colors, colors.first, ...colors.reversed]),
-              boxShadow: [BoxShadow(color: colors.first.withValues(alpha: .48), blurRadius: h * .18)]),
-          ),
-          Padding(padding: EdgeInsets.all(size * .085), child: Container(
-            decoration: BoxDecoration(shape: BoxShape.circle,
-              border: Border.all(color: isObsidian || isChampion
-                ? const Color(0xFFFFE6A0) : Colors.white.withValues(alpha: .8),
-                width: isChampion ? 2.4 : 1.3),
-              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-                colors: [const Color(0xFF292342), const Color(0xFF080D1A)])),
-            child: Stack(alignment: Alignment.center, children: [
-              if (isNebula || isAurora)
-                Container(width: size * .48, height: size * .48,
-                  decoration: BoxDecoration(shape: BoxShape.circle,
-                    border: Border.all(color: colors[0].withValues(alpha: .42), width: 1.2))),
-              Icon(Icons.person_rounded, color: Colors.white, size: size * .42),
-              Positioned(bottom: size * .08, child: Container(width: size * .32, height: 2,
-                decoration: BoxDecoration(color: colors[0], borderRadius: BorderRadius.circular(4)))),
-            ]),
-          )),
-          if (isObsidian || isChampion)
-            Positioned(top: -1, child: Icon(emblem,
-              color: const Color(0xFFFFE08A), size: size * .25)),
-          if (isCelestial || isAurora)
-            Positioned(top: size * .10, right: size * .05,
-              child: Icon(emblem, color: colors[0], size: size * .18)),
-          if (isNebula)
-            Positioned(bottom: size * .06, left: size * .12,
-              child: Icon(Icons.star_rounded, color: colors[2], size: size * .16)),
-          if (clanSigil)
-            Positioned(top: size * .08, child: Icon(emblem, color: colors[0], size: size * .18)),
-          if (isChampion)
-            Positioned(bottom: size * .04, right: size * .12,
-              child: Icon(Icons.diamond_rounded, color: const Color(0xFFFFD166), size: size * .16)),
-          if (isAurora)
-            Positioned(bottom: size * .03, right: size * .12,
-              child: Icon(Icons.star_rounded, color: colors[1], size: size * .16)),
-        ]),
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final key = widget.itemKey;
+    final slot = widget.slot;
+    if (slot == 'profile_frame' || slot == 'member_frame') return _frame(key);
+    if (slot == 'chat_effect') return _chat(key);
+    if (slot == 'entrance_effect' || slot == 'entrance') return _entrance(key);
+    if (slot == 'banner') return _banner(key);
+    if (slot == 'flag') return _flag(key);
+    return _banner(key);
+  }
+
+  Widget _frame(String key) {
+    final size = widget.expanded ? 166.0 : widget.height * .82;
+    return SizedBox(height: widget.height, child: Center(
+      child: PremiumProfileFrame(
+        frameKey: key,
+        size: size,
+        child: Container(
+          color: const Color(0xFF11182A),
+          child: const Center(child: Icon(Icons.person_rounded, color: Colors.white, size: 44)),
+        ),
       ),
     ));
   }
 
-  Widget _chat(List<Color> colors, double h) {
-    return SizedBox(height: h, child: Center(child: Container(
-      width: expanded ? 260 : 110,
-      padding: EdgeInsets.symmetric(horizontal: expanded ? 15 : 9, vertical: expanded ? 12 : 8),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(colors: [colors[0].withValues(alpha: .9), colors[1].withValues(alpha: .78)]),
-        borderRadius: const BorderRadius.only(topLeft: Radius.circular(17),
-          topRight: Radius.circular(17), bottomLeft: Radius.circular(5), bottomRight: Radius.circular(17)),
-        border: Border.all(color: Colors.white.withValues(alpha: .65)),
-        boxShadow: [BoxShadow(color: colors[0].withValues(alpha: .38), blurRadius: 18)],
-      ),
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Container(width: 7, height: 7, decoration: BoxDecoration(color: Colors.white,
-            shape: BoxShape.circle, boxShadow: [BoxShadow(color: colors[0], blurRadius: 6)])),
-          const SizedBox(width: 6),
-          Text(itemKey.contains('golden') ? 'پیام سلطنتی' : itemKey.contains('plasma') ? 'پیام پلاسما' :
-            itemKey.contains('nebula') ? 'پیام سحابی' : 'پیام شاهانه',
-            style: TextStyle(color: Colors.white.withValues(alpha: .9), fontSize: expanded ? 10 : 7,
-              fontWeight: FontWeight.w900)),
-        ]),
-        SizedBox(height: expanded ? 7 : 4),
-        Text('آماده‌ای برای رقابت؟', style: TextStyle(color: Colors.white,
-          fontSize: expanded ? 14 : 9, fontWeight: FontWeight.w900)),
-        if (expanded) const Text('جلوه اختصاصی پیام در گفتگو',
-          style: TextStyle(color: Colors.white70, fontSize: 10)),
-      ]),
-    )));
-  }
-
-  Widget _entrance(List<Color> colors, double h) {
-    final title = itemKey.contains('thunder') ? 'ورود صاعقه‌ای' :
-      itemKey.contains('rift') ? 'دروازه بُعد' :
-      itemKey.contains('celestial') ? 'فرود آسمانی' :
-      itemKey.contains('united') ? 'ورود متحد' : 'ورود امپراتور';
-    final icon = itemKey.contains('thunder') ? Icons.bolt_rounded :
-      itemKey.contains('rift') ? Icons.blur_on_rounded :
-      itemKey.contains('celestial') ? Icons.flight_takeoff_rounded :
-      itemKey.contains('united') ? Icons.groups_rounded : Icons.workspace_premium_rounded;
-    return SizedBox(height: h, child: Center(child: TweenAnimationBuilder<double>(
-      tween: Tween(begin: .72, end: 1),
-      duration: const Duration(milliseconds: 850),
-      curve: Curves.elasticOut,
-      builder: (context, scale, child) => Transform.scale(scale: scale, child: child),
-      child: Container(
-        height: h * .86, width: expanded ? 285 : 116,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          gradient: RadialGradient(colors: [colors[0].withValues(alpha: .52), _ink, const Color(0xFF080D1A)]),
-          border: Border.all(color: colors[0].withValues(alpha: .8)),
-          boxShadow: [BoxShadow(color: colors[1].withValues(alpha: .4), blurRadius: 22)],
+  Widget _chat(String key) {
+    final colors = cosmeticColorsFor(key);
+    final golden = key.contains('golden');
+    final plasma = key.contains('plasma');
+    final nebula = key.contains('nebula');
+    final radius = golden
+      ? const BorderRadius.only(topLeft: Radius.circular(7), topRight: Radius.circular(22), bottomLeft: Radius.circular(22), bottomRight: Radius.circular(22))
+      : plasma
+        ? const BorderRadius.only(topLeft: Radius.circular(22), topRight: Radius.circular(7), bottomLeft: Radius.circular(22), bottomRight: Radius.circular(22))
+        : nebula
+          ? const BorderRadius.all(Radius.circular(28))
+          : const BorderRadius.only(topLeft: Radius.circular(22), topRight: Radius.circular(22), bottomLeft: Radius.circular(7), bottomRight: Radius.circular(22));
+    final title = golden ? 'مُهر سلطنتی' : plasma ? 'پالس انرژی' : nebula ? 'پیام کهکشانی' : 'فرمان شاهانه';
+    return SizedBox(
+      height: widget.height,
+      child: Center(
+        child: AnimatedBuilder(
+          animation: _controllerForChat,
+          builder: (context, _) {
+            final phase = _controllerForChat.value;
+            return Container(
+              width: widget.expanded ? 290 : 112,
+              padding: EdgeInsets.symmetric(horizontal: widget.expanded ? 17 : 9, vertical: widget.expanded ? 14 : 8),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment(-1 + phase * 1.5, -1),
+                  end: Alignment(1 - phase * 1.5, 1),
+                  colors: [colors[0].withValues(alpha: .88), colors[1].withValues(alpha: .92), colors[2]],
+                ),
+                borderRadius: radius,
+                border: Border.all(color: golden ? const Color(0xFFFFE7A8) : colors[0], width: golden ? 2 : 1.4),
+                boxShadow: [BoxShadow(color: colors[0].withValues(alpha: .35 + .12 * math.sin(phase * math.pi * 2)), blurRadius: 22, spreadRadius: 1)],
+              ),
+              child: CustomPaint(
+                foregroundPainter: _ChatOrnamentPainter(key: key, phase: phase, colors: colors),
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Icon(golden ? Icons.verified_rounded : plasma ? Icons.bolt_rounded : nebula ? Icons.auto_awesome_rounded : Icons.workspace_premium_rounded,
+                      color: Colors.white, size: widget.expanded ? 17 : 11),
+                    const SizedBox(width: 6),
+                    Text(title, style: TextStyle(color: Colors.white, fontSize: widget.expanded ? 11 : 7, fontWeight: FontWeight.w900)),
+                    const Spacer(),
+                    if (widget.expanded) const Text('ویژه', style: TextStyle(color: Colors.white70, fontSize: 9)),
+                  ]),
+                  SizedBox(height: widget.expanded ? 10 : 5),
+                  Text('آماده‌ای برای رقابت؟', style: TextStyle(color: Colors.white, fontSize: widget.expanded ? 16 : 9, fontWeight: FontWeight.w900)),
+                  if (widget.expanded) ...[
+                    const SizedBox(height: 5),
+                    Text(golden ? 'با شکوه و مُهر طلایی' : plasma ? 'با رگه‌های انرژی و نور' : nebula ? 'با ذرات و مدارهای ستاره‌ای' : 'با نشان و حاشیه سلطنتی',
+                      style: const TextStyle(color: Colors.white.withValues(alpha: .82), fontSize: 10)),
+                  ],
+                ]),
+              ),
+            );
+          },
         ),
-        child: Stack(alignment: Alignment.center, children: [
-          Positioned.fill(child: CustomPaint(painter: _RaysPainter(colors: colors))),
-          Container(width: h * .36, height: h * .36,
-            decoration: BoxDecoration(shape: BoxShape.circle,
-              gradient: LinearGradient(colors: colors),
-              border: Border.all(color: Colors.white.withValues(alpha: .75), width: 1.5),
-              boxShadow: [BoxShadow(color: colors[0].withValues(alpha: .85), blurRadius: 24)]),
-            child: Icon(icon, color: Colors.white, size: h * .22)),
-          Positioned(bottom: 7, child: Text(title,
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: expanded ? 11 : 8))),
-        ]),
       ),
-    )));
+    );
   }
 
-  Widget _banner(List<Color> colors, double h) {
-    return SizedBox(height: h, child: Center(child: Container(
-      height: h * .78, width: expanded ? 285 : 112,
+  Animation<double> get _controllerForChat => _controller ?? const AlwaysStoppedAnimation(0);
+
+  Widget _entrance(String key) {
+    final colors = cosmeticColorsFor(key);
+    final thunder = key.contains('thunder');
+    final rift = key.contains('rift');
+    final celestial = key.contains('celestial');
+    final title = thunder ? 'ورود صاعقه‌ای' : rift ? 'دروازه بُعد' : celestial ? 'فرود آسمانی' : 'ورود امپراتور';
+    final icon = thunder ? Icons.bolt_rounded : rift ? Icons.blur_on_rounded : celestial ? Icons.flight_takeoff_rounded : Icons.workspace_premium_rounded;
+    final controller = _controller ?? const AlwaysStoppedAnimation(0);
+    return SizedBox(
+      height: widget.height,
+      child: Center(
+        child: AnimatedBuilder(
+          animation: controller,
+          builder: (context, _) {
+            final phase = controller.value;
+            return Container(
+              width: widget.expanded ? 310 : 116,
+              height: widget.expanded ? 178 : widget.height * .88,
+              decoration: BoxDecoration(
+                color: const Color(0xFF080E1D),
+                borderRadius: BorderRadius.circular(widget.expanded ? 24 : 15),
+                border: Border.all(color: colors[0].withValues(alpha: .8), width: 1.4),
+                boxShadow: [BoxShadow(color: colors[1].withValues(alpha: .24 + .18 * math.sin(phase * math.pi * 2)), blurRadius: 24)],
+              ),
+              child: Stack(alignment: Alignment.center, children: [
+                Positioned.fill(child: CustomPaint(painter: _EntrancePainter(key: key, phase: phase, colors: colors))),
+                Transform.translate(
+                  offset: Offset(0, celestial ? -math.sin(phase * math.pi * 2) * (widget.expanded ? 20 : 6) : 0),
+                  child: Transform.scale(
+                    scale: rift ? .78 + .22 * math.sin(phase * math.pi).abs() : .92 + .08 * math.sin(phase * math.pi * 2),
+                    child: Container(
+                      width: widget.expanded ? 66 : 31,
+                      height: widget.expanded ? 66 : 31,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(colors: colors),
+                        border: Border.all(color: Colors.white, width: 2),
+                        boxShadow: [BoxShadow(color: colors[0].withValues(alpha: .85), blurRadius: 24, spreadRadius: 2)],
+                      ),
+                      child: Icon(icon, color: Colors.white, size: widget.expanded ? 35 : 17),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  bottom: widget.expanded ? 14 : 5,
+                  child: Text(title, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: widget.expanded ? 12 : 7)),
+                ),
+                if (widget.expanded)
+                  Positioned(top: 12, child: Text('پیش‌نمایش انیمیشنی', style: TextStyle(color: colors[0], fontSize: 9, fontWeight: FontWeight.w800))),
+              ]),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _banner(String key) {
+    final colors = cosmeticColorsFor(key);
+    return SizedBox(height: widget.height, child: Center(child: Container(
+      height: widget.height * .78, width: widget.expanded ? 285 : 112,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         borderRadius: const BorderRadius.horizontal(left: Radius.circular(18), right: Radius.circular(7)),
@@ -257,34 +258,31 @@ class CosmeticShowcase extends StatelessWidget {
         boxShadow: [BoxShadow(color: colors[0].withValues(alpha: .28), blurRadius: 15)],
       ),
       child: Row(children: [
-        Icon(Icons.shield_rounded, color: Colors.white.withValues(alpha: .95), size: h * .35),
+        Icon(Icons.shield_rounded, color: Colors.white.withValues(alpha: .95), size: widget.height * .35),
         const SizedBox(width: 8),
-        Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(itemKey.contains('crimson') ? 'سلسله سرخ' : itemKey.contains('void') ? 'امپراتوری خلأ' : 'فرمانروایی آسمانی',
-              maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: Colors.white, fontSize: expanded ? 14 : 9, fontWeight: FontWeight.w900)),
-            Text('[ ARENA CLAN ]', style: TextStyle(color: Colors.white70, fontSize: expanded ? 8 : 6,
-              letterSpacing: 1.1)),
-          ])),
+        Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(key.contains('crimson') ? 'سلسله سرخ' : key.contains('void') ? 'امپراتوری خلأ' : 'فرمانروایی آسمانی',
+            maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: Colors.white, fontSize: widget.expanded ? 14 : 9, fontWeight: FontWeight.w900)),
+          Text('ARENA CLAN', style: TextStyle(color: Colors.white70, fontSize: widget.expanded ? 8 : 6, letterSpacing: 1.1)),
+        ])),
       ]),
     )));
   }
 
-  Widget _flag(List<Color> colors, double h) {
-    return SizedBox(height: h, child: Center(child: SizedBox(
-      width: expanded ? 190 : 100, height: h * .82,
+  Widget _flag(String key) {
+    final colors = cosmeticColorsFor(key);
+    return SizedBox(height: widget.height, child: Center(child: SizedBox(
+      width: widget.expanded ? 190 : 100, height: widget.height * .82,
       child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Container(width: 4, decoration: BoxDecoration(color: const Color(0xFFC9D2E5),
-          borderRadius: BorderRadius.circular(4))),
+        Container(width: 4, decoration: BoxDecoration(color: const Color(0xFFC9D2E5), borderRadius: BorderRadius.circular(4))),
         const SizedBox(width: 4),
         Expanded(child: Align(alignment: Alignment.centerLeft, child: ClipPath(
           clipper: _PennantClipper(),
-          child: Container(height: h * .62,
-            decoration: BoxDecoration(gradient: LinearGradient(colors: colors),
-              boxShadow: [BoxShadow(color: colors[0].withValues(alpha: .4), blurRadius: 12)]),
-            child: Center(child: Icon(itemKey.contains('lion') ? Icons.pets_rounded : Icons.local_fire_department_rounded,
-              color: Colors.white, size: h * .30)),
+          child: Container(height: widget.height * .62,
+            decoration: BoxDecoration(gradient: LinearGradient(colors: colors), boxShadow: [BoxShadow(color: colors[0].withValues(alpha: .4), blurRadius: 12)]),
+            child: Center(child: Icon(key.contains('lion') ? Icons.pets_rounded : Icons.local_fire_department_rounded,
+              color: Colors.white, size: widget.height * .30)),
           ),
         ))),
       ]),
@@ -292,23 +290,99 @@ class CosmeticShowcase extends StatelessWidget {
   }
 }
 
-class _RaysPainter extends CustomPainter {
-  const _RaysPainter({required this.colors});
+class _ChatOrnamentPainter extends CustomPainter {
+  const _ChatOrnamentPainter({required this.key, required this.phase, required this.colors});
+  final String key;
+  final double phase;
   final List<Color> colors;
   @override
   void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    for (var i = 0; i < 16; i++) {
-      final angle = i * math.pi / 8;
-      final paint = Paint()..color = colors[i % colors.length].withValues(alpha: .32)
-        ..strokeWidth = i.isEven ? 1.8 : 1;
-      final start = center + Offset(math.cos(angle) * size.width * .19, math.sin(angle) * size.height * .19);
-      final end = center + Offset(math.cos(angle) * size.width * .47, math.sin(angle) * size.height * .42);
-      canvas.drawLine(start, end, paint);
+    final p = Paint()..style = PaintingStyle.stroke..strokeWidth = 1.3..color = Colors.white.withValues(alpha: .48);
+    if (key.contains('golden')) {
+      final path = Path()..moveTo(8, 8)..lineTo(8, size.height - 8)..lineTo(size.width - 8, size.height - 8);
+      canvas.drawPath(path, p);
+      canvas.drawCircle(Offset(size.width - 12, 12), 3.5, Paint()..color = const Color(0xFFFFE7A8));
+      canvas.drawLine(Offset(size.width - 27, 8), Offset(size.width - 13, 8), p);
+    } else if (key.contains('plasma')) {
+      final y = size.height * (.22 + .12 * math.sin(phase * math.pi * 2));
+      final path = Path()..moveTo(12, y)..lineTo(size.width * .32, y + 5)..lineTo(size.width * .47, y - 3)..lineTo(size.width * .73, y + 4)..lineTo(size.width - 12, y - 2);
+      canvas.drawPath(path, p..color = Colors.white.withValues(alpha: .75)..strokeWidth = 1.7);
+    } else if (key.contains('nebula')) {
+      for (var i = 0; i < 7; i++) {
+        final x = (i * 37.0 + phase * size.width) % size.width;
+        final y = 8.0 + (i % 3) * 7.0;
+        canvas.drawCircle(Offset(x, y), i.isEven ? 1.7 : 1, Paint()..color = colors[i % colors.length].withValues(alpha: .9));
+      }
+      canvas.drawArc(Rect.fromLTWH(8, 5, size.width - 16, size.height - 10), math.pi, math.pi * .8, false, p);
+    } else {
+      final rect = Rect.fromLTWH(8, 8, size.width - 16, size.height - 16);
+      canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(14)), p);
+      canvas.drawCircle(Offset(size.width - 16, 16), 3.5, Paint()..color = const Color(0xFFFFE7A8));
     }
   }
   @override
-  bool shouldRepaint(covariant _RaysPainter oldDelegate) => oldDelegate.colors != colors;
+  bool shouldRepaint(covariant _ChatOrnamentPainter oldDelegate) => oldDelegate.phase != phase || oldDelegate.key != key;
+}
+
+class _EntrancePainter extends CustomPainter {
+  const _EntrancePainter({required this.key, required this.phase, required this.colors});
+  final String key;
+  final double phase;
+  final List<Color> colors;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width / 2, size.height / 2);
+    final r = math.min(size.width, size.height) * .34;
+    final pulse = .78 + .22 * math.sin(phase * math.pi * 2);
+    if (key.contains('rift')) {
+      for (var i = 0; i < 4; i++) {
+        final rr = r * (.58 + ((phase + i * .23) % 1) * .75);
+        canvas.drawOval(Rect.fromCenter(center: c, width: rr * 1.45, height: rr * .62),
+          Paint()..style = PaintingStyle.stroke..strokeWidth = 2.2 - i * .3..color = colors[i % colors.length].withValues(alpha: .72));
+      }
+      for (var i = 0; i < 12; i++) {
+        final a = i * math.pi / 6 + phase * math.pi * 2;
+        final p = c + Offset(math.cos(a) * r * 1.25, math.sin(a) * r * .52);
+        canvas.drawCircle(p, 1.8, Paint()..color = colors[i % colors.length]);
+      }
+    } else if (key.contains('thunder')) {
+      for (var i = 0; i < 4; i++) {
+        final a = i * math.pi / 2 + phase * .8;
+        final start = c + Offset(math.cos(a) * r * .35, math.sin(a) * r * .35);
+        final end = c + Offset(math.cos(a) * r * (1.55 * pulse), math.sin(a) * r * (1.55 * pulse));
+        final path = Path()..moveTo(start.dx, start.dy);
+        final mid = Offset((start.dx + end.dx) / 2 + math.sin(a * 3) * 8, (start.dy + end.dy) / 2);
+        path..lineTo(mid.dx, mid.dy)..lineTo(end.dx, end.dy);
+        canvas.drawPath(path, Paint()..style = PaintingStyle.stroke..strokeWidth = 2.8..strokeCap = StrokeCap.round..color = colors[0].withValues(alpha: .8));
+      }
+      canvas.drawCircle(c, r * pulse, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.4..color = Colors.white.withValues(alpha: .6));
+    } else if (key.contains('celestial')) {
+      final y = size.height * (.18 + .62 * ((phase + .22) % 1));
+      final star = Offset(size.width * .5, y);
+      canvas.drawCircle(star, 7, Paint()..color = colors[2].withValues(alpha: .85));
+      canvas.drawLine(star.translate(0, 9), star.translate(0, 30), Paint()..strokeWidth = 3..color = colors[0].withValues(alpha: .45));
+      for (var i = 0; i < 8; i++) {
+        final a = i * math.pi / 4;
+        canvas.drawLine(c, c + Offset(math.cos(a) * r * pulse, math.sin(a) * r * pulse),
+          Paint()..strokeWidth = 1.5..color = colors[i % colors.length].withValues(alpha: .35));
+      }
+    } else {
+      for (var i = 0; i < 18; i++) {
+        final a = i * math.pi / 9;
+        final start = c + Offset(math.cos(a) * r * .7, math.sin(a) * r * .7);
+        final end = c + Offset(math.cos(a) * r * (1.35 + .18 * pulse), math.sin(a) * r * (1.35 + .18 * pulse));
+        canvas.drawLine(start, end, Paint()..strokeWidth: i % 3 == 0 ? 2.4 : 1.1..color = colors[i % colors.length].withValues(alpha: .62));
+      }
+      final crown = Path()..moveTo(c.dx - 13, c.dy - r * 1.15)..lineTo(c.dx - 8, c.dy - r * 1.55)
+        ..lineTo(c.dx, c.dy - r * 1.25)..lineTo(c.dx + 8, c.dy - r * 1.55)
+        ..lineTo(c.dx + 13, c.dy - r * 1.15)..close();
+      canvas.drawPath(crown, Paint()..color = colors[0]);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _EntrancePainter oldDelegate) => oldDelegate.phase != phase || oldDelegate.key != key;
 }
 
 class _PennantClipper extends CustomClipper<Path> {
