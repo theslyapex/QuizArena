@@ -80,7 +80,6 @@ class _PublicPlayerProfileScreenState
         _profile = data;
         _badges = badges;
         _profileFrameKey = frameKey;
-        _shamsEquipped = _shamsEquipped;
         _loading = false;
       });
     } catch (_) {
