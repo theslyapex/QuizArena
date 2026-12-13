@@ -147,7 +147,7 @@ class _GameHistoryScreenState extends State<GameHistoryScreen> {
       final myClan = item['clan_a_name']?.toString() ?? '';
       final otherClan = item['clan_b_name']?.toString() ?? '';
       final won = item['winner_clan_id']?.toString();
-      return 'برنده: ${won == item['winner_clan_id'] ? (a >= b ? myClan : otherClan) : 'کلن حریف'}';
+      return 'برنده: ${a >= b ? myClan : otherClan}';
     }
     final won = _won(item);
     if (won == true) return 'پیروزی';
@@ -173,7 +173,7 @@ class _GameHistoryScreenState extends State<GameHistoryScreen> {
             alignment: Alignment.center,
             child: Text(
               (player['display_name']?.toString().trim().isNotEmpty ?? false)
-                  ? player['display_name'].toString().trim().characters.first
+                  ? player['display_name'].toString().trim().substring(0, 1)
                   : '؟',
               style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.white),
             ),
@@ -340,7 +340,7 @@ class _GameHistoryScreenState extends State<GameHistoryScreen> {
             Text(headline, maxLines: 1, overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
             const SizedBox(height: 11),
-            if (players.isNotEmpty)
+            if (players.isNotEmpty) ...[
               Row(children: [
                 for (final player in players.take(4)) Padding(
                   padding: const EdgeInsetsDirectional.only(end: 7),
@@ -352,8 +352,14 @@ class _GameHistoryScreenState extends State<GameHistoryScreen> {
                 const SizedBox(width: 4),
                 Text(type == 'practice' ? 'پاسخ صحیح' : 'امتیاز شما',
                   style: const TextStyle(color: AppTheme.textMuted, fontSize: 9)),
-              ])
-            else
+              ]),
+              const SizedBox(height: 7),
+              Wrap(spacing: 10, runSpacing: 4, children: [
+                for (final player in players.take(4)) Text(
+                  player['display_name']?.toString() ?? 'بازیکن',
+                  style: const TextStyle(color: Color(0xFFD8D1EC), fontSize: 9, fontWeight: FontWeight.w700)),
+              ]),
+            ] else
               Row(children: [
                 const Icon(Icons.quiz_outlined, size: 16, color: AppTheme.textMuted),
                 const SizedBox(width: 6),
