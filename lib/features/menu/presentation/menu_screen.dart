@@ -224,6 +224,7 @@ class _MenuScreenState extends State<MenuScreen> {
               _MenuItem(Icons.chat_bubble_outline_rounded, 'گفتگوها', 'پیام‌های خصوصی و گفتگوها', () => context.push('/chats'), badge: _loadingCounts ? null : _unreadMessages),
               _MenuItem(Icons.sports_esports_rounded, 'دعوت‌های مسابقه', 'درخواست‌های دوئل دوستان', () => context.push('/match-invitations')),
               _MenuItem(Icons.notifications_none_rounded, 'اعلان‌ها', 'رویدادها و پیام‌های جدید', () => context.push('/notifications'), badge: _loadingCounts ? null : _unreadNotifications),
+              _MenuItem(Icons.tune_rounded, 'تنظیمات اعلان‌ها', 'مدیریت جداگانه انواع اعلان‌ها', () => context.push('/notification-settings')),
             ],
           ),
           const SizedBox(height: 18),
