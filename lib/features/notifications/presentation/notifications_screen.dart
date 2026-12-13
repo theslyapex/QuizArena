@@ -208,6 +208,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         itemBuilder: (context, index) {
                           final item = _items[index];
                           final read = item['is_read'] == true;
+                          final titlePayload = item['payload'] is Map ? item['payload'] as Map : const <String, dynamic>{};
+                          final titleSenderId = (titlePayload['sender_user_id'] ?? titlePayload['from_user_id'] ?? titlePayload['user_id'])?.toString();
                           return Card(
                             color: read ? AppTheme.surface : AppTheme.primary.withValues(alpha: .13),
                             child: ListTile(
