@@ -127,10 +127,18 @@ class _GameHistoryScreenState extends State<GameHistoryScreen> {
     _ => Icons.sports_esports_rounded,
   };
 
+  bool _isFinalClanAsync(Map<String, dynamic> item) {
+    if (item['status'] == 'expired') return true;
+    final raw = item['participants'];
+    if (raw is! List || raw.isEmpty) return false;
+    return raw.whereType<Map>().every((player) => player['status'] == 'completed');
+  }
+
   bool? _won(Map<String, dynamic> item) {
     if (item['type'] == 'practice') return null;
     if (item['type'] == 'async') return item['is_winner'] as bool?;
     if (item['type'] == 'clan_async') {
+      if (!_isFinalClanAsync(item)) return null;
       final winner = item['winner_user_id']?.toString();
       if (winner == null) return null;
       return winner == _client.auth.currentUser?.id;
@@ -275,7 +283,9 @@ class _GameHistoryScreenState extends State<GameHistoryScreen> {
   Widget _playerRow(Map<String, dynamic> player, Map<String, dynamic> item) {
     final id = player['user_id']?.toString();
     final isMe = id == _client.auth.currentUser?.id;
-    final winner = id != null && id == item['winner_user_id']?.toString();
+    final winner = id != null && id == item['winner_user_id']?.toString() &&
+        (item['type'] != 'clan_async' || _isFinalClanAsync(item)) &&
+        (item['type'] != 'async' || item['is_winner'] != null);
     final name = player['display_name']?.toString() ?? 'بازیکن';
     final shams = _looks[id]?['shams_badge_key']?.toString() == 'badge_shams';
     return Padding(
