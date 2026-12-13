@@ -17,6 +17,8 @@ class _GameHistoryScreenState extends State<GameHistoryScreen> {
   final Map<String, Map<String, dynamic>> _looks = {};
   List<Map<String, dynamic>> _history = [];
   bool _loading = true;
+  bool _loadingMore = false;
+  bool _hasMore = true;
   String? _error;
   String _filter = 'all';
   Map<String, dynamic> _selfProfile = {};
@@ -43,15 +45,15 @@ class _GameHistoryScreenState extends State<GameHistoryScreen> {
     return '${_digits(date.year)}/${_digits(date.month.toString().padLeft(2, '0'))}/${_digits(date.day.toString().padLeft(2, '0'))}  •  ${_digits(date.hour.toString().padLeft(2, '0'))}:${_digits(date.minute.toString().padLeft(2, '0'))}';
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool append = false}) async {
+    if (append && (_loadingMore || !_hasMore)) return;
     setState(() {
-      _loading = true;
-      _error = null;
+      if (append) { _loadingMore = true; } else { _loading = true; _error = null; }
     });
     try {
       final raw = await _client.rpc('get_my_game_history', params: {
         'p_limit': 50,
-        'p_offset': 0,
+        'p_offset': append ? _history.length : 0,
       });
       final ownProfileRaw = await _client.from('profiles')
           .select('display_name,avatar_path')
@@ -86,14 +88,17 @@ class _GameHistoryScreenState extends State<GameHistoryScreen> {
       if (!mounted) return;
       _looks.addEntries(loadedLooks);
       setState(() {
-        _history = rows;
-        _selfProfile = ownProfileRaw ?? {};
+        _history = append ? [..._history, ...rows] : rows;
+        _hasMore = rows.length == 50;
+        _selfProfile = ownProfileRaw ?? _selfProfile;
         _loading = false;
+        _loadingMore = false;
       });
     } catch (error) {
       if (!mounted) return;
       setState(() {
         _loading = false;
+        _loadingMore = false;
         _error = 'دریافت تاریخچه بازی‌ها انجام نشد. اتصال را بررسی و دوباره تلاش کن.';
       });
     }
@@ -452,7 +457,7 @@ class _GameHistoryScreenState extends State<GameHistoryScreen> {
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   const Text('آرشیو رقابت‌های تو', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
                   const SizedBox(height: 4),
-                  Text('${_digits(_history.length)} مسابقه و جلسه ثبت‌شده',
+                  Text('تا اینجا ${_digits(_history.length)} مسابقه و جلسه بارگذاری شده',
                     style: const TextStyle(color: Color(0xFFD8D1EC), fontSize: 10)),
                 ])),
                 const Icon(Icons.auto_awesome_rounded, color: Color(0xFFFFD978), size: 22),
@@ -485,6 +490,16 @@ class _GameHistoryScreenState extends State<GameHistoryScreen> {
                 _card(item),
                 const SizedBox(height: 11),
               ],
+            if (!_loading && _hasMore) ...[
+              const SizedBox(height: 5),
+              OutlinedButton.icon(
+                onPressed: _loadingMore ? null : () => _load(append: true),
+                icon: _loadingMore
+                    ? const SizedBox(width: 17, height: 17, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.expand_more_rounded),
+                label: Text(_loadingMore ? 'در حال دریافت...' : 'نمایش مسابقه‌های بیشتر'),
+              ),
+            ],
           ],
         ),
       ),
