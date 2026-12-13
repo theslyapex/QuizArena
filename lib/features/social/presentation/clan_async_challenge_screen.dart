@@ -26,8 +26,8 @@ class _ClanAsyncChallengeScreenState extends State<ClanAsyncChallengeScreen> {
   @override
   void dispose() { _timer?.cancel(); super.dispose(); }
 
-  Future<void> _refresh({bool silent = false}) async {
-    if (!mounted || _busy) return;
+  Future<void> _refresh({bool silent = false, bool force = false}) async {
+    if (!mounted || (_busy && !force)) return;
     try {
       final result = await _db.rpc('get_clan_async_challenge_state',
           params: {'p_challenge_id': widget.challengeId});
@@ -54,7 +54,7 @@ class _ClanAsyncChallengeScreenState extends State<ClanAsyncChallengeScreen> {
       await _db.rpc('respond_clan_async_challenge', params: {
         'p_challenge_id': widget.challengeId, 'p_accept': accept,
       });
-      if (mounted) await _refresh();
+      if (mounted) await _refresh(force: true);
       if (!accept && mounted) Navigator.of(context).maybePop();
     } on PostgrestException catch (e) {
       if (mounted) _toast(e.code == '55000' ? 'مهلت این چالش به پایان رسیده است.' : 'ثبت پاسخ به دعوت انجام نشد.');
