@@ -175,10 +175,10 @@ class _NotificationOverlayHostState extends State<NotificationOverlayHost> {
                           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                             Row(children: [
                               if (isGame) const Padding(padding: EdgeInsetsDirectional.only(end: 5), child: Icon(Icons.sports_esports_rounded, size: 15, color: Color(0xFFFFD166))),
-                              Expanded(child: ShamsName(name:title,equipped:_senderName == null && _senderShams,style:const TextStyle(fontWeight:FontWeight.w900,color:Colors.white,fontSize:13))),
+                              Expanded(child: ShamsName(name:title,equipped:(_senderName == null || _senderName == title) && _senderShams,style:const TextStyle(fontWeight:FontWeight.w900,color:Colors.white,fontSize:13))),
                             ]),
                             const SizedBox(height: 4),
-                            if (_senderName != null && _senderName!.isNotEmpty) ShamsName(name:_senderName!,equipped:_senderShams,style:const TextStyle(color:Color(0xFFFFD166),fontSize:10,fontWeight:FontWeight.w800)),
+                            if (_senderName != null && _senderName!.isNotEmpty && _senderName != title) ShamsName(name:_senderName!,equipped:_senderShams,style:const TextStyle(color:Color(0xFFFFD166),fontSize:10,fontWeight:FontWeight.w800)),
                             Text(body, maxLines: 2, overflow: TextOverflow.ellipsis,
                               style: const TextStyle(color: Color(0xFFD4CBE8), fontSize: 11, height: 1.4)),
                             const SizedBox(height: 5),
