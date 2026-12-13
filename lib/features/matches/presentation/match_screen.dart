@@ -391,6 +391,8 @@ class _MatchScreenState extends State<MatchScreen> {
   Timer? _timer;
   Map<String, dynamic>? _data;
   bool _loading = true, _busy = false, _refreshing = false;
+  String? _powerupQuestionId;
+  Map<String, dynamic> _powerupState = {};
   String? _error;
   final Map<String, String?> _playerFrames = {};
   final Map<String, String?> _playerEntranceEffects = {};
@@ -404,6 +406,7 @@ class _MatchScreenState extends State<MatchScreen> {
   DateTime? _lastPresencePing;
   String get _uid => _client.auth.currentUser!.id;
   bool get _isBattle => _data?['mode'] == 'battle';
+  bool get _isDuel => _data?['mode'] == 'duel';
 
   @override
   void initState() {
@@ -485,6 +488,24 @@ class _MatchScreenState extends State<MatchScreen> {
         _framesRosterSignature = signature;
       }
       final matchStatus = value['status']?.toString();
+      final currentQuestion = value['current_question'];
+      final currentQuestionId = currentQuestion is Map ? currentQuestion['id']?.toString() : null;
+      Map<String, dynamic>? updatedPowerupState;
+      if (value['mode'] == 'duel' && matchStatus == 'in_progress' && currentQuestionId != null && currentQuestionId != _powerupQuestionId) {
+        try {
+          final powerupResult = await _client.rpc('get_my_match_powerup_state', params: {
+            'p_match_id': widget.matchId, 'p_question_id': currentQuestionId,
+          });
+          updatedPowerupState = Map<String, dynamic>.from(powerupResult as Map);
+          _powerupQuestionId = currentQuestionId;
+        } catch (_) {
+          updatedPowerupState = {'inventory': {}, 'removed_option_ids': [], 'used_item_keys': [], 'skipped': false};
+          _powerupQuestionId = currentQuestionId;
+        }
+      } else if (currentQuestionId == null || matchStatus != 'in_progress') {
+        _powerupQuestionId = null;
+        updatedPowerupState = {};
+      }
       Map<String, dynamic>? reward;
       if (matchStatus == 'completed' && !_rewardLoaded) {
         try {
@@ -514,6 +535,7 @@ class _MatchScreenState extends State<MatchScreen> {
       }
       if (mounted) setState(() {
         _data = value;
+        if (updatedPowerupState != null) _powerupState = updatedPowerupState;
         _teamMatchOverview = teamOverview;
         if (updatedClanLooks != null) _teamClanLooks = updatedClanLooks;
         if (reward != null) _matchReward = reward;
@@ -580,6 +602,46 @@ class _MatchScreenState extends State<MatchScreen> {
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('ارتباط با سرور برقرار نشد.')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _usePowerup(String itemKey) async {
+    final question = _data?['current_question'];
+    if (!_isDuel || question is! Map || _busy) return;
+    setState(() => _busy = true);
+    try {
+      await _client.rpc('use_match_powerup', params: {
+        'p_match_id': widget.matchId,
+        'p_question_id': question['id'].toString(),
+        'p_item_key': itemKey,
+      });
+      final state = await _client.rpc('get_my_match_powerup_state', params: {
+        'p_match_id': widget.matchId,
+        'p_question_id': question['id'].toString(),
+      });
+      if (mounted) setState(() => _powerupState = Map<String, dynamic>.from(state as Map));
+      if (mounted) {
+        final label = switch (itemKey) {
+          'remove_two_options' => 'دو گزینه اشتباه حذف شدند.',
+          'question_hint' => 'یک گزینه اشتباه حذف شد.',
+          'skip_question' => 'از این سؤال عبور کردی.',
+          _ => 'ابزار استفاده شد.',
+        };
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(label)));
+      }
+      await _refresh();
+    } on PostgrestException catch (e) {
+      if (mounted) {
+        final message = e.code == '22003' ? 'تعداد این ابزار در موجودی تو کافی نیست.'
+          : e.code == '55000' ? 'برای این سؤال قبلاً پاسخ ثبت شده یا از آن عبور کرده‌ای.'
+          : e.code == '57014' ? 'زمان این سؤال تمام شده است.'
+          : 'استفاده از ابزار انجام نشد.';
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      }
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('ارتباط با سرور برقرار نشد.')));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -1060,6 +1122,49 @@ class _MatchScreenState extends State<MatchScreen> {
     ])));
   }
 
+  Widget _buildMatchPowerups(Map<String, dynamic> question, bool answered, int secondsLeft) {
+    final inventory = Map<String, dynamic>.from(_powerupState['inventory'] ?? const {});
+    final used = List<String>.from(_powerupState['used_item_keys'] ?? const []);
+    final tools = [
+      ('remove_two_options', 'حذف دو گزینه', Icons.filter_2_rounded),
+      ('question_hint', 'راهنمایی', Icons.lightbulb_rounded),
+      ('skip_question', 'عبور از سؤال', Icons.skip_next_rounded),
+    ];
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: AppTheme.primary.withValues(alpha: .3)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.bolt_rounded, color: AppTheme.accent, size: 18),
+          const SizedBox(width: 6),
+          const Expanded(child: Text('ابزارهای کمکی دوئل', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12))),
+          Text('فقط برای شما', style: TextStyle(color: AppTheme.textMuted, fontSize: 9)),
+        ]),
+        const SizedBox(height: 9),
+        Wrap(spacing: 7, runSpacing: 7, children: tools.map((tool) {
+          final key = tool.$1;
+          final count = (inventory[key] as num?)?.toInt() ?? 0;
+          final alreadyUsed = used.contains(key);
+          final enabled = !answered && !_busy && secondsLeft > 0 && count > 0 && !alreadyUsed;
+          return ActionChip(
+            avatar: Icon(tool.$3, size: 16, color: enabled ? AppTheme.accent : AppTheme.textMuted),
+            label: Text('${tool.$2}  ${_fa(count)}'),
+            onPressed: enabled ? () => _usePowerup(key) : null,
+            backgroundColor: AppTheme.primary.withValues(alpha: enabled ? .16 : .06),
+            side: BorderSide(color: enabled ? AppTheme.accent.withValues(alpha: .45) : Colors.white12),
+            labelStyle: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: enabled ? Colors.white : AppTheme.textMuted),
+          );
+        }).toList()),
+        if (inventory.values.every((v) => (v as num?)?.toInt() == 0))
+          const Padding(padding: EdgeInsets.only(top: 5), child: Text('برای استفاده از این ابزارها، ابتدا از فروشگاه خرید کن.', style: TextStyle(color: AppTheme.textMuted, fontSize: 10))),
+      ]),
+    );
+  }
+
   Widget _question() {
     final raw = _data?['current_question'];
     if (raw is! Map) {
@@ -1075,6 +1180,8 @@ class _MatchScreenState extends State<MatchScreen> {
     }
     final q = Map<String, dynamic>.from(raw);
     final opts = List<Map<String, dynamic>>.from(q['options'] ?? const []);
+    final removedIds = List<String>.from(_powerupState['removed_option_ids'] ?? const []);
+    opts.removeWhere((option) => removedIds.contains(option['id']?.toString()));
     final answered = q['has_answered'] == true;
     final left = (q['seconds_remaining'] as num?)?.toInt() ?? 0;
     final total = (_data?['per_question_seconds'] as num?)?.toInt() ?? 15;
@@ -1142,6 +1249,8 @@ class _MatchScreenState extends State<MatchScreen> {
         ]),
       ),
       const SizedBox(height: 17),
+      if (_isDuel) _buildMatchPowerups(q, answered, left),
+      if (_isDuel) const SizedBox(height: 13),
       Row(children: [
         const Text('یک گزینه را انتخاب کن', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900)),
         const Spacer(),
