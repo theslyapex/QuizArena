@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -121,7 +120,7 @@ class _GameHistoryScreenState extends State<GameHistoryScreen> {
   };
 
   IconData _typeIcon(Map<String, dynamic> item) => switch (item['type']) {
-    'duel' => Icons.swords_rounded,
+    'duel' => Icons.sports_martial_arts_rounded,
     'battle' => Icons.groups_rounded,
     'async' || 'clan_async' => Icons.hourglass_bottom_rounded,
     'practice' => Icons.menu_book_rounded,
@@ -171,7 +170,6 @@ class _GameHistoryScreenState extends State<GameHistoryScreen> {
     final id = player['user_id']?.toString() ?? '';
     final look = _looks[id] ?? const <String, dynamic>{};
     final frame = look['profile_frame_key']?.toString();
-    final shams = look['shams_badge_key']?.toString() == 'badge_shams';
     final url = _avatarUrl(player['avatar_path']);
     final photo = url.isEmpty
         ? Container(
