@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../store/presentation/premium_profile_frame.dart';
+import '../../store/presentation/shams_badge.dart';
 
 class SeasonChampionsScreen extends StatefulWidget {
   const SeasonChampionsScreen({super.key});
@@ -17,6 +18,7 @@ class _SeasonChampionsScreenState extends State<SeasonChampionsScreen> {
   String? _error;
   List<Map<String, dynamic>> _seasons = [];
   final Map<String, String?> _frames = {};
+  final Map<String, bool> _shams = {};
 
   @override
   void initState() {
@@ -63,10 +65,16 @@ class _SeasonChampionsScreenState extends State<SeasonChampionsScreen> {
           return MapEntry<String, String?>(id, null);
         }
       }));
+
+      final shams = await Future.wait(ids.map((id) async {
+        try { final result = await _db.rpc('get_public_player_cosmetics', params: {'p_user_id': id}); return MapEntry(id, (result as Map)['shams_badge_key']?.toString() == 'badge_shams'); }
+        catch (_) { return MapEntry<String, bool>(id, false); }
+      }));
       if (!mounted) return;
       setState(() {
         _seasons = seasons;
         _frames..clear()..addEntries(frames);
+        _shams..clear()..addEntries(shams);
         _loading = false;
       });
     } catch (_) {
@@ -121,7 +129,7 @@ class _SeasonChampionsScreenState extends State<SeasonChampionsScreen> {
           ),
           const SizedBox(width: 10),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+            ShamsName(name:name,equipped:_shams[id] == true, maxLines:1, overflow:TextOverflow.ellipsis,
               style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
             const SizedBox(height: 3),
             Text(player['honor_title']?.toString() ?? 'بازیکن برتر',
