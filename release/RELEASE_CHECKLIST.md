@@ -6,6 +6,9 @@
 - [x] Add Quiz Arena auth deep-link intent filter to generated Android manifest.
 - [x] Configure CI to produce a debug APK artifact.
 - [x] Configure optional signed release APK generation.
+- [x] Configure debug and release APK builds for arm64-v8a only.
+- [x] Require signing secrets when a signed release build is requested.
+- [ ] Keep one permanent release keystore for public testing, Bazaar submission and all future updates.
 - [ ] Add Android signing secrets to GitHub Actions:
   - ANDROID_KEYSTORE_BASE64
   - ANDROID_KEY_ALIAS

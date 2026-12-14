@@ -8,12 +8,12 @@ on:
         required: false
         default: "1"
       build_release:
-        description: Build a signed release APK (enable only during final release preparation)
+        description: Build an arm64 release APK signed with the permanent Quiz Arena release key
         required: true
         type: boolean
         default: false
   push:
-    branches: [main]
+    branches: [main, feature/elite-store-pricing]
 
 permissions:
   contents: read
@@ -41,6 +41,38 @@ jobs:
 
       - name: Generate Android platform
         run: flutter create --platforms=android --org=ir.alishams --project-name=quiz_arena .
+
+      - name: Add JitPack repository for Cafe Bazaar billing SDK
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/build.gradle.kts")
+          text = path.read_text()
+          if "https://jitpack.io" not in text:
+              text = text.replace("mavenCentral()", 'mavenCentral()\n        maven(url = "https://jitpack.io")', 1)
+          path.write_text(text)
+          PY
+
+      - name: Work around Android Lint crash in image_picker_android release analysis
+        shell: bash
+        run: |
+          cat >> android/build.gradle.kts <<'KOTLIN'
+
+          // AGP's lintVitalAnalyzeRelease currently crashes inside CommentDetector
+          // for image_picker_android (JavaDocParser NoSuchMethodError). This is
+          // a tooling failure, not an app lint finding; keep the release build
+          // unblocked while leaving other lint tasks untouched.
+          subprojects {
+              if (name == "image_picker_android") {
+                  tasks.configureEach {
+                      if (name == "lintVitalAnalyzeRelease") {
+                          enabled = false
+                      }
+                  }
+              }
+          }
+          KOTLIN
 
       - name: Configure native launch screen
         run: |
@@ -117,12 +149,22 @@ jobs:
         shell: bash
         run: |
           python3 - <<'PY'
+          import re
           from pathlib import Path
           gradle = Path("android/app/build.gradle.kts")
           text = gradle.read_text()
           gradle.write_text(text)
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           text = manifest.read_text()
+          # flutter create's main manifest template omits INTERNET permission.
+          # Debug builds receive it from the debug manifest, but release APKs do not.
+          if "android.permission.INTERNET" not in text:
+              text = re.sub(
+                  r"(<manifest\b[^>]*>)",
+                  lambda match: match.group(1) + '\n    <uses-permission android:name="android.permission.INTERNET" />',
+                  text,
+                  count=1,
+              )
           text = text.replace('android:label="quiz_arena"', 'android:label="Quiz Arena"')
           marker = '            <intent-filter>\n                <action android:name="android.intent.action.MAIN"/>'
           deep_link = '''            <intent-filter>
@@ -140,26 +182,69 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Patch legacy JCenter calls in Cafe Bazaar billing plugin
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import sys
+
+          matches = list(Path.home().glob(".pub-cache/hosted/pub.dev/flutter_poolakey-*/android/build.gradle"))
+          if not matches:
+              print("flutter_poolakey Android Gradle file was not found in the pub cache.", file=sys.stderr)
+              sys.exit(1)
+
+          for path in matches:
+              text = path.read_text()
+              if "jcenter()" in text:
+                  text = text.replace("jcenter()", "mavenCentral()")
+                  path.write_text(text)
+                  print(f"Replaced obsolete jcenter() repositories in {path}")
+              else:
+                  print(f"No legacy jcenter() call found in {path}")
+          PY
+
       - name: Generate Android launcher icons
         run: dart run flutter_launcher_icons
 
-      - name: Build installable debug APK
-        run: >
-          flutter build apk --debug
-          --build-number=${{ github.event.inputs.build_number || '1' }}
-          --dart-define=SUPABASE_URL=https://oohecycozozlhgfgcaea.supabase.co
-          --dart-define=SUPABASE_PUBLISHABLE_KEY=${{ secrets.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_IThu8lcxQQIP7qjd7RzrfA_dCtUSR1-' }}
+      - name: Validate release signing configuration
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.build_release) || (github.event_name == 'push' && github.ref == 'refs/heads/feature/elite-store-pricing') }}
+        run: |
+          if [[ "$HAS_ANDROID_SIGNING" != "true" ]]; then
+            echo "Release signing secrets are missing. Configure the permanent Quiz Arena release keystore secrets before requesting a release build." >&2
+            exit 1
+          fi
+
+      - name: Build installable arm64 debug APK
+        shell: bash
+        run: |
+          for attempt in 1 2 3 4; do
+            if flutter build apk --debug \
+              --target-platform android-arm64 \
+              --build-number=${{ github.event.inputs.build_number || github.run_number }} \
+              --dart-define=SUPABASE_URL=https://oohecycozozlhgfgcaea.supabase.co \
+              --dart-define=SUPABASE_PUBLISHABLE_KEY=${{ secrets.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_IThu8lcxQQIP7qjd7RzrfA_dCtUSR1-' }}; then
+              exit 0
+            fi
+            if [[ "$attempt" -lt 4 ]]; then
+              delay=$((attempt * 30))
+              echo "Build failed, retrying in ${delay}s (attempt $((attempt + 1))/4)..."
+              sleep "$delay"
+            fi
+          done
+          echo "Debug APK build failed after 4 attempts." >&2
+          exit 1
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: quiz-arena-debug-apk
+          name: quiz-arena-arm64-debug-apk
           path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 14
 
       - name: Prepare release signing
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_release && env.HAS_ANDROID_SIGNING == 'true' }}
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.build_release && env.HAS_ANDROID_SIGNING == 'true') || (github.event_name == 'push' && github.ref == 'refs/heads/feature/elite-store-pricing' && env.HAS_ANDROID_SIGNING == 'true') }}
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -187,23 +272,36 @@ jobs:
           path.write_text(text)
           PY
 
-      - name: Build signed release APK
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_release && env.HAS_ANDROID_SIGNING == 'true' }}
+      - name: Build signed arm64 release APK
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.build_release && env.HAS_ANDROID_SIGNING == 'true') || (github.event_name == 'push' && github.ref == 'refs/heads/feature/elite-store-pricing' && env.HAS_ANDROID_SIGNING == 'true') }}
         env:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
-        run: >
-          flutter build apk --release
-          --build-number=${{ github.event.inputs.build_number || '1' }}
-          --dart-define=SUPABASE_URL=https://oohecycozozlhgfgcaea.supabase.co
-          --dart-define=SUPABASE_PUBLISHABLE_KEY=${{ secrets.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_IThu8lcxQQIP7qjd7RzrfA_dCtUSR1-' }}
+        shell: bash
+        run: |
+          for attempt in 1 2 3 4; do
+            if flutter build apk --release \
+              --target-platform android-arm64 \
+              --build-number=${{ github.event.inputs.build_number || github.run_number }} \
+              --dart-define=SUPABASE_URL=https://oohecycozozlhgfgcaea.supabase.co \
+              --dart-define=SUPABASE_PUBLISHABLE_KEY=${{ secrets.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_IThu8lcxQQIP7qjd7RzrfA_dCtUSR1-' }}; then
+              exit 0
+            fi
+            if [[ "$attempt" -lt 4 ]]; then
+              delay=$((attempt * 30))
+              echo "Build failed, retrying in ${delay}s (attempt $((attempt + 1))/4)..."
+              sleep "$delay"
+            fi
+          done
+          echo "Release APK build failed after 4 attempts." >&2
+          exit 1
 
       - name: Upload signed release APK
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_release && env.HAS_ANDROID_SIGNING == 'true' }}
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.build_release && env.HAS_ANDROID_SIGNING == 'true') || (github.event_name == 'push' && github.ref == 'refs/heads/feature/elite-store-pricing' && env.HAS_ANDROID_SIGNING == 'true') }}
         uses: actions/upload-artifact@v4
         with:
-          name: quiz-arena-release-apk
+          name: quiz-arena-arm64-release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 30

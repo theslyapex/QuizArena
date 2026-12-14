@@ -71,10 +71,10 @@ class _AuthScreenState extends State<AuthScreen> {
       }
     } on AuthException catch (error) {
       if (!mounted) return;
-      _showMessage(_friendlyAuthError(error.message));
-    } catch (_) {
+      _showMessage(_friendlyAuthError(error.message, statusCode: error.statusCode));
+    } catch (error) {
       if (!mounted) return;
-      _showMessage('ارتباط با سرور برقرار نشد. دوباره تلاش کن.');
+      _showMessage(_unexpectedErrorMessage(error));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -98,9 +98,9 @@ class _AuthScreenState extends State<AuthScreen> {
         _notice = 'اگر این ایمیل حساب فعالی داشته باشد، پیام بازیابی برایش ارسال می‌شود.';
       });
     } on AuthException catch (error) {
-      if (mounted) _showMessage(_friendlyAuthError(error.message));
-    } catch (_) {
-      if (mounted) _showMessage('ارسال ایمیل انجام نشد. اتصال را بررسی کن.');
+      if (mounted) _showMessage(_friendlyAuthError(error.message, statusCode: error.statusCode));
+    } catch (error) {
+      if (mounted) _showMessage(_unexpectedErrorMessage(error));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -113,31 +113,30 @@ class _AuthScreenState extends State<AuthScreen> {
     try {
       await _client.auth.resend(type: OtpType.signup, email: email, emailRedirectTo: 'quizarena://auth-callback');
       if (mounted) setState(() => _notice = 'در صورت امکان، ایمیل تأیید دوباره ارسال شد. پوشه هرزنامه را هم بررسی کن.');
-    } on AuthException catch (error) { if (mounted) _showMessage(_friendlyAuthError(error.message)); }
-    catch (_) { if (mounted) _showMessage('ارسال ایمیل تأیید انجام نشد.'); }
+    } on AuthException catch (error) { if (mounted) _showMessage(_friendlyAuthError(error.message, statusCode: error.statusCode)); }
+    catch (error) { if (mounted) _showMessage(_unexpectedErrorMessage(error)); }
     finally { if (mounted) setState(() => _isLoading = false); }
   }
 
-  String _friendlyAuthError(String message) {
+  String _friendlyAuthError(String message, {String? statusCode}) {
     final value = message.toLowerCase();
-    if (value.contains('invalid login credentials')) {
-      return 'ایمیل یا رمز عبور درست نیست.';
-    }
-    if (value.contains('user already registered')) {
-      return 'این ایمیل قبلاً ثبت شده است. وارد حساب شو.';
-    }
-    if (value.contains('password should be') || value.contains('weak password')) {
-      return 'رمز عبور ضعیف است. رمز قوی‌تری انتخاب کن.';
-    }
-    if (value.contains('email not confirmed')) {
-      return 'ایمیلت هنوز تأیید نشده است. صندوق ورودی را بررسی کن.';
-    }
-    if (value.contains('rate limit') || value.contains('too many requests')) {
-      return 'درخواست‌های زیادی ارسال شده. کمی بعد دوباره تلاش کن.';
-    }
-    return 'عملیات انجام نشد. اطلاعات را بررسی و دوباره تلاش کن.';
+    if (value.contains('invalid login credentials') || value.contains('invalid_credentials')) return 'ایمیل یا رمز عبور درست نیست.';
+    if (value.contains('user already registered') || value.contains('email_exists')) return 'این ایمیل قبلاً ثبت شده است. وارد حساب شو.';
+    if (value.contains('password should be') || value.contains('weak password') || value.contains('weak_password')) return 'رمز عبور ضعیف است. رمز قوی‌تری انتخاب کن.';
+    if (value.contains('email not confirmed') || value.contains('email_not_confirmed')) return 'ایمیلت هنوز تأیید نشده است. صندوق ورودی و پوشه هرزنامه را بررسی کن.';
+    if (value.contains('rate limit') || value.contains('too many requests') || value.contains('over_request_rate_limit') || value.contains('over_email_send_rate_limit')) return 'درخواست‌های زیادی ارسال شده. چند دقیقه بعد دوباره تلاش کن.';
+    if (value.contains('user not found')) return 'برای این ایمیل حسابی پیدا نشد. ابتدا ثبت‌نام کن.';
+    if (value.contains('signup is disabled')) return 'ثبت‌نام در حال حاضر غیرفعال است.';
+    if (value.contains('email address') && value.contains('invalid')) return 'ساختار ایمیل معتبر نیست.';
+    // Do not expose raw server messages, credentials, tokens or internal details.
+    if (statusCode != null && statusCode.isNotEmpty) return 'سرور احراز هویت درخواست را نپذیرفت (کد $statusCode). این کد برای بررسی خطا قابل استفاده است.';
+    return 'سرور احراز هویت پاسخ قابل‌شناسایی برگرداند. لطفاً دوباره تلاش کن؛ اگر تکرار شد، گزارش خطا را ارسال کن.';
   }
 
+  String _unexpectedErrorMessage(Object error) {
+    // Exception type helps distinguish client/transport failures without exposing user data.
+    return 'خطای غیرمنتظره در ارتباط با سرویس ورود (${error.runtimeType}). اتصال اینترنت را بررسی و دوباره تلاش کن.';
+  }
   void _showMessage(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
