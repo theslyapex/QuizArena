@@ -64,7 +64,6 @@ class _StartupSplashState extends State<StartupSplash>
     if (_finished) return widget.child;
 
     final logoIn = _interval(0.02, 0.34);
-    final separation = _interval(0.28, 0.62, curve: Curves.easeInOutCubic);
     final titleIn = _interval(0.48, 0.78);
     final creditIn = _interval(0.68, 0.91);
     final fadeOut = _interval(0.91, 1, curve: Curves.easeIn);
@@ -73,7 +72,6 @@ class _StartupSplashState extends State<StartupSplash>
       animation: _controller,
       builder: (context, _) {
         final size = MediaQuery.sizeOf(context);
-        final split = separation.value;
         final logoOpacity = logoIn.value;
         final titleOpacity = titleIn.value;
         final creditOpacity = creditIn.value;
@@ -81,9 +79,16 @@ class _StartupSplashState extends State<StartupSplash>
         final double logoWidth = math.min(size.width * 0.56, 214.0).toDouble();
         final logoHeight = logoWidth;
 
-        return Stack(
-          fit: StackFit.expand,
-          children: [
+        return Material(
+          type: MaterialType.transparency,
+          child: DefaultTextStyle(
+            style: const TextStyle(
+              fontFamily: 'Estedad',
+              decoration: TextDecoration.none,
+            ),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
             const ColoredBox(color: Color(0xFF070A11)),
             widget.child,
             IgnorePointer(
@@ -141,26 +146,12 @@ class _StartupSplashState extends State<StartupSplash>
                                     child: SizedBox(
                                       width: logoWidth,
                                       height: logoHeight,
-                                      child: Stack(
-                                        alignment: Alignment.center,
-                                        children: [
-                                          Transform.translate(
-                                            offset: Offset(-30 * split, 0),
-                                            child: _logoHalf(
-                                              alignment: Alignment.centerLeft,
-                                              width: logoWidth / 2,
-                                              height: logoHeight,
-                                            ),
-                                          ),
-                                          Transform.translate(
-                                            offset: Offset(30 * split, 0),
-                                            child: _logoHalf(
-                                              alignment: Alignment.centerRight,
-                                              width: logoWidth / 2,
-                                              height: logoHeight,
-                                            ),
-                                          ),
-                                        ],
+                                      child: Image.asset(
+                                        'assets/images/quiz_arena_splash.png',
+                                        width: logoWidth,
+                                        height: logoHeight,
+                                        fit: BoxFit.contain,
+                                        filterQuality: FilterQuality.high,
                                       ),
                                     ),
                                   ),
@@ -241,30 +232,11 @@ class _StartupSplashState extends State<StartupSplash>
                 ),
               ),
             ),
-          ],
+              ],
+            ),
+          ),
         );
       },
-    );
-  }
-
-  Widget _logoHalf({
-    required Alignment alignment,
-    required double width,
-    required double height,
-  }) {
-    return ClipRect(
-      child: Align(
-        alignment: alignment,
-        widthFactor: 0.5,
-        heightFactor: 1,
-        child: Image.asset(
-          'assets/images/quiz_arena_splash.png',
-          width: width * 2,
-          height: height,
-          fit: BoxFit.contain,
-          filterQuality: FilterQuality.high,
-        ),
-      ),
     );
   }
 }
