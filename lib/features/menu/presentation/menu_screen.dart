@@ -226,6 +226,7 @@ class _MenuScreenState extends State<MenuScreen> {
               _MenuItem(Icons.groups_rounded, 'کلن‌ها و رقابت تیمی', 'ساخت کلن، عضوگیری و لیگ بین تیم‌ها', () => context.push('/clans')),
               _MenuItem(Icons.chat_bubble_outline_rounded, 'گفتگوها', 'پیام‌های خصوصی و گفتگوها', () => context.push('/chats'), badge: _loadingCounts ? null : _unreadMessages),
               _MenuItem(Icons.history_rounded, 'تاریخچه بازی', 'آرشیو کامل مسابقه‌ها و نتیجه رقابت‌ها', () => context.push('/game-history')),
+              _MenuItem(Icons.quiz_rounded, 'سوالات متداول', 'راهنمای امکانات و پاسخ پرسش‌های رایج بازی', () => context.push('/faq')),
               _MenuItem(Icons.sports_esports_rounded, 'دعوت‌های مسابقه', 'درخواست‌های دوئل دوستان', () => context.push('/match-invitations')),
               _MenuItem(Icons.notifications_none_rounded, 'اعلان‌ها', 'رویدادها و پیام‌های جدید', () => context.push('/notifications'), badge: _loadingCounts ? null : _unreadNotifications),
               _MenuItem(Icons.tune_rounded, 'تنظیمات اعلان‌ها', 'مدیریت جداگانه انواع اعلان‌ها', () => context.push('/notification-settings')),
