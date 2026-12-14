@@ -1129,42 +1129,117 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
 
   Widget _leaderRow(int rank, Map<String, dynamic> c) => Card(
     margin: const EdgeInsets.only(bottom: 8),
-    child: ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-      leading: SizedBox(width: 76,
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Container(width: 25, height: 25, alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: rank == 1 ? const Color(0xFFFFD166).withValues(alpha: .2) : AppTheme.primary.withValues(alpha: .16),
-              borderRadius: BorderRadius.circular(8)),
-            child: Text(_fa(rank), style: TextStyle(
-              color: rank == 1 ? const Color(0xFFFFD166) : AppTheme.accent,
-              fontWeight: FontWeight.w900))),
-          const SizedBox(height: 4),
-          SizedBox(width: 70, height: 34, child: _clanBannerVisual(
-            clanId: c['clan_id'], name: c['name'], tag: c['tag'], height: 34)),
-        ])),
-      title: Row(children: [
-        _publicClanEmblem(c['clan_id'], c['tag'], size: 30),
-        const SizedBox(width: 7),
-        Expanded(child: Text('${c['name']}  [${c['tag']}]', maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-        if (_publicClanLooks[c['clan_id']?.toString()]?['entrance_key'] != null)
-          const Icon(Icons.auto_awesome_rounded, color: Color(0xFFFFD166), size: 14),
-      ]),
-      subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-        Text('${_fa(c['members'])} عضو  •  ${_fa(c['wins'])} برد از ${_fa(c['matches'])} مسابقه',
-          style: const TextStyle(color: AppTheme.textMuted, fontSize: 10)),
-        const SizedBox(height: 3),
-        _reputationBadge(c['clan_id'], compact: true),
-      ]),
-      trailing: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text(_fa(c['points']), style: const TextStyle(
-            color: Color(0xFFFFD166), fontWeight: FontWeight.w900, fontSize: 16)),
-          const Text('امتیاز هفتگی', style: TextStyle(color: AppTheme.textMuted, fontSize: 8)),
-        ]),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          SizedBox(
+            width: 76,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 25,
+                  height: 25,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: rank == 1
+                        ? const Color(0xFFFFD166).withValues(alpha: .2)
+                        : AppTheme.primary.withValues(alpha: .16),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    _fa(rank),
+                    style: TextStyle(
+                      color: rank == 1
+                          ? const Color(0xFFFFD166)
+                          : AppTheme.accent,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                SizedBox(
+                  width: 70,
+                  height: 34,
+                  child: _clanBannerVisual(
+                    clanId: c['clan_id'],
+                    name: c['name'],
+                    tag: c['tag'],
+                    height: 34,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    _publicClanEmblem(c['clan_id'], c['tag'], size: 28),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        '${c['name']}  [${c['tag']}]',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                    if (_publicClanLooks[c['clan_id']?.toString()]?['entrance_key'] != null)
+                      const Padding(
+                        padding: EdgeInsetsDirectional.only(start: 3),
+                        child: Icon(Icons.auto_awesome_rounded,
+                            color: Color(0xFFFFD166), size: 14),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  '${_fa(c['members'])} عضو  •  ${_fa(c['wins'])} برد از ${_fa(c['matches'])} مسابقه',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppTheme.textMuted,
+                    fontSize: 9,
+                    height: 1.25,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                _reputationBadge(c['clan_id'], compact: true),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                _fa(c['points']),
+                style: const TextStyle(
+                  color: Color(0xFFFFD166),
+                  fontWeight: FontWeight.w900,
+                  fontSize: 16,
+                ),
+              ),
+              const Text(
+                'امتیاز هفتگی',
+                style: TextStyle(color: AppTheme.textMuted, fontSize: 8),
+              ),
+            ],
+          ),
+        ],
+      ),
     ),
   );
 
