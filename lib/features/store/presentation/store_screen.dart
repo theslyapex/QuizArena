@@ -174,7 +174,7 @@ class _StoreScreenState extends State<StoreScreen> {
                 const SizedBox(height:20),
                 const Text('پرداخت و تحویل',style:TextStyle(fontWeight:FontWeight.bold,fontSize:15)),
                 const SizedBox(height:6),
-                const Text('موجودی و محصولات فقط پس از تأیید پرداخت از سمت سرور تغییر می‌کنند. پرداخت مستقیم هنوز برای این فروشگاه فعال نشده است.',style:TextStyle(color:AppTheme.textMuted,height:1.8,fontSize:12)),
+                const Text('موجودی و محصولات فقط پس از تأیید پرداخت از سمت سرور تغییر می‌کنند. پرداخت از طریق کافه‌بازار انجام می‌شود و اعتبار فقط پس از تأیید رسید در سرور به کیف پول اضافه خواهد شد.',style:TextStyle(color:AppTheme.textMuted,height:1.8,fontSize:12)),
               ],
             ),
           );
@@ -395,7 +395,7 @@ class _StoreProductScreenState extends State<StoreProductScreen>{
             Text(_billingMessage!,textAlign:TextAlign.center,style:const TextStyle(color:AppTheme.textMuted,fontSize:11,height:1.8)),
           ],
           const SizedBox(height:10),
-          const Text('برای جلوگیری از ثبت خرید جعلی یا تحویل تکراری، فعال‌سازی محصول تا تکمیل اعتبارسنجی امن پرداخت در سرور غیرفعال است.',textAlign:TextAlign.center,style:TextStyle(color:AppTheme.textMuted,fontSize:11,height:1.8)),
+          const Text('رسید خرید با امضای کافه‌بازار در سرور بررسی می‌شود و اعتبار به‌صورت امن و بدون امکان ثبت تکراری به کیف پول اضافه خواهد شد.',textAlign:TextAlign.center,style:TextStyle(color:AppTheme.textMuted,fontSize:11,height:1.8)),
         ]);
       },
     ),
