@@ -838,7 +838,12 @@ class _MatchScreenState extends State<MatchScreen> {
           tooltip: _isBattle && status == 'waiting' ? 'خروج از اتاق' : 'بازگشت',
           onPressed: _isBattle && status == 'waiting'
               ? _leaveBattleRoom
-              : () => Navigator.of(context).maybePop(),
+              : status == 'completed'
+                  ? () => context.go('/')
+                  : () async {
+                      final popped = await Navigator.of(context).maybePop();
+                      if (!popped && mounted) context.go('/');
+                    },
           icon: Icon(_isBattle && status == 'waiting'
               ? Icons.logout_rounded
               : Icons.arrow_back_rounded),
