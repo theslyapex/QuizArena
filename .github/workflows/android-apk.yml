@@ -42,6 +42,22 @@ jobs:
       - name: Generate Android platform
         run: flutter create --platforms=android --org=ir.alishams --project-name=quiz_arena .
 
+      - name: Configure native launch screen
+        run: |
+          mkdir -p android/app/src/main/res/drawable-nodpi
+          cp assets/images/quiz_arena_splash.png android/app/src/main/res/drawable-nodpi/quiz_arena_splash.png
+          cat > android/app/src/main/res/drawable/launch_background.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+              <item android:drawable="#070A11" />
+              <item>
+                  <bitmap
+                      android:gravity="center"
+                      android:src="@drawable/quiz_arena_splash" />
+              </item>
+          </layer-list>
+          XML
+
       - name: Configure app identity and authentication deep links
         shell: bash
         run: |
