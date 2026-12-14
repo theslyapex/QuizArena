@@ -29,10 +29,18 @@ class _StartupSplashState extends State<StartupSplash>
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 4500),
-    )..forward();
+    );
     _controller.addStatusListener((status) {
       if (status == AnimationStatus.completed && mounted) {
         setState(() => _finished = true);
+      }
+    });
+    // Start the full splash duration only after Flutter has rendered its
+    // first frame, so slow engine startup cannot consume the animation time
+    // behind Android's native launch screen.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_controller.isAnimating && !_finished) {
+        _controller.forward();
       }
     });
   }
