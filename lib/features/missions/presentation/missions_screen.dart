@@ -86,10 +86,20 @@ class _MissionsScreenState extends State<MissionsScreen> {
         ),
       );
       await _load();
-    } catch (_) {
+    } on PostgrestException catch (error) {
+      debugPrint('Mission reward RPC failed: ${error.code} ${error.message} ${error.details}');
+      if (!mounted) return;
+      final message = error.code == '23505'
+          ? 'این پاداش قبلاً دریافت شده است.'
+          : error.code == '55000'
+              ? 'هنوز شرایط تکمیل مأموریت برقرار نیست. صفحه را تازه کن.'
+              : 'دریافت پاداش با خطای سرور روبه‌رو شد. دوباره تلاش کن.';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    } catch (error) {
+      debugPrint('Mission reward failed: $error');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('دریافت پاداش ممکن نشد. وضعیت مأموریت را تازه کن.')),
+        const SnackBar(content: Text('ارتباط با سرویس پاداش برقرار نشد. دوباره تلاش کن.')),
       );
     } finally {
       if (mounted) setState(() => _claimingMissions.remove(id));
