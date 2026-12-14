@@ -54,7 +54,15 @@ class _StoreScreenState extends State<StoreScreen> {
     };
   }
 
-  String _formatMoney(int rial) => '${_digits((rial / 10).round())} تومان';
+  String _formatMoney(int rial) {
+    final amount = (rial / 10).round().toString();
+    final grouped = StringBuffer();
+    for (var i = 0; i < amount.length; i++) {
+      if (i > 0 && (amount.length - i) % 3 == 0) grouped.write('،');
+      grouped.write(amount[i]);
+    }
+    return '${_digits(grouped)} تومان';
+  }
 
   String _money(Map<String,dynamic> p) =>
       _formatMoney(_priceBreakdown(p)['total']!);
@@ -263,7 +271,15 @@ class _StoreProductScreenState extends State<StoreProductScreen>{
     final tax=(subtotal*taxPercent/100).round();
     return {'base':base,'discount':discount,'subtotal':subtotal,'tax':tax,'total':subtotal+tax};
   }
-  String _formatMoney(int rial)=>'${_digits((rial/10).round())} تومان';
+  String _formatMoney(int rial) {
+    final amount = (rial / 10).round().toString();
+    final grouped = StringBuffer();
+    for (var i = 0; i < amount.length; i++) {
+      if (i > 0 && (amount.length - i) % 3 == 0) grouped.write('،');
+      grouped.write(amount[i]);
+    }
+    return '${_digits(grouped)} تومان';
+  }
   @override
   Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(title:const Text('جزئیات محصول')),
