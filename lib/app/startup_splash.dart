@@ -28,7 +28,7 @@ class _StartupSplashState extends State<StartupSplash>
     ));
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 4500,
+      duration: const Duration(milliseconds: 4500),
     )..forward();
     _controller.addStatusListener((status) {
       if (status == AnimationStatus.completed && mounted) {
