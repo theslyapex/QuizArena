@@ -2,7 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const PACKAGE_NAME = "ir.alishams.quiz_arena";
-const BAZAAR_RSA_PUBLIC_KEY = Deno.env.get("BAZAAR_RSA_PUBLIC_KEY") ?? "";
+const BAZAAR_RSA_PUBLIC_KEY = ""; // Filled with the public key from the Cafe Bazaar developer panel.
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
