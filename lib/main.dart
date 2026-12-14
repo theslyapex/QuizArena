@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app/quiz_arena_app.dart';
-import 'app/startup_splash.dart';
 import 'core/backend/supabase_config.dart';
 
 Future<void> main() async {
@@ -17,9 +16,5 @@ Future<void> main() async {
     );
   }
 
-  runApp(
-    const ProviderScope(
-      child: StartupSplash(child: QuizArenaApp()),
-    ),
-  );
+  runApp(const ProviderScope(child: QuizArenaApp()));
 }
