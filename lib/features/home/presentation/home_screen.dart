@@ -166,7 +166,15 @@ class _HomeScreenState extends State<HomeScreen> {
                     side: BorderSide(color: Colors.white.withValues(alpha: .16)),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
                   ),
-                  child: const Text('نه، ادامه می‌دهم', style: TextStyle(fontWeight: FontWeight.w800)),
+                  child: const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'نه، ادامه می‌دهم',
+                      maxLines: 1,
+                      softWrap: false,
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(width: 10),
@@ -179,7 +187,15 @@ class _HomeScreenState extends State<HomeScreen> {
                     foregroundColor: const Color(0xFF241A35),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
                   ),
-                  child: const Text('آره، خارج می‌شوم', style: TextStyle(fontWeight: FontWeight.w900)),
+                  child: const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'آره، خارج می‌شوم',
+                      maxLines: 1,
+                      softWrap: false,
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900),
+                    ),
+                  ),
                 ),
               ),
             ]),
