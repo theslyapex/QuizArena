@@ -42,6 +42,26 @@ jobs:
       - name: Generate Android platform
         run: flutter create --platforms=android --org=ir.alishams --project-name=quiz_arena .
 
+      - name: Work around Android Lint crash in image_picker_android release analysis
+        shell: bash
+        run: |
+          cat >> android/build.gradle.kts <<'KOTLIN'
+
+          // AGP's lintVitalAnalyzeRelease currently crashes inside CommentDetector
+          // for image_picker_android (JavaDocParser NoSuchMethodError). This is
+          // a tooling failure, not an app lint finding; keep the release build
+          // unblocked while leaving other lint tasks untouched.
+          subprojects {
+              if (name == "image_picker_android") {
+                  tasks.configureEach {
+                      if (name == "lintVitalAnalyzeRelease") {
+                          enabled = false
+                      }
+                  }
+              }
+          }
+          KOTLIN
+
       - name: Configure native launch screen
         run: |
           mkdir -p android/app/src/main/res/drawable-nodpi
