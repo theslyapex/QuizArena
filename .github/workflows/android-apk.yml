@@ -45,11 +45,24 @@ jobs:
       - name: Configure native launch screen
         run: |
           mkdir -p android/app/src/main/res/drawable-nodpi
+          mkdir -p android/app/src/main/res/drawable
+          mkdir -p android/app/src/main/res/values
+          mkdir -p android/app/src/main/res/values-night
+          mkdir -p android/app/src/main/res/values-v31
+          mkdir -p android/app/src/main/res/values-night-v31
           cp assets/images/quiz_arena_splash.png android/app/src/main/res/drawable-nodpi/quiz_arena_splash.png
+
+          cat > android/app/src/main/res/values/quiz_arena_colors.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="quiz_arena_splash_bg">#070A11</color>
+          </resources>
+          XML
+
           cat > android/app/src/main/res/drawable/launch_background.xml <<'XML'
           <?xml version="1.0" encoding="utf-8"?>
           <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-              <item android:drawable="#070A11" />
+              <item android:drawable="@color/quiz_arena_splash_bg" />
               <item>
                   <bitmap
                       android:gravity="center"
@@ -57,6 +70,46 @@ jobs:
               </item>
           </layer-list>
           XML
+
+          cat > android/app/src/main/res/values/styles.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
+                  <item name="android:windowBackground">@drawable/launch_background</item>
+                  <item name="android:windowLightStatusBar">false</item>
+                  <item name="android:statusBarColor">@color/quiz_arena_splash_bg</item>
+                  <item name="android:navigationBarColor">@color/quiz_arena_splash_bg</item>
+              </style>
+              <style name="NormalTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+                  <item name="android:windowBackground">@color/quiz_arena_splash_bg</item>
+                  <item name="android:windowLightStatusBar">false</item>
+                  <item name="android:statusBarColor">@color/quiz_arena_splash_bg</item>
+                  <item name="android:navigationBarColor">@color/quiz_arena_splash_bg</item>
+              </style>
+          </resources>
+          XML
+
+          cp android/app/src/main/res/values/styles.xml android/app/src/main/res/values-night/styles.xml
+
+          cat > android/app/src/main/res/values-v31/styles.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="LaunchTheme" parent="@android:style/Theme.SplashScreen">
+                  <item name="android:windowSplashScreenBackground">@color/quiz_arena_splash_bg</item>
+                  <item name="android:windowSplashScreenAnimatedIcon">@drawable/quiz_arena_splash</item>
+                  <item name="android:windowSplashScreenIconBackgroundColor">@color/quiz_arena_splash_bg</item>
+                  <item name="android:postSplashScreenTheme">@style/NormalTheme</item>
+              </style>
+              <style name="NormalTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+                  <item name="android:windowBackground">@color/quiz_arena_splash_bg</item>
+                  <item name="android:windowLightStatusBar">false</item>
+                  <item name="android:statusBarColor">@color/quiz_arena_splash_bg</item>
+                  <item name="android:navigationBarColor">@color/quiz_arena_splash_bg</item>
+              </style>
+          </resources>
+          XML
+
+          cp android/app/src/main/res/values-v31/styles.xml android/app/src/main/res/values-night-v31/styles.xml
 
       - name: Configure app identity and authentication deep links
         shell: bash
