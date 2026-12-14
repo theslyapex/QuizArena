@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_theme.dart';
 import 'game_item_shop_screen.dart';
+import 'legendary_vault_icon.dart';
 
 class StoreScreen extends StatefulWidget {
   const StoreScreen({super.key});
@@ -102,7 +103,7 @@ class _StoreScreenState extends State<StoreScreen> {
                   ),
                   child: ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 5),
-                    leading: const Icon(Icons.auto_awesome_rounded, color: Color(0xFFFFC857), size: 29),
+                    leading: const LegendaryVaultIcon(size: 44),
                     title: const Text('خزانه ظاهرهای افسانه‌ای', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
                     subtitle: const Text('قاب‌های لوکس، جلوه‌های چت و ورودهای ویژه', style: TextStyle(color: AppTheme.textMuted, fontSize: 10)),
                     trailing: const Icon(Icons.chevron_left_rounded, color: Color(0xFFFFC857)),
