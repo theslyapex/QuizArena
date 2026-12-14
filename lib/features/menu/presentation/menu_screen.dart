@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/theme/app_theme.dart';
 
@@ -119,6 +120,23 @@ class _MenuScreenState extends State<MenuScreen> {
     }
   }
 
+  Future<void> _openSupportCenter() async {
+    final uri = Uri.parse('https://alishams.ir/contact-center.html');
+    try {
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!opened && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('باز کردن مرکز پشتیبانی ممکن نشد. دوباره تلاش کن.')),
+        );
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('در حال حاضر امکان باز کردن مرکز پشتیبانی وجود ندارد.')),
+      );
+    }
+  }
+
   Future<void> _checkAccess() async {
     final results = await Future.wait([
       _client.rpc('get_question_admin_data').then((_) => true).catchError((_) => false),
@@ -228,6 +246,7 @@ class _MenuScreenState extends State<MenuScreen> {
               _MenuItem(Icons.history_rounded, 'تاریخچه بازی', 'آرشیو کامل مسابقه‌ها و نتیجه رقابت‌ها', () => context.push('/game-history')),
               _MenuItem(Icons.quiz_rounded, 'سوالات متداول', 'راهنمای امکانات و پاسخ پرسش‌های رایج بازی', () => context.push('/faq')),
               _MenuItem(Icons.info_outline_rounded, 'درباره ما', 'آشنایی با Quiz Arena و استودیو دیجیتال علی شمس', () => context.push('/about')),
+              _MenuItem(Icons.support_agent_rounded, 'پشتیبانی', 'ارتباط با پشتیبانی و ثبت درخواست', _openSupportCenter),
               _MenuItem(Icons.sports_esports_rounded, 'دعوت‌های مسابقه', 'درخواست‌های دوئل دوستان', () => context.push('/match-invitations')),
               _MenuItem(Icons.notifications_none_rounded, 'اعلان‌ها', 'رویدادها و پیام‌های جدید', () => context.push('/notifications'), badge: _loadingCounts ? null : _unreadNotifications),
               _MenuItem(Icons.tune_rounded, 'تنظیمات اعلان‌ها', 'مدیریت جداگانه انواع اعلان‌ها', () => context.push('/notification-settings')),
