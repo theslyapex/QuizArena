@@ -33,6 +33,7 @@ import '../features/missions/presentation/missions_screen.dart';
 import '../features/progression/presentation/progression_screen.dart';
 import '../features/admin/presentation/question_admin_screen.dart';
 import '../features/admin/presentation/match_integrity_screen.dart';
+import '../features/admin/presentation/clan_moderation_screen.dart';
 import '../features/practice/presentation/free_practice_screen.dart';
 import '../features/store/presentation/store_screen.dart';
 import '../features/store/presentation/game_item_shop_screen.dart';
@@ -50,6 +51,10 @@ class QuizArenaApp extends StatelessWidget {
       GoRoute(
         path: '/admin/questions',
         builder: (context, state) => const QuestionAdminScreen(),
+      ),
+      GoRoute(
+        path: '/admin/clan-moderation',
+        builder: (context, state) => const ClanModerationScreen(),
       ),
       GoRoute(
         path: '/admin/match-integrity',
