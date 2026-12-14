@@ -137,12 +137,22 @@ jobs:
         shell: bash
         run: |
           python3 - <<'PY'
+          import re
           from pathlib import Path
           gradle = Path("android/app/build.gradle.kts")
           text = gradle.read_text()
           gradle.write_text(text)
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           text = manifest.read_text()
+          # flutter create's main manifest template omits INTERNET permission.
+          # Debug builds receive it from the debug manifest, but release APKs do not.
+          if "android.permission.INTERNET" not in text:
+              text = re.sub(
+                  r"(<manifest\\b[^>]*>)",
+                  r'\\1\\n    <uses-permission android:name="android.permission.INTERNET" />',
+                  text,
+                  count=1,
+              )
           text = text.replace('android:label="quiz_arena"', 'android:label="Quiz Arena"')
           marker = '            <intent-filter>\n                <action android:name="android.intent.action.MAIN"/>'
           deep_link = '''            <intent-filter>
