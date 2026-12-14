@@ -9,7 +9,7 @@ class CafeBazaarBillingService {
 
   static final CafeBazaarBillingService instance = CafeBazaarBillingService._();
 
-  static const String rsaPublicKey = String.fromEnvironment('BAZAAR_RSA_PUBLIC_KEY');
+  static const String rsaPublicKey = ''; // Filled with the public key from the Cafe Bazaar developer panel.
   static const String packageName = 'ir.alishams.quiz_arena';
 
   bool _connected = false;
