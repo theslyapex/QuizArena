@@ -7,6 +7,7 @@ import '../core/theme/app_theme.dart';
 import '../features/profile/presentation/profile_screen.dart';
 import '../features/menu/presentation/menu_screen.dart';
 import '../features/help/presentation/faq_screen.dart';
+import '../features/about/presentation/about_screen.dart';
 import '../features/profile/presentation/discipline_screen.dart';
 import '../features/profile/presentation/public_player_profile_screen.dart';
 import '../features/social/presentation/social_screen.dart';
@@ -88,6 +89,10 @@ class QuizArenaApp extends StatelessWidget {
       GoRoute(
         path: '/faq',
         builder: (context, state) => const FaqScreen(),
+      ),
+      GoRoute(
+        path: '/about',
+        builder: (context, state) => const AboutScreen(),
       ),
       GoRoute(
         path: '/profile',
