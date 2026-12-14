@@ -31,7 +31,10 @@ class CafeBazaarBillingService {
     var attemptActive = true;
     _connecting = () async {
       try {
-        final connection = FlutterPoolakey.connect(
+        // flutter_poolakey's Android implementation reports connection state
+        // through callbacks. Its MethodChannel "connect" invocation does not
+        // complete its Result, so its returned Future must not be awaited.
+        final request = FlutterPoolakey.connect(
           rsaPublicKey,
           onSucceed: () {
             if (!attemptActive) return;
@@ -46,17 +49,28 @@ class CafeBazaarBillingService {
           },
           onDisconnected: () {
             _connected = false;
-            if (attemptActive) _connecting = null;
+            if (attemptActive && !completer.isCompleted) {
+              completer.completeError(StateError('اتصال به کافه‌بازار پیش از تکمیل قطع شد.'));
+            } else {
+              _connecting = null;
+            }
           },
         );
 
-        // Apply the timeout to the complete operation. Timing out only the
-        // callback future is insufficient because the plugin future may hang,
-        // leaving Future.wait pending indefinitely.
-        await Future.wait<void>(
-          [connection, completer.future],
-          eagerError: true,
-        ).timeout(const Duration(seconds: 20));
+        // Observe an actual platform-channel exception, but do not wait for
+        // this Future: success/failure is delivered by the callbacks above.
+        unawaited(request.catchError((Object error, StackTrace stackTrace) {
+          if (attemptActive && !completer.isCompleted) {
+            completer.completeError(error, stackTrace);
+          }
+        }));
+
+        await completer.future.timeout(
+          const Duration(seconds: 20),
+          onTimeout: () => throw TimeoutException(
+            'پاسخی از سرویس پرداخت کافه‌بازار دریافت نشد.',
+          ),
+        );
       } catch (_) {
         attemptActive = false;
         _connected = false;
@@ -64,7 +78,6 @@ class CafeBazaarBillingService {
         rethrow;
       }
     }();
-    return _connecting!;
   }
 
   Future<List<SkuDetails>> getSkuDetails(List<String> skus) async {
