@@ -28,27 +28,38 @@ class CafeBazaarBillingService {
     if (_connecting != null) return _connecting!;
 
     final completer = Completer<void>();
+    var attemptActive = true;
     _connecting = () async {
       try {
-        final ready = completer.future.timeout(const Duration(seconds: 20));
         final connection = FlutterPoolakey.connect(
           rsaPublicKey,
           onSucceed: () {
+            if (!attemptActive) return;
             _connected = true;
             if (!completer.isCompleted) completer.complete();
           },
           onFailed: () {
+            if (!attemptActive) return;
             if (!completer.isCompleted) {
               completer.completeError(StateError('اتصال به کافه‌بازار برقرار نشد.'));
             }
           },
           onDisconnected: () {
             _connected = false;
-            _connecting = null;
+            if (attemptActive) _connecting = null;
           },
         );
-        await Future.wait<void>([connection, ready]);
+
+        // Apply the timeout to the complete operation. Timing out only the
+        // callback future is insufficient because the plugin future may hang,
+        // leaving Future.wait pending indefinitely.
+        await Future.wait<void>(
+          [connection, completer.future],
+          eagerError: true,
+        ).timeout(const Duration(seconds: 20));
       } catch (_) {
+        attemptActive = false;
+        _connected = false;
         _connecting = null;
         rethrow;
       }
