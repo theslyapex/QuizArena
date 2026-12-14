@@ -1134,47 +1134,28 @@ class _ClansScreenState extends State<ClansScreen> with SingleTickerProviderStat
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          SizedBox(
-            width: 76,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  width: 25,
-                  height: 25,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: rank == 1
-                        ? const Color(0xFFFFD166).withValues(alpha: .2)
-                        : AppTheme.primary.withValues(alpha: .16),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    _fa(rank),
-                    style: TextStyle(
-                      color: rank == 1
-                          ? const Color(0xFFFFD166)
-                          : AppTheme.accent,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                SizedBox(
-                  width: 70,
-                  height: 34,
-                  child: _clanBannerVisual(
-                    clanId: c['clan_id'],
-                    name: c['name'],
-                    tag: c['tag'],
-                    height: 34,
-                  ),
-                ),
-              ],
+          Container(
+            width: 32,
+            height: 32,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: rank == 1
+                  ? const Color(0xFFFFD166).withValues(alpha: .2)
+                  : AppTheme.primary.withValues(alpha: .16),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              _fa(rank),
+              style: TextStyle(
+                color: rank == 1
+                    ? const Color(0xFFFFD166)
+                    : AppTheme.accent,
+                fontWeight: FontWeight.w900,
+                fontSize: 13,
+              ),
             ),
           ),
-          const SizedBox(width: 9),
+          const SizedBox(width: 8),
           Expanded(
             child: Column(
               mainAxisSize: MainAxisSize.min,
