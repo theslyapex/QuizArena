@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -161,7 +163,7 @@ class _AboutScreenState extends State<AboutScreen>
           AnimatedBuilder(
             animation: _controller,
             builder: (context, child) {
-              final pulse = .96 + (_controller.value * 2 * 3.14159).toDouble().sin() * .025;
+              final pulse = .96 + math.sin(_controller.value * 2 * math.pi) * .025;
               return Transform.scale(scale: pulse, child: child);
             },
             child: GestureDetector(
