@@ -172,12 +172,24 @@ jobs:
           fi
 
       - name: Build installable arm64 debug APK
-        run: >
-          flutter build apk --debug
-          --target-platform android-arm64
-          --build-number=${{ github.event.inputs.build_number || '1' }}
-          --dart-define=SUPABASE_URL=https://oohecycozozlhgfgcaea.supabase.co
-          --dart-define=SUPABASE_PUBLISHABLE_KEY=${{ secrets.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_IThu8lcxQQIP7qjd7RzrfA_dCtUSR1-' }}
+        shell: bash
+        run: |
+          for attempt in 1 2 3 4; do
+            if flutter build apk --debug \
+              --target-platform android-arm64 \
+              --build-number=${{ github.event.inputs.build_number || '1' }} \
+              --dart-define=SUPABASE_URL=https://oohecycozozlhgfgcaea.supabase.co \
+              --dart-define=SUPABASE_PUBLISHABLE_KEY=${{ secrets.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_IThu8lcxQQIP7qjd7RzrfA_dCtUSR1-' }}; then
+              exit 0
+            fi
+            if [[ "$attempt" -lt 4 ]]; then
+              delay=$((attempt * 30))
+              echo "Build failed, retrying in ${delay}s (attempt $((attempt + 1))/4)..."
+              sleep "$delay"
+            fi
+          done
+          echo "Debug APK build failed after 4 attempts." >&2
+          exit 1
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
@@ -222,12 +234,24 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
-        run: >
-          flutter build apk --release
-          --target-platform android-arm64
-          --build-number=${{ github.event.inputs.build_number || '1' }}
-          --dart-define=SUPABASE_URL=https://oohecycozozlhgfgcaea.supabase.co
-          --dart-define=SUPABASE_PUBLISHABLE_KEY=${{ secrets.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_IThu8lcxQQIP7qjd7RzrfA_dCtUSR1-' }}
+        shell: bash
+        run: |
+          for attempt in 1 2 3 4; do
+            if flutter build apk --release \
+              --target-platform android-arm64 \
+              --build-number=${{ github.event.inputs.build_number || '1' }} \
+              --dart-define=SUPABASE_URL=https://oohecycozozlhgfgcaea.supabase.co \
+              --dart-define=SUPABASE_PUBLISHABLE_KEY=${{ secrets.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_IThu8lcxQQIP7qjd7RzrfA_dCtUSR1-' }}; then
+              exit 0
+            fi
+            if [[ "$attempt" -lt 4 ]]; then
+              delay=$((attempt * 30))
+              echo "Build failed, retrying in ${delay}s (attempt $((attempt + 1))/4)..."
+              sleep "$delay"
+            fi
+          done
+          echo "Release APK build failed after 4 attempts." >&2
+          exit 1
 
       - name: Upload signed release APK
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_release && env.HAS_ANDROID_SIGNING == 'true' }}
