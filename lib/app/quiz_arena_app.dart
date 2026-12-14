@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'auth_gate.dart';
+import 'startup_splash.dart';
 import '../core/theme/app_theme.dart';
 import '../features/profile/presentation/profile_screen.dart';
 import '../features/menu/presentation/menu_screen.dart';
@@ -222,9 +223,11 @@ class QuizArenaApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.dark,
       routerConfig: _router,
-      builder: (context, child) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: NotificationOverlayHost(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => StartupSplash(
+        child: Directionality(
+          textDirection: TextDirection.rtl,
+          child: NotificationOverlayHost(child: child ?? const SizedBox.shrink()),
+        ),
       ),
     );
   }
