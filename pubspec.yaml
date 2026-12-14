@@ -25,6 +25,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/images/quiz_arena_splash.png
   fonts:
     - family: Estedad
       fonts:
