@@ -8,7 +8,7 @@ on:
         required: false
         default: "1"
       build_release:
-        description: Build a signed release APK (enable only during final release preparation)
+        description: Build an arm64 release APK signed with the permanent Quiz Arena release key
         required: true
         type: boolean
         default: false
@@ -143,9 +143,18 @@ jobs:
       - name: Generate Android launcher icons
         run: dart run flutter_launcher_icons
 
-      - name: Build installable debug APK
+      - name: Validate release signing configuration
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_release }}
+        run: |
+          if [[ "$HAS_ANDROID_SIGNING" != "true" ]]; then
+            echo "Release signing secrets are missing. Configure the permanent Quiz Arena release keystore secrets before requesting a release build." >&2
+            exit 1
+          fi
+
+      - name: Build installable arm64 debug APK
         run: >
           flutter build apk --debug
+          --target-platform android-arm64
           --build-number=${{ github.event.inputs.build_number || '1' }}
           --dart-define=SUPABASE_URL=https://oohecycozozlhgfgcaea.supabase.co
           --dart-define=SUPABASE_PUBLISHABLE_KEY=${{ secrets.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_IThu8lcxQQIP7qjd7RzrfA_dCtUSR1-' }}
@@ -153,8 +162,8 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: quiz-arena-debug-apk
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          name: quiz-arena-arm64-debug-apk
+          path: build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk
           if-no-files-found: error
           retention-days: 14
 
@@ -187,7 +196,7 @@ jobs:
           path.write_text(text)
           PY
 
-      - name: Build signed release APK
+      - name: Build signed arm64 release APK
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_release && env.HAS_ANDROID_SIGNING == 'true' }}
         env:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -195,6 +204,7 @@ jobs:
           ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
         run: >
           flutter build apk --release
+          --target-platform android-arm64
           --build-number=${{ github.event.inputs.build_number || '1' }}
           --dart-define=SUPABASE_URL=https://oohecycozozlhgfgcaea.supabase.co
           --dart-define=SUPABASE_PUBLISHABLE_KEY=${{ secrets.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_IThu8lcxQQIP7qjd7RzrfA_dCtUSR1-' }}
@@ -203,7 +213,7 @@ jobs:
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_release && env.HAS_ANDROID_SIGNING == 'true' }}
         uses: actions/upload-artifact@v4
         with:
-          name: quiz-arena-release-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: quiz-arena-arm64-release-apk
+          path: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
           if-no-files-found: error
           retention-days: 30
