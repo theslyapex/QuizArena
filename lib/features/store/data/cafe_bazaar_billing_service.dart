@@ -9,7 +9,7 @@ class CafeBazaarBillingService {
 
   static final CafeBazaarBillingService instance = CafeBazaarBillingService._();
 
-  static const String rsaPublicKey = 'MIHNMA0GCSqGSIb3DQEBAQUAA4G7ADCBtwKBrwDPFJkDUxOYCeaiHOegF6zFVOBx4VWxpWUyx74+ZiNn3lrNB2rhk7p3VvA4XLZuDC6p+A0cPP7yok3ckCqkjwaNah8bOUlQ7J6VI3zwVo+Ktu355S80T+PtgXfqxHBi8OssLWZqUaeZKvlXFqiNz7RdQ4gOE3oXnD1W0nGpF2mXVSXGivgYu7qqGC6LaptIaHEvokYsJ+TwsZSRaZUw0speJDLMwIj54GpkMCYAUj0CAwEAAQ==';
+  static const String rsaPublicKey = 'MIHNMA0GCSqGSIb3DQEBAQUAA4G7ADCBtwDPFJkDUxOYCeaiHOegF6zFVOBx4VWxpWUyx74+ZiNn3lrNB2rhk7p3VvA4XLZuDC6p+A0cPP7yok3ckCqkjwaNah8bOUlQ7J6VI3zwVo+Ktu355S80T+PtgXfqxHBi8OssLWZqUaeZKvlXFqiNz7RdQ4gOE3oXnD1W0nGpF2mXVSXGivgYu7qqGC6LaptIaHEvokYsJ+TwsZSRaZUw0speJDLMwIj54GpkMCYAUj0CAwEAAQ==';
   static const String packageName = 'ir.alishams.quiz_arena';
 
   bool _connected = false;
@@ -31,9 +31,8 @@ class CafeBazaarBillingService {
     var attemptActive = true;
     _connecting = () async {
       try {
-        // flutter_poolakey's Android implementation reports connection state
-        // through callbacks. Its MethodChannel "connect" invocation does not
-        // complete its Result, so its returned Future must not be awaited.
+        // flutter_poolakey reports connection state through callbacks.
+        // Do not await its MethodChannel connect Future.
         final request = FlutterPoolakey.connect(
           rsaPublicKey,
           onSucceed: () {
@@ -57,8 +56,6 @@ class CafeBazaarBillingService {
           },
         );
 
-        // Observe an actual platform-channel exception, but do not wait for
-        // this Future: success/failure is delivered by the callbacks above.
         unawaited(request.catchError((Object error, StackTrace stackTrace) {
           if (attemptActive && !completer.isCompleted) {
             completer.completeError(error, stackTrace);
@@ -96,6 +93,8 @@ class CafeBazaarBillingService {
       payload: 'qa-user:${user.id}',
     );
 
+    // The trusted Edge Function validates with Bazaar, consumes the purchase
+    // server-side, and only then credits the wallet. Never consume on-device.
     final response = await client.functions.invoke(
       'cafebazaar-verify-purchase',
       body: {
@@ -107,19 +106,10 @@ class CafeBazaarBillingService {
     );
 
     if (response.status < 200 || response.status >= 300) {
-      throw StateError('تأیید پرداخت در سرور انجام نشد: ${response.data}');
+      throw StateError('تأیید و تکمیل پرداخت در سرور انجام نشد: ${response.data}');
     }
 
-    final result = Map<String, dynamic>.from(response.data as Map);
-    var consumed = false;
-    try {
-      consumed = await FlutterPoolakey.consume(purchase.purchaseToken);
-    } catch (_) {
-      consumed = false;
-    }
-
-    result['consumed'] = consumed;
-    return result;
+    return Map<String, dynamic>.from(response.data as Map);
   }
 
   Future<void> recoverPendingPurchases() async {
@@ -127,10 +117,21 @@ class CafeBazaarBillingService {
     final client = Supabase.instance.client;
     if (client.auth.currentUser == null) return;
 
+    // First recover server-recorded purchases that may already have been
+    // consumed by Bazaar before a network interruption prevented wallet credit.
+    try {
+      await client.functions.invoke(
+        'cafebazaar-verify-purchase',
+        body: {'recoverPending': true},
+      );
+    } catch (_) {
+      // Continue with Bazaar's locally available unconsumed purchases.
+    }
+
     final pending = await FlutterPoolakey.getAllPurchasedProducts();
     for (final purchase in pending) {
       try {
-        final response = await client.functions.invoke(
+        await client.functions.invoke(
           'cafebazaar-verify-purchase',
           body: {
             'sku': purchase.productId,
@@ -139,11 +140,8 @@ class CafeBazaarBillingService {
             'dataSignature': purchase.dataSignature,
           },
         );
-        if (response.status >= 200 && response.status < 300) {
-          await FlutterPoolakey.consume(purchase.purchaseToken);
-        }
       } catch (_) {
-        // Keep the purchase unconsumed so it can be retried on the next visit.
+        // Keep the purchase unconsumed at Bazaar; retry on the next visit.
       }
     }
   }
