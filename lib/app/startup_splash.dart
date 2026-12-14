@@ -71,7 +71,7 @@ class _StartupSplashState extends State<StartupSplash>
         final titleOpacity = titleIn.value;
         final creditOpacity = creditIn.value;
         final fade = 1 - fadeOut.value;
-        final logoWidth = math.min(size.width * 0.56, 214.0);
+        final double logoWidth = math.min(size.width * 0.56, 214.0).toDouble();
         final logoHeight = logoWidth;
 
         return Stack(
