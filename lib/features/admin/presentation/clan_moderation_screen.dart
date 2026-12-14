@@ -242,6 +242,12 @@ class _ClanModerationScreenState extends State<ClanModerationScreen> {
               )),
             ]),
             const SizedBox(height: 8),
+            SizedBox(width: double.infinity, child: OutlinedButton.icon(
+              onPressed: () => _setStatus(report['id'].toString(), 'resolved'),
+              icon: const Icon(Icons.task_alt_rounded, size: 17),
+              label: const Text('ثبت رسیدگی و بستن گزارش'),
+            )),
+            const SizedBox(height: 8),
             SizedBox(width: double.infinity, child: FilledButton.icon(
               onPressed: activeBan ? null : () => _suspend(report),
               style: FilledButton.styleFrom(backgroundColor: const Color(0xFF9D454B)),
