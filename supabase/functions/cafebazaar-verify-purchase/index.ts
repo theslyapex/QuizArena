@@ -17,7 +17,7 @@ function json(status: number, body: Record<string, unknown>) {
 }
 
 function decodeBase64(value: string): Uint8Array {
-  const normalized = value.replace(/-----BEGIN PUBLIC KEY-----|-----END PUBLIC KEY-----|\\s/g, "");
+  const normalized = value.replace(/-----BEGIN PUBLIC KEY-----|-----END PUBLIC KEY-----|\s/g, "");
   const binary = atob(normalized);
   return Uint8Array.from(binary, (char) => char.charCodeAt(0));
 }
@@ -46,7 +46,7 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json(405, { error: "method_not_allowed" });
 
   const authorization = req.headers.get("Authorization") ?? "";
-  const accessToken = authorization.replace(/^Bearer\\s+/i, "");
+  const accessToken = authorization.replace(/^Bearer\s+/i, "");
   if (!accessToken) return json(401, { error: "authentication_required" });
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
