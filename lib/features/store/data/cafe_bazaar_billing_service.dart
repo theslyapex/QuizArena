@@ -9,7 +9,7 @@ class CafeBazaarBillingService {
 
   static final CafeBazaarBillingService instance = CafeBazaarBillingService._();
 
-  static const String rsaPublicKey = ''; // Filled with the public key from the Cafe Bazaar developer panel.
+  static const String rsaPublicKey = 'MIHNMA0GCSqGSIb3DQEBAQUAA4G7ADCBtwKBrwDPFJkDUxOYCeaiHOegF6zFVOBx4VWxpWUyx74+ZiNn3lrNB2rhk7p3VvA4XLZuDC6p+A0cPP7yok3ckCqkjwaNah8bOUlQ7J6VI3zwVo+Ktu355S80T+PtgXfqxHBi8OssLWZqUaeZKvlXFqiNz7RdQ4gOE3oXnD1W0nGpF2mXVSXGivgYu7qqGC6LaptIaHEvokYsJ+TwsZSRaZUw0speJDLMwIj54GpkMCYAUj0CAwEAAQ==';
   static const String packageName = 'ir.alishams.quiz_arena';
 
   bool _connected = false;
