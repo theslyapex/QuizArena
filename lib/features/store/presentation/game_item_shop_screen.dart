@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/theme/app_theme.dart';
 import 'cosmetic_showcase.dart';
+import 'legendary_vault_icon.dart';
 
 class GameItemShopScreen extends StatefulWidget {
   const GameItemShopScreen({super.key});
@@ -304,7 +305,11 @@ class _GameItemShopScreenState extends State<GameItemShopScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('فروشگاه آیتم‌های بازی'), actions: [
+    appBar: AppBar(title: const Row(mainAxisSize: MainAxisSize.min, children: [
+      LegendaryVaultIcon(size: 36),
+      SizedBox(width: 10),
+      Text('فروشگاه آیتم‌های بازی'),
+    ]), actions: [
       IconButton(tooltip: 'به‌روزرسانی', onPressed: _loading ? null : _load,
         icon: const Icon(Icons.refresh_rounded)),
     ]),
