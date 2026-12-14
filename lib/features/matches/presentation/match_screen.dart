@@ -10,6 +10,57 @@ import '../../store/presentation/shams_badge.dart';
 
 
 
+class _MatchPlayerAvatar extends StatelessWidget {
+  const _MatchPlayerAvatar({
+    required this.name,
+    required this.size,
+    this.avatarPath,
+  });
+
+  final String name;
+  final double size;
+  final String? avatarPath;
+
+  @override
+  Widget build(BuildContext context) {
+    final path = avatarPath?.trim() ?? '';
+    final imageUrl = path.isEmpty
+        ? null
+        : path.startsWith('http')
+            ? path
+            : Supabase.instance.client.storage.from('avatars').getPublicUrl(path);
+    Widget fallback() => Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: LinearGradient(colors: [Color(0xFF344A78), Color(0xFF245B58)]),
+      ),
+      child: Text(
+        name.trim().isEmpty ? '؟' : name.trim().substring(0, 1),
+        style: TextStyle(fontWeight: FontWeight.w900, fontSize: size * .38, color: Colors.white),
+      ),
+    );
+
+    return ClipOval(
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: imageUrl == null
+            ? fallback()
+            : Image.network(
+                imageUrl,
+                width: size,
+                height: size,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => fallback(),
+              ),
+      ),
+    );
+  }
+}
+
 class _LobbyStat extends StatelessWidget {
   const _LobbyStat({required this.value, required this.label, required this.icon});
   final String value, label;
@@ -78,9 +129,10 @@ class _LobbyPlayerTile extends StatelessWidget {
                   const Color(0xFF245B58),
                 ]),
               ),
-              child: Text(
-                name.isEmpty ? '؟' : name.substring(0, 1),
-                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+              child: _MatchPlayerAvatar(
+                name: name,
+                avatarPath: player['avatar_path']?.toString(),
+                size: 39,
               ),
             ),
             const SizedBox(width: 11),
@@ -991,10 +1043,10 @@ class _MatchScreenState extends State<MatchScreen> {
                       child: PremiumProfileFrame(
                         frameKey: _playerFrames[player['user_id']?.toString()],
                         size: columns == 4 ? 36 : 44,
-                        child: CircleAvatar(
-                          radius: columns == 4 ? 17 : 21,
-                          backgroundColor: AppTheme.primary.withValues(alpha: .3),
-                          child: Text(_initial(player['display_name'])),
+                        child: _MatchPlayerAvatar(
+                          name: player['display_name']?.toString() ?? 'بازیکن',
+                          avatarPath: player['avatar_path']?.toString(),
+                          size: columns == 4 ? 36 : 44,
                         ),
                       ),
                     ),
@@ -1780,9 +1832,10 @@ class _MatchScreenState extends State<MatchScreen> {
             child: PremiumProfileFrame(
               frameKey: _playerFrames[player['user_id']?.toString()],
               size: 42,
-              child: CircleAvatar(
-                backgroundColor: AppTheme.primary.withValues(alpha: .2),
-                child: Text(_initial(player['display_name'])),
+              child: _MatchPlayerAvatar(
+                name: player['display_name']?.toString() ?? 'بازیکن',
+                avatarPath: player['avatar_path']?.toString(),
+                size: 42,
               ),
             ),
           ),
