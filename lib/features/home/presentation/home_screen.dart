@@ -276,7 +276,7 @@ class _HomeScreenState extends State<HomeScreen> {
               Row(children: [
                 Expanded(child: _GameModeCard(icon: Icons.sports_esports_rounded, title: 'دعوت دوستان', subtitle: 'دوئل اختصاصی', color: const Color(0xFFFFC857), onTap: () => context.push('/social'))),
                 const SizedBox(width: 11),
-                Expanded(child: _GameModeCard(icon: Icons.groups_rounded, title: 'نبرد گروهی', subtitle: '۳ تا ۸ بازیکن', color: const Color(0xFF243B6B), onTap: () => context.push('/battle'))),
+                Expanded(child: _GameModeCard(icon: Icons.groups_rounded, title: 'نبرد گروهی', subtitle: '۳ تا ۸ بازیکن', color: const Color(0xFF8B5A2B), onTap: () => context.push('/battle'))),
               ]),
               const SizedBox(height: 11),
               Row(children: [
