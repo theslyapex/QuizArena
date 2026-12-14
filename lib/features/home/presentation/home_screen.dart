@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../store/presentation/premium_profile_frame.dart';
+import '../../store/presentation/legendary_vault_icon.dart';
 import '../../store/presentation/shams_badge.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -377,16 +378,7 @@ class _LegendaryVaultCard extends StatelessWidget {
           ],
         ),
         child: Row(children: [
-          Container(
-            width: 60,
-            height: 60,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: const LinearGradient(colors: [Color(0xFFFFE6A0), Color(0xFFB87924), Color(0xFF7446A8)]),
-              boxShadow: [BoxShadow(color: const Color(0xFFFFD166).withValues(alpha: .25), blurRadius: 17)],
-            ),
-            child: const Icon(Icons.auto_awesome_rounded, color: Color(0xFF241A35), size: 31),
-          ),
+          const LegendaryVaultIcon(size: 60),
           const SizedBox(width: 14),
           const Expanded(child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
