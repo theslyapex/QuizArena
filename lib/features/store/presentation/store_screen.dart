@@ -1,4 +1,6 @@
 // ignore: deprecated_member_use
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -262,6 +264,7 @@ class _StoreProductScreenState extends State<StoreProductScreen>{
   bool _buying = false;
   bool _billingReady = false;
   String? _billingMessage;
+  String _billingStatus = 'در انتظار بررسی اتصال کافه‌بازار';
   String? _bazaarPrice;
 
   @override
@@ -269,29 +272,55 @@ class _StoreProductScreenState extends State<StoreProductScreen>{
   Future<Map<String,dynamic>?> _load() async=>await _client.from('store_products').select('id,sku,title_fa,description_fa,product_type,price_amount,price_currency,reward_coins,reward_gems,discount_percent,tax_percent').eq('id',widget.productId).eq('is_active',true).maybeSingle();
 
   Future<void> _prepareBilling() async {
+    if (mounted) {
+      setState(() {
+        _billingReady = false;
+        _billingMessage = null;
+        _billingStatus = 'در حال اتصال به کافه‌بازار...';
+      });
+    }
     try {
       final product = await _product;
-      if (product == null) return;
+      if (product == null) {
+        throw StateError('اطلاعات محصول در فروشگاه پیدا نشد.');
+      }
+      final sku = (product['sku'] ?? '').toString().trim();
+      if (sku.isEmpty) throw StateError('شناسه محصول (SKU) خالی است.');
+
       final billing = CafeBazaarBillingService.instance;
       await billing.connect();
-      await billing.recoverPendingPurchases();
-      final details = await billing.getSkuDetails([(product['sku'] ?? '').toString()]);
-      final match = details.where((item) => item.sku == product['sku']).toList();
+      if (mounted) setState(() => _billingStatus = 'اتصال برقرار شد؛ در حال دریافت اطلاعات محصول...');
+
+      // Product availability must not depend on restoring previous purchases.
+      final details = await billing.getSkuDetails([sku]);
+      final match = details.where((item) => item.sku == sku).toList();
       if (match.isEmpty) {
-        throw StateError('این محصول هنوز با همین شناسه در پیشخان کافه‌بازار ثبت نشده است.');
+        throw StateError('کافه‌بازار به شناسه «$sku» اطلاعاتی برنگرداند. وضعیت محصول و شناسه آن را در پیشخان بررسی کن.');
       }
-      if (mounted) {
-        setState(() {
-          _bazaarPrice = match.first.price;
-          _billingReady = true;
-          _billingMessage = null;
-        });
-      }
+      if (!mounted) return;
+      setState(() {
+        _bazaarPrice = match.first.price;
+        _billingReady = true;
+        _billingMessage = null;
+        _billingStatus = 'محصول از کافه‌بازار دریافت شد و آماده خرید است.';
+      });
+
+      // Recovery is best-effort and must never block the current product purchase.
+      unawaited(() async {
+        try {
+          await billing.recoverPendingPurchases();
+        } catch (error) {
+          if (mounted) {
+            setState(() => _billingStatus = 'محصول آماده خرید است؛ بازیابی خریدهای قبلی ناموفق بود: ${error.toString().replaceFirst('Bad state: ', '')}');
+          }
+        }
+      }());
     } catch (error) {
       if (mounted) {
         setState(() {
           _billingReady = false;
           _billingMessage = error.toString().replaceFirst('Bad state: ', '');
+          _billingStatus = 'آماده‌سازی پرداخت ناموفق بود.';
         });
       }
     }
@@ -390,9 +419,13 @@ class _StoreProductScreenState extends State<StoreProductScreen>{
             label: Text(_buying ? 'در حال تأیید و ثبت خرید...' : 'خرید با کافه‌بازار'),
             style: FilledButton.styleFrom(minimumSize:const Size.fromHeight(54)),
           ),
+          const SizedBox(height:10),
+          Text(_billingStatus,textAlign:TextAlign.center,style:TextStyle(color:_billingReady?AppTheme.accent:AppTheme.textMuted,fontSize:11,height:1.8)),
           if (_billingMessage != null) ...[
-            const SizedBox(height:10),
-            Text(_billingMessage!,textAlign:TextAlign.center,style:const TextStyle(color:AppTheme.textMuted,fontSize:11,height:1.8)),
+            const SizedBox(height:6),
+            Text(_billingMessage!,textAlign:TextAlign.center,style:const TextStyle(color:Colors.orangeAccent,fontSize:11,height:1.8)),
+            const SizedBox(height:6),
+            TextButton.icon(onPressed:_buying?null:_prepareBilling,icon:const Icon(Icons.refresh_rounded,size:17),label:const Text('تلاش دوباره برای اتصال و دریافت محصول')),
           ],
           const SizedBox(height:10),
           const Text('رسید خرید با امضای کافه‌بازار در سرور بررسی می‌شود و اعتبار به‌صورت امن و بدون امکان ثبت تکراری به کیف پول اضافه خواهد شد.',textAlign:TextAlign.center,style:TextStyle(color:AppTheme.textMuted,fontSize:11,height:1.8)),
