@@ -90,6 +90,7 @@ jobs:
           cp android/app/src/main/res/values/styles.xml android/app/src/main/res/values-night/styles.xml
 
           mkdir -p android/app/src/main/res/values-v31
+          mkdir -p android/app/src/main/res/values-night-v31
           cat > android/app/src/main/res/values-v31/styles.xml <<'XML'
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
