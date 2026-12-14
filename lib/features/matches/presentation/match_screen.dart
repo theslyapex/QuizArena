@@ -724,11 +724,6 @@ class _MatchScreenState extends State<MatchScreen> {
     return d?.toUtc();
   }
 
-  String _initial(Object? value) {
-    final name = value?.toString() ?? '';
-    return name.isEmpty ? '؟' : name.substring(0, 1);
-  }
-
   Future<void> _openDuelSocialMessage(Map<String, dynamic> opponent) async {
     if (!_isDuel || _data?['status'] != 'in_progress' || _socialSending) return;
     final targetId = opponent['user_id']?.toString();
