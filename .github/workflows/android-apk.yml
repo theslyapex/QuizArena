@@ -182,6 +182,28 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Patch legacy JCenter calls in Cafe Bazaar billing plugin
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import sys
+
+          matches = list(Path.home().glob(".pub-cache/hosted/pub.dev/flutter_poolakey-*/android/build.gradle"))
+          if not matches:
+              print("flutter_poolakey Android Gradle file was not found in the pub cache.", file=sys.stderr)
+              sys.exit(1)
+
+          for path in matches:
+              text = path.read_text()
+              if "jcenter()" in text:
+                  text = text.replace("jcenter()", "mavenCentral()")
+                  path.write_text(text)
+                  print(f"Replaced obsolete jcenter() repositories in {path}")
+              else:
+                  print(f"No legacy jcenter() call found in {path}")
+          PY
+
       - name: Generate Android launcher icons
         run: dart run flutter_launcher_icons
 
