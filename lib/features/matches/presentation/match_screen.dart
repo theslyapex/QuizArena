@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../store/presentation/cosmetic_showcase.dart';
@@ -1734,6 +1735,51 @@ class _MatchScreenState extends State<MatchScreen> {
       ),
       const SizedBox(height: 10),
       for (final result in results) _resultCard(result),
+      const SizedBox(height: 28),
+      Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(19),
+        child: InkWell(
+          onTap: () => context.go('/'),
+          borderRadius: BorderRadius.circular(19),
+          child: Ink(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 17),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(19),
+              gradient: const LinearGradient(
+                begin: Alignment.centerRight,
+                end: Alignment.centerLeft,
+                colors: [Color(0xFF9BEA68), Color(0xFF39CFA6)],
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF39CFA6).withValues(alpha: .24),
+                  blurRadius: 22,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: const Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.home_rounded, color: Color(0xFF10251F), size: 22),
+                SizedBox(width: 10),
+                Text(
+                  'بازگشت به صفحه اصلی',
+                  style: TextStyle(
+                    color: Color(0xFF10251F),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                SizedBox(width: 8),
+                Icon(Icons.arrow_back_rounded, color: Color(0xFF10251F), size: 19),
+              ],
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(height: 12),
     ]);
   }
 
