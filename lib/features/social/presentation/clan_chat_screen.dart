@@ -153,6 +153,116 @@ class _ClanChatScreenState extends State<ClanChatScreen> {
     }
   }
 
+
+  Future<void> _showMessageActions(Map<String, dynamic> message, bool mine, bool deleted) async {
+    if (message['message_type'] == 'system_event' || deleted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF1B2034),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Container(width: 42, height: 4, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(9))),
+            const SizedBox(height: 16),
+            const Row(children: [
+              Icon(Icons.chat_bubble_rounded, color: Color(0xFFFFD166)),
+              SizedBox(width: 9),
+              Text('مدیریت پیام', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+            ]),
+            const SizedBox(height: 10),
+            ListTile(
+              leading: const Icon(Icons.reply_rounded, color: Color(0xFFFFD166)),
+              title: const Text('پاسخ به پیام'),
+              onTap: () { Navigator.pop(sheetContext); setState(() => _reply = message); },
+            ),
+            if (!mine)
+              ListTile(
+                leading: const Icon(Icons.flag_rounded, color: Color(0xFFFF8B72)),
+                title: const Text('گزارش این پیام'),
+                subtitle: const Text('ارسال گزارش محرمانه برای مدیران'),
+                onTap: () { Navigator.pop(sheetContext); _reportMessage(message); },
+              ),
+            if (mine)
+              ListTile(
+                leading: const Icon(Icons.delete_outline_rounded, color: Color(0xFFFF8B72)),
+                title: const Text('حذف پیام'),
+                subtitle: const Text('در صورت داشتن شرایط حذف'),
+                onTap: () { Navigator.pop(sheetContext); _delete(message); },
+              ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _reportMessage(Map<String, dynamic> message) async {
+    String reason = 'abuse';
+    final details = TextEditingController();
+    const choices = <String, String>{
+      'spam': 'هرزنامه و تبلیغات',
+      'abuse': 'توهین و فحاشی',
+      'harassment': 'آزار و مزاحمت',
+      'inappropriate_content': 'محتوای نامناسب',
+      'hate_speech': 'نفرت‌پراکنی و تبعیض',
+      'threats': 'تهدید و ارعاب',
+      'other': 'سایر موارد',
+    };
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, refresh) => AlertDialog(
+          title: const Row(children: [
+            Icon(Icons.flag_rounded, color: Color(0xFFFF8B72)),
+            SizedBox(width: 9),
+            Text('گزارش پیام'),
+          ]),
+          content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('پیام ' + (message['sender_name']?.toString() ?? 'عضو کلن') + ' برای بررسی به مدیران ارسال می‌شود.',
+              style: const TextStyle(color: AppTheme.textMuted, height: 1.6)),
+            const SizedBox(height: 12),
+            Container(padding: const EdgeInsets.all(11), decoration: BoxDecoration(
+              color: const Color(0xFF202A40), borderRadius: BorderRadius.circular(12)),
+              child: Text((message['body'] ?? '').toString(), maxLines: 5, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(height: 1.6))),
+            const SizedBox(height: 14),
+            DropdownButtonFormField<String>(
+              value: reason,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'دلیل گزارش'),
+              items: choices.entries.map((entry) => DropdownMenuItem(value: entry.key, child: Text(entry.value))).toList(),
+              onChanged: (value) => refresh(() { if (value != null) reason = value; }),
+            ),
+            const SizedBox(height: 10),
+            TextField(controller: details, maxLength: 1000, minLines: 2, maxLines: 4,
+              decoration: const InputDecoration(labelText: 'توضیحات تکمیلی (اختیاری)', alignLabelWithHint: true)),
+          ])),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('انصراف')),
+            FilledButton.icon(onPressed: () => Navigator.pop(dialogContext, true),
+              icon: const Icon(Icons.send_rounded), label: const Text('ارسال گزارش')),
+          ],
+        ),
+      ),
+    );
+    if (confirmed == true) {
+      try {
+        await _db.rpc('submit_clan_message_report', params: {
+          'p_message_id': message['id'], 'p_reason': reason, 'p_details': details.text.trim(),
+        });
+        _toast('گزارش با موفقیت برای بررسی مدیران ارسال شد.');
+      } on PostgrestException catch (error) {
+        _toast(error.code == '23505'
+          ? 'این پیام را قبلاً گزارش کرده‌ای.'
+          : 'ثبت گزارش انجام نشد. دوباره تلاش کن.');
+      } catch (_) {
+        _toast('ارتباط با سرور برقرار نشد.');
+      }
+    }
+    details.dispose();
+  }
+
   Future<void> _delete(Map<String, dynamic> m) async {
     final yes = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
       title: const Text('حذف پیام'), content: const Text('پیام برای اعضای کلن حذف شود؟'),
@@ -231,7 +341,7 @@ class _ClanChatScreenState extends State<ClanChatScreen> {
         ?Container(color:const Color(0xFF453765),alignment:Alignment.center,child:Text(initial,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w900)))
         :Image.network(url,fit:BoxFit.cover,errorBuilder:(_,__,___)=>Container(color:const Color(0xFF453765),alignment:Alignment.center,
           child:Text(initial,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w900)))))));
-    return GestureDetector(onLongPress:mine&&!deleted?()=>_delete(m):null,
+    return GestureDetector(onLongPress:()=>_showMessageActions(m,mine,deleted),
       child:Padding(padding:const EdgeInsets.symmetric(vertical:5),
         child:Row(mainAxisAlignment:mine?MainAxisAlignment.end:MainAxisAlignment.start,crossAxisAlignment:CrossAxisAlignment.end,children:[
           if(!mine) ...[avatar,const SizedBox(width:7)],
