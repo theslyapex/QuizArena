@@ -76,6 +76,7 @@ class _StartupSplashState extends State<StartupSplash>
         return Stack(
           fit: StackFit.expand,
           children: [
+            const ColoredBox(color: Color(0xFF070A11)),
             widget.child,
             IgnorePointer(
               child: Opacity(
