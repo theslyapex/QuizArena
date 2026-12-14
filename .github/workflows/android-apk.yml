@@ -148,7 +148,7 @@ jobs:
           # Debug builds receive it from the debug manifest, but release APKs do not.
           if "android.permission.INTERNET" not in text:
               text = re.sub(
-                  r"(<manifest\\b[^>]*>)",
+                  r"(<manifest\b[^>]*>)",
                   r'\\1\\n    <uses-permission android:name="android.permission.INTERNET" />',
                   text,
                   count=1,
