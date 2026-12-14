@@ -71,10 +71,18 @@ class _AccountStatusGateState extends State<_AccountStatusGate> {
     }
   }
 
+  String _fa(Object? value) {
+    const latin = '0123456789', persian = '۰۱۲۳۴۵۶۷۸۹';
+    return (value?.toString() ?? '').split('').map((c) {
+      final index = latin.indexOf(c);
+      return index < 0 ? c : persian[index];
+    }).join();
+  }
+
   String _date(Object? value) {
     final date = DateTime.tryParse(value?.toString() ?? '')?.toLocal();
     if (date == null) return 'نامشخص';
-    return '${date.year}/${date.month.toString().padLeft(2, '0')}/${date.day.toString().padLeft(2, '0')}  ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+    return '${_fa(date.year)}/${_fa(date.month.toString().padLeft(2, '0'))}/${_fa(date.day.toString().padLeft(2, '0'))}  ${_fa(date.hour.toString().padLeft(2, '0'))}:${_fa(date.minute.toString().padLeft(2, '0'))}';
   }
 
   @override
