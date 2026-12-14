@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../data/cafe_bazaar_billing_service.dart';
 import 'game_item_shop_screen.dart';
 import 'legendary_vault_icon.dart';
 
@@ -258,9 +259,79 @@ class StoreProductScreen extends StatefulWidget {
 class _StoreProductScreenState extends State<StoreProductScreen>{
   late Future<Map<String,dynamic>?> _product;
   SupabaseClient get _client=>Supabase.instance.client;
+  bool _buying = false;
+  bool _billingReady = false;
+  String? _billingMessage;
+  String? _bazaarPrice;
+
   @override
-  void initState(){super.initState();_product=_load();}
+  void initState(){super.initState();_product=_load();_prepareBilling();}
   Future<Map<String,dynamic>?> _load() async=>await _client.from('store_products').select('id,sku,title_fa,description_fa,product_type,price_amount,price_currency,reward_coins,reward_gems,discount_percent,tax_percent').eq('id',widget.productId).eq('is_active',true).maybeSingle();
+
+  Future<void> _prepareBilling() async {
+    try {
+      final product = await _product;
+      if (product == null) return;
+      final billing = CafeBazaarBillingService.instance;
+      await billing.connect();
+      await billing.recoverPendingPurchases();
+      final details = await billing.getSkuDetails([(product['sku'] ?? '').toString()]);
+      final match = details.where((item) => item.sku == product['sku']).toList();
+      if (match.isEmpty) {
+        throw StateError('این محصول هنوز با همین شناسه در پیشخان کافه‌بازار ثبت نشده است.');
+      }
+      if (mounted) {
+        setState(() {
+          _bazaarPrice = match.first.price;
+          _billingReady = true;
+          _billingMessage = null;
+        });
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _billingReady = false;
+          _billingMessage = error.toString().replaceFirst('Bad state: ', '');
+        });
+      }
+    }
+  }
+
+  Future<void> _buy(Map<String, dynamic> product) async {
+    if (_buying || !_billingReady) return;
+    setState(() => _buying = true);
+    try {
+      final result = await CafeBazaarBillingService.instance.purchaseAndVerify(
+        product['sku'].toString(),
+      );
+      if (!mounted) return;
+      final rewards = <String>[
+        if ((result['coins'] as num? ?? 0) > 0) '${_digits(result['coins'])} سکه',
+        if ((result['gems'] as num? ?? 0) > 0) '${_digits(result['gems'])} الماس',
+      ].join(' و ');
+      final consumed = result['consumed'] == true;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(consumed
+            ? 'خرید تأیید شد و $rewards به کیف پول اضافه شد.'
+            : 'خرید تأیید و $rewards اضافه شد. تکمیل مصرف خرید در بازار در تلاش بعدی انجام می‌شود.'),
+        duration: const Duration(seconds: 5),
+      ));
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('خرید تکمیل نشد: ${error.toString().replaceFirst('Bad state: ', '')}'),
+        duration: const Duration(seconds: 5),
+      ));
+    } finally {
+      if (mounted) setState(() => _buying = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    CafeBazaarBillingService.instance.disconnect();
+    super.dispose();
+  }
   String _digits(Object? v){const en='0123456789',fa='۰۱۲۳۴۵۶۷۸۹';return (v??0).toString().split('').map((c){final i=en.indexOf(c);return i<0?c:fa[i];}).join();}
   Map<String,int> _priceBreakdown(Map<String,dynamic> p){
     final base=(p['price_amount'] as num?)?.toInt()??0;
@@ -308,10 +379,21 @@ class _StoreProductScreenState extends State<StoreProductScreen>{
             if(breakdown['discount']!>0)_RewardLine(icon:Icons.local_offer_outlined,label:'تخفیف بسته',value:'−${_formatMoney(breakdown['discount']!)}'),
             if(breakdown['discount']!>0)_RewardLine(icon:Icons.receipt_long_outlined,label:'مبلغ پس از تخفیف',value:_formatMoney(breakdown['subtotal']!)),
             _RewardLine(icon:Icons.percent_rounded,label:'مالیات و ارزش افزوده (${_digits(p['tax_percent']??10)}٪)',value:_formatMoney(breakdown['tax']!)),
-            _RewardLine(icon:Icons.account_balance_wallet_outlined,label:'مبلغ نهایی قابل پرداخت',value:price),
+            _RewardLine(icon:Icons.account_balance_wallet_outlined,label:'قیمت نهایی در فروشگاه',value:_bazaarPrice ?? price),
           ]))),
           const SizedBox(height:18),
-          FilledButton.icon(onPressed:null,icon:const Icon(Icons.lock_outline_rounded),label:const Text('خرید به‌زودی فعال می‌شود'),style:FilledButton.styleFrom(minimumSize:const Size.fromHeight(54))),
+          FilledButton.icon(
+            onPressed: _billingReady && !_buying ? () => _buy(p) : null,
+            icon: _buying
+                ? const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2))
+                : const Icon(Icons.shopping_bag_rounded),
+            label: Text(_buying ? 'در حال تأیید و ثبت خرید...' : 'خرید با کافه‌بازار'),
+            style: FilledButton.styleFrom(minimumSize:const Size.fromHeight(54)),
+          ),
+          if (_billingMessage != null) ...[
+            const SizedBox(height:10),
+            Text(_billingMessage!,textAlign:TextAlign.center,style:const TextStyle(color:AppTheme.textMuted,fontSize:11,height:1.8)),
+          ],
           const SizedBox(height:10),
           const Text('برای جلوگیری از ثبت خرید جعلی یا تحویل تکراری، فعال‌سازی محصول تا تکمیل اعتبارسنجی امن پرداخت در سرور غیرفعال است.',textAlign:TextAlign.center,style:TextStyle(color:AppTheme.textMuted,fontSize:11,height:1.8)),
         ]);
