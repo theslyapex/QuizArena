@@ -458,13 +458,15 @@ class _QuestionEditorState extends State<QuestionEditor> {
         minLines: 3, maxLines: 6, decoration: const InputDecoration(labelText: 'توضیح پاسخ', alignLabelWithHint: true)),
       const SizedBox(height: 22),
       const Text('منبع و شواهد', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-      const SizedBox(height: 8),
+      const SizedBox(height: 6),
+      const Text('منابع اولیه و ثانویه معتبر برای تمام دسته‌بندی‌ها پذیرفته می‌شوند. ویکی‌پدیا نیز در همه موضوعات منبع ثانویه قابل‌استفاده است.', style: TextStyle(color: AppTheme.textMuted, fontSize: 12, height: 1.7)),
+      const SizedBox(height: 10),
       DropdownButtonFormField<String>(
         isExpanded: true,
-        value: sourceId, decoration: const InputDecoration(labelText: 'ناشر / منبع تأییدشده'),
+        value: sourceId, decoration: const InputDecoration(labelText: 'ناشر / منبع معتبر (اولیه یا ثانویه)'),
         items: widget.sources.map((s) => DropdownMenuItem(
           value: s['id'].toString(),
-          child: Text('${s['publisher']} (${s['domain']})', maxLines: 1, overflow: TextOverflow.ellipsis),
+          child: Text('${s['publisher']} (${s['trust_level'] == 'primary' ? 'اولیه' : 'ثانویه'})', maxLines: 1, overflow: TextOverflow.ellipsis),
         )).toList(),
         onChanged: (v) => setState(() => sourceId = v)),
       const SizedBox(height: 12),
