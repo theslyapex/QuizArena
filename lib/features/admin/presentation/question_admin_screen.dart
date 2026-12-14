@@ -107,7 +107,7 @@ class _QuestionAdminScreenState extends State<QuestionAdminScreen> {
     }
     setState(() => bulkWorking = true);
     var succeeded = 0;
-    final failures = <String>[];
+    final failures = <({String id, String reason})>[];
     // Process in bounded parallel batches so selecting thousands of questions
     // does not require thousands of sequential network round-trips.
     for (var start = 0; start < ids.length; start += 25) {
@@ -117,16 +117,17 @@ class _QuestionAdminScreenState extends State<QuestionAdminScreen> {
           await client.rpc('set_question_admin_status', params: {
             'p_question_id': id, 'p_status': targetStatus, 'p_review_notes': null,
           });
-          return (id: id, ok: true);
-        } catch (_) {
-          return (id: id, ok: false);
+          return (id: id, ok: true, reason: '');
+        } catch (error) {
+          final reason = error is PostgrestException ? error.message : error.toString();
+          return (id: id, ok: false, reason: reason);
         }
       }));
       for (final result in results) {
         if (result.ok) {
           succeeded++;
         } else {
-          failures.add(result.id);
+          failures.add((id: result.id, reason: result.reason));
         }
       }
     }
@@ -136,6 +137,33 @@ class _QuestionAdminScreenState extends State<QuestionAdminScreen> {
       '$succeeded سؤال با موفقیت ${targetStatus == 'review' ? 'به بازبینی ارسال شد' : 'منتشر شد'}${failures.isEmpty ? '.' : '، ${failures.length} مورد ناموفق بود.'}',
     )));
     await load();
+    if (failures.isNotEmpty && mounted) {
+      final reasonCounts = <String, int>{};
+      for (final failure in failures) {
+        reasonCounts.update(failure.reason, (count) => count + 1, ifAbsent: () => 1);
+      }
+      final reasons = reasonCounts.entries.toList()
+        ..sort((a, b) => b.value.compareTo(a.value));
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('علت ناموفق بودن انتشار'),
+          content: SingleChildScrollView(child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('${failures.length} سؤال منتشر نشد. جزئیات خطا از سرور:'),
+              const SizedBox(height: 12),
+              for (final entry in reasons.take(4)) Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Text('• ${entry.value} مورد: ${entry.key}', style: const TextStyle(height: 1.6)),
+              ),
+            ],
+          )),
+          actions: [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('متوجه شدم'))],
+        ),
+      );
+    }
   }
 
   Future<void> edit([Map<String, dynamic>? question]) async {
