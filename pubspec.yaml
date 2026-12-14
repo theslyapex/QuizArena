@@ -15,6 +15,7 @@ dependencies:
   supabase_flutter: ^2.10.0
   image_picker: ^1.2.0
   flame: ^1.32.0
+  flutter_poolakey: ^2.2.0+1.0.0
   url_launcher: ^6.3.2
 
 dev_dependencies:
