@@ -42,6 +42,18 @@ jobs:
       - name: Generate Android platform
         run: flutter create --platforms=android --org=ir.alishams --project-name=quiz_arena .
 
+      - name: Add JitPack repository for Cafe Bazaar billing SDK
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/build.gradle.kts")
+          text = path.read_text()
+          if "https://jitpack.io" not in text:
+              text = text.replace("mavenCentral()", 'mavenCentral()\\n        maven(url = "https://jitpack.io")', 1)
+          path.write_text(text)
+          PY
+
       - name: Work around Android Lint crash in image_picker_android release analysis
         shell: bash
         run: |
