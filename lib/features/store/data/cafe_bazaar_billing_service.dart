@@ -1,0 +1,135 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter_poolakey/flutter_poolakey.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+class CafeBazaarBillingService {
+  CafeBazaarBillingService._();
+
+  static final CafeBazaarBillingService instance = CafeBazaarBillingService._();
+
+  static const String rsaPublicKey = String.fromEnvironment('BAZAAR_RSA_PUBLIC_KEY');
+  static const String packageName = 'ir.alishams.quiz_arena';
+
+  bool _connected = false;
+  Future<void>? _connecting;
+
+  bool get isConfigured => rsaPublicKey.trim().isNotEmpty;
+
+  Future<void> connect() async {
+    if (!Platform.isAndroid) {
+      throw UnsupportedError('پرداخت درون‌برنامه‌ای بازار فقط روی اندروید فعال است.');
+    }
+    if (!isConfigured) {
+      throw StateError('کلید عمومی کافه‌بازار هنوز در تنظیمات برنامه قرار نگرفته است.');
+    }
+    if (_connected) return;
+    if (_connecting != null) return _connecting!;
+
+    final completer = Completer<void>();
+    _connecting = () async {
+      try {
+        await FlutterPoolakey.connect(
+          rsaPublicKey,
+          onSucceed: () {
+            _connected = true;
+            if (!completer.isCompleted) completer.complete();
+          },
+          onFailed: () {
+            if (!completer.isCompleted) {
+              completer.completeError(StateError('اتصال به کافه‌بازار برقرار نشد.'));
+            }
+          },
+          onDisconnected: () {
+            _connected = false;
+            _connecting = null;
+          },
+        );
+        await completer.future.timeout(const Duration(seconds: 20));
+      } catch (_) {
+        _connecting = null;
+        rethrow;
+      }
+    }();
+    return _connecting!;
+  }
+
+  Future<List<SkuDetails>> getSkuDetails(List<String> skus) async {
+    await connect();
+    return FlutterPoolakey.getInAppSkuDetails(skus);
+  }
+
+  Future<Map<String, dynamic>> purchaseAndVerify(String sku) async {
+    final client = Supabase.instance.client;
+    final user = client.auth.currentUser;
+    if (user == null) throw StateError('برای خرید ابتدا وارد حساب کاربری شو.');
+
+    await connect();
+    final purchase = await FlutterPoolakey.purchase(
+      sku,
+      payload: 'qa-user:${user.id}',
+    );
+
+    final response = await client.functions.invoke(
+      'cafebazaar-verify-purchase',
+      body: {
+        'sku': purchase.productId,
+        'purchaseToken': purchase.purchaseToken,
+        'originalJson': purchase.originalJson,
+        'dataSignature': purchase.dataSignature,
+      },
+    );
+
+    if (response.status < 200 || response.status >= 300) {
+      throw StateError('تأیید پرداخت در سرور انجام نشد: ${response.data}');
+    }
+
+    final result = Map<String, dynamic>.from(response.data as Map);
+    var consumed = false;
+    try {
+      consumed = await FlutterPoolakey.consume(purchase.purchaseToken);
+    } catch (_) {
+      consumed = false;
+    }
+
+    result['consumed'] = consumed;
+    return result;
+  }
+
+  Future<void> recoverPendingPurchases() async {
+    await connect();
+    final client = Supabase.instance.client;
+    if (client.auth.currentUser == null) return;
+
+    final pending = await FlutterPoolakey.getAllPurchasedProducts();
+    for (final purchase in pending) {
+      try {
+        final response = await client.functions.invoke(
+          'cafebazaar-verify-purchase',
+          body: {
+            'sku': purchase.productId,
+            'purchaseToken': purchase.purchaseToken,
+            'originalJson': purchase.originalJson,
+            'dataSignature': purchase.dataSignature,
+          },
+        );
+        if (response.status >= 200 && response.status < 300) {
+          await FlutterPoolakey.consume(purchase.purchaseToken);
+        }
+      } catch (_) {
+        // Keep the purchase unconsumed so it can be retried on the next visit.
+      }
+    }
+  }
+
+  Future<void> disconnect() async {
+    if (!_connected) return;
+    try {
+      await FlutterPoolakey.disconnect();
+    } finally {
+      _connected = false;
+      _connecting = null;
+    }
+  }
+}
