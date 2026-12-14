@@ -15,6 +15,7 @@ class MenuScreen extends StatefulWidget {
 class _MenuScreenState extends State<MenuScreen> {
   bool _isQuestionAdmin = false;
   bool _isMatchModerator = false;
+  bool _isClanModerator = false;
   bool _checkingAccess = true;
   int _unreadMessages = 0;
   int _unreadNotifications = 0;
@@ -122,11 +123,13 @@ class _MenuScreenState extends State<MenuScreen> {
     final results = await Future.wait([
       _client.rpc('get_question_admin_data').then((_) => true).catchError((_) => false),
       _client.rpc('get_match_integrity_overview').then((_) => true).catchError((_) => false),
+      _client.rpc('get_clan_moderation_overview').then((_) => true).catchError((_) => false),
     ]);
     if (!mounted) return;
     setState(() {
       _isQuestionAdmin = results[0];
       _isMatchModerator = results[1];
+      _isClanModerator = results[2];
       _checkingAccess = false;
     });
   }
@@ -250,7 +253,7 @@ class _MenuScreenState extends State<MenuScreen> {
               _MenuItem(Icons.gavel_rounded, 'سوابق انضباطی', 'محدودیت‌ها و درخواست‌های اعتراض', () => context.push('/discipline')),
             ],
           ),
-          if (_checkingAccess || _isQuestionAdmin || _isMatchModerator) ...[
+          if (_checkingAccess || _isQuestionAdmin || _isMatchModerator || _isClanModerator) ...[
             const SizedBox(height: 18),
             _MenuSection(
               title: 'مدیریت',
@@ -261,6 +264,8 @@ class _MenuScreenState extends State<MenuScreen> {
                   _MenuItem(Icons.quiz_outlined, 'مدیریت بانک سؤال', 'بازبینی و انتشار پرسش‌ها', () => context.push('/admin/questions')),
                 if (_isMatchModerator)
                   _MenuItem(Icons.shield_outlined, 'سلامت رقابت', 'گزارش‌ها و بررسی تخلفات', () => context.push('/admin/match-integrity')),
+                if (_isClanModerator)
+                  _MenuItem(Icons.gavel_rounded, 'نظارت بر گفت‌وگوی کلن', 'بررسی گزارش پیام‌ها و محدودسازی حساب‌ها', () => context.push('/admin/clan-moderation')),
                 if (_checkingAccess)
                   const _MenuItem(Icons.lock_outline_rounded, 'در حال بررسی دسترسی‌ها', 'بخش‌های مدیریتی در حال بارگذاری', null),
               ],
