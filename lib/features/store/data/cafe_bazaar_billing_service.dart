@@ -30,7 +30,8 @@ class CafeBazaarBillingService {
     final completer = Completer<void>();
     _connecting = () async {
       try {
-        await FlutterPoolakey.connect(
+        final ready = completer.future.timeout(const Duration(seconds: 20));
+        final connection = FlutterPoolakey.connect(
           rsaPublicKey,
           onSucceed: () {
             _connected = true;
@@ -46,7 +47,7 @@ class CafeBazaarBillingService {
             _connecting = null;
           },
         );
-        await completer.future.timeout(const Duration(seconds: 20));
+        await Future.wait<void>([connection, ready]);
       } catch (_) {
         _connecting = null;
         rethrow;
