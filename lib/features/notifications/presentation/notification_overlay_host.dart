@@ -12,7 +12,7 @@ class NotificationOverlayHost extends StatefulWidget {
 }
 
 class _NotificationOverlayHostState extends State<NotificationOverlayHost> {
-  final _db = Supabase.instance.client;
+  SupabaseClient? _db;
   RealtimeChannel? _channel;
   Timer? _timer;
   Map<String, dynamic>? _current;
@@ -20,17 +20,24 @@ class _NotificationOverlayHostState extends State<NotificationOverlayHost> {
   bool _senderShams = false;
   String? _senderName;
   bool _visible = false;
-  String get _uid => _db.auth.currentUser?.id ?? '';
+  String get _uid => _db?.auth.currentUser?.id ?? '';
 
   @override
   void initState() {
     super.initState();
+    try {
+      _db = Supabase.instance.client;
+    } catch (_) {
+      // The app can render its setup screen before Supabase is configured.
+      return;
+    }
     _subscribe();
   }
 
   void _subscribe() {
-    if (_uid.isEmpty) return;
-    _channel = _db.channel('global-notification-overlay:$_uid')
+    final db = _db;
+    if (db == null || _uid.isEmpty) return;
+    _channel = db.channel('global-notification-overlay:$_uid')
       .onPostgresChanges(
         event: PostgresChangeEvent.insert,
         schema: 'public',
@@ -44,12 +51,15 @@ class _NotificationOverlayHostState extends State<NotificationOverlayHost> {
   void dispose() {
     _timer?.cancel();
     final channel = _channel;
-    if (channel != null) _db.removeChannel(channel);
+    final db = _db;
+    if (channel != null && db != null) db.removeChannel(channel);
     super.dispose();
   }
 
 
   Future<void> _showNotification(Map<String, dynamic> item) async {
+    final db = _db;
+    if (db == null) return;
     final payload = item['payload'] is Map ? Map<String, dynamic>.from(item['payload']) : <String, dynamic>{};
     final senderId = payload['sender_user_id']?.toString() ?? payload['from_user_id']?.toString() ?? payload['user_id']?.toString();
     var avatar = payload['sender_avatar_path']?.toString();
@@ -57,19 +67,19 @@ class _NotificationOverlayHostState extends State<NotificationOverlayHost> {
     var senderShams = payload['sender_shams_badge'] == true;
     if (((avatar == null || avatar.isEmpty) || (senderName == null || senderName.isEmpty)) && senderId != null) {
       try {
-        final row = await _db.from('profiles').select('avatar_path,display_name').eq('user_id', senderId).maybeSingle();
+        final row = await db.from('profiles').select('avatar_path,display_name').eq('user_id', senderId).maybeSingle();
         avatar = row?['avatar_path']?.toString();
         senderName ??= row?['display_name']?.toString();
       } catch (_) {}
     }
     if (senderId != null && !senderShams) {
       try {
-        final cosmetics = await _db.rpc('get_public_player_cosmetics', params: {'p_user_id': senderId});
+        final cosmetics = await db.rpc('get_public_player_cosmetics', params: {'p_user_id': senderId});
         senderShams = (cosmetics as Map)['shams_badge_key']?.toString() == 'badge_shams';
       } catch (_) {}
     }
     if (!mounted) return;
-    final avatarUrl = avatar == null || avatar.isEmpty ? null : avatar.startsWith('http') ? avatar : _db.storage.from('avatars').getPublicUrl(avatar);
+    final avatarUrl = avatar == null || avatar.isEmpty ? null : avatar.startsWith('http') ? avatar : db.storage.from('avatars').getPublicUrl(avatar);
     _timer?.cancel();
     setState(() {
       _current = item;
@@ -115,12 +125,13 @@ class _NotificationOverlayHostState extends State<NotificationOverlayHost> {
 
   void _open() {
     final item = _current;
-    if (item == null) return;
+    final db = _db;
+    if (item == null || db == null) return;
     _timer?.cancel();
     setState(() => _visible = false);
     final id = item['id'];
     if (id != null) {
-      _db.from('notifications').update({'is_read': true}).eq('id', id).then((_) {}).catchError((_) {});
+      db.from('notifications').update({'is_read': true}).eq('id', id).then((_) {}).catchError((_) {});
     }
     final route = _destination(item);
     if (route != null && mounted) GoRouter.of(context).push(route);
